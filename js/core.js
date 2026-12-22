@@ -6,11 +6,13 @@ import * as davinci from './games/davinci/rules.js';
 import * as blocks from './games/blocks/rules.js';
 import * as quest from './games/quest/rules.js';
 import * as marble from './games/marble/rules.js';
+import * as baseball from './games/baseball/rules.js';
 
 // 게임 선반: 새 게임은 여기에 한 줄 + js/games/{id}/rules.js·view.js
 // min~max = 한 테이블 인원 · tm = 한 수 시간 배수 · hint = 내 차례에 보이는 말
 export const GAMES = {
   four: { id: 'four', name: '사목', icon: '🔴', sub: '돌 4개를 먼저 이으면 승리!', min: 2, max: 2, tm: 1, hint: '내 차례! 돌을 넣을 줄을 눌러요 👇', rules: four },
+  baseball: { id: 'baseball', name: '숫자 야구', icon: '⚾', sub: '친구의 비밀 숫자 3개를 스트라이크·볼로 추리해요', min: 2, max: 2, tm: 1.5, hint: '숫자판에서 숫자 3개를 골라요', rules: baseball },
   dobble: { id: 'dobble', name: '딱 하나!', icon: '🎯', sub: '두 카드에 똑같은 그림은 딱 하나. 먼저 찾아 눌러요!', min: 2, max: 6, tm: 1, hint: '내 카드에서 가운데 카드와 같은 그림을 눌러요!', rules: dobble },
   davinci: { id: 'davinci', name: '숫자 탐정', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
   blocks: { id: 'blocks', name: '땅따먹기 블록', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },

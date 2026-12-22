@@ -8,6 +8,7 @@ import { placePts } from '../js/games/place.js';
 import * as B from '../js/games/blocks/rules.js';
 import * as Q from '../js/games/quest/rules.js';
 import * as M from '../js/games/marble/rules.js';
+import * as Y from '../js/games/baseball/rules.js';
 
 // --- 가짜 저장소(한 프로세스 안, 여러 uid)
 const root = {};
@@ -208,4 +209,18 @@ assert.equal(M.TILES.length, 24); assert.equal(M.TILES.filter(t => t.t === 'land
 for (const n of [2, 3, 4]) for (let r = 0; r < 60; r++) { let m = M.init(n), k = 0;
   while (m.win == null) { m = JSON.parse(JSON.stringify(m)); if (!m.ord || !m.ord.length) delete m.ord; const bo = m.out.findIndex((o, i) => o && m.rv[i] !== 2); if (bo >= 0) { m = M.move(m, bo, r % 2 ? { k: 'quit' } : m.rv[bo] ? { k: 'rv', ok: 1 } : { k: 'rvgo' }); assert.ok(m); k++; continue; } const t = M.turn(m); m = M.move(m, t, r % 3 === 0 ? M.auto(m, t) : m.ph === 'roll' ? { k: 'roll' } : m.ph === 'quiz' ? { k: 'ans', ok: (k + r) % 2 } : { k: 'yes' }); assert.ok(m && ++k < 600); assert.ok(m.money.every((v, i) => v >= 0 || m.out[i]), '파산한 사람만 돈이 음수'); }
   assert.equal(m.pts.length, n); assert.ok(m.n <= M.TURNS * n); }
+
+// 14. 숫자 야구
+assert.deepEqual(Y.judge('123', '123'), [3, 0]); assert.deepEqual(Y.judge('123', '321'), [1, 2]); assert.deepEqual(Y.judge('123', '456'), [0, 0]); assert.deepEqual(Y.judge('123', '134'), [1, 1]);
+assert.ok(Y.okNum('012')); assert.ok(!Y.okNum('112')); assert.ok(!Y.okNum('12')); assert.ok(!Y.okNum('12a'));
+{ let y = Object.assign(Y.init(), { ta: 5 }); assert.equal(Y.turn(y), -1); assert.equal(Y.move(y, 0, { k: 'g', v: '123' }), null, '정하기 전에는 못 던짐'); assert.equal(Y.move(y, 0, { k: 'set', v: '113' }), null);
+  y = Y.move(y, 1, { k: 'set', v: '456' }); assert.equal(y.ph, 'set'); assert.equal(y.ta, 5, '한 명만 정했을 땐 시계 그대로'); assert.equal(Y.move(y, 1, { k: 'set', v: '789' }), null, '두 번 못 정함');
+  y = Y.move(y, 0, { k: 'set', v: '123' }); assert.equal(y.ph, 'play'); assert.equal(y.turn, 0); assert.equal(y.ta, undefined);
+  assert.equal(Y.move(y, 1, { k: 'g', v: '123' }), null, '차례 아님');
+  let a = Y.move(y, 0, { k: 'g', v: '465' }); assert.equal(a.log[0], '0:465:1:2'); assert.equal(a.turn, 1); assert.equal(a.win, undefined);
+  let h0 = Y.move(y, 0, { k: 'g', v: '456' }); assert.equal(h0.win, undefined, '0번이 맞혀도 1번에게 마지막 기회'); assert.equal(h0.hit0, 1);
+  assert.equal(Y.move(h0, 1, { k: 'g', v: '123' }).win, -1, '둘 다 맞히면 비김'); assert.equal(Y.move(h0, 1, { k: 'g', v: '124' }).win, 0);
+  assert.equal(Y.move(a, 1, { k: 'g', v: '123' }).win, 1, '1번이 먼저 맞히면 바로 승리');
+  const f = Y.move(Object.assign(Y.init(), { ta: 5 }), 0, { k: 'fill' }); assert.equal(f.ph, 'play'); assert.ok(Y.okNum(f.sec[0]) && Y.okNum(f.sec[1]));
+  let z = f, k = 0; while (z.win == null) { z = Y.move(JSON.parse(JSON.stringify(z)), z.turn, Y.auto()); assert.ok(z && ++k <= Y.MAXG * 2); } }
 console.log('✅ logic tests passed');
