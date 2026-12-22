@@ -3,6 +3,7 @@ import { h, clear } from '../../util.js';
 import { ROLE, isEvil, need, failsNeeded } from './rules.js';
 import { arr } from '../place.js';
 
+const FACE = { g: '⚓', m: '🔭', e: '🥷', a: '🗡️' };   // 역할 카드 얼굴
 export function mount({ onMove }) {
   const track = h('div', { class: 'qs-track' }), role = h('div', { class: 'qs-role' }), now = h('div', { class: 'qs-now' }), last = h('div', { class: 'qs-last' });
   const el = h('div', { class: 'qs' }, track, role, now, last);
@@ -19,7 +20,7 @@ export function mount({ onMove }) {
     const pals = roles.map((r, i) => (i !== me && isEvil(r) ? c.names[i] : null)).filter(Boolean);
     const know = my === 'm' ? '첩자는 ' + pals.join(', ') + ' (들키지 않게 수군을 도와요)' : isEvil(my) ? '같은 편 첩자: ' + (pals.join(', ') || '없음') + (my === 'a' ? ' · 수군이 이기면 척후장을 맞혀 역전!' : '') : '누가 첩자인지 몰라요. 투표와 결과로 추리해요';
     clear(role).append(h('button', { class: 'qs-card ' + (isEvil(my) ? 'evil' : 'good') + (hide ? ' hide' : ''), type: 'button', onclick: () => { hide = !hide; draw(); } },
-      hide ? h('b', {}, '🙈 눌러서 내 역할 보기') : [h('b', {}, (isEvil(my) ? '🗡️ ' : '⛵ ') + '나는 ' + ROLE[my]), h('span', {}, know), h('small', {}, '눌러서 가리기')]));
+      hide ? h('b', {}, '🙈 눌러서 내 역할 보기') : [h('i', { class: 'qs-face', 'aria-hidden': 'true' }, FACE[my]), h('b', {}, '나는 ' + ROLE[my]), h('span', {}, know), h('small', {}, '눌러서 가리기')]));
     clear(now);
     if (over) add(now, h('h3', {}, s.ew ? '🗡️ 첩자 승리!' : '⛵ 수군 승리!'), h('p', {}, s.why === 'kill' ? '자객이 ' + c.names[s.kt] + '을(를) 지목 — ' + (s.ew ? '척후장이 맞았어요!' : '척후장이 아니었어요!') : s.why === 'reject' ? '원정대가 5번 연속 부결됐어요' : '원정이 3번 실패했어요'),
       h('div', { class: 'qs-chips' }, roles.map((r, i) => h('span', { class: 'qs-chip' + (isEvil(r) ? ' evil' : ''), style: { '--sc': c.colors[i % c.colors.length] } }, c.names[i] + ' · ' + ROLE[r]))));
