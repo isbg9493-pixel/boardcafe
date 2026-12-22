@@ -299,4 +299,42 @@ let st = U.move(w, 0, { k: 'draw' }); assert.equal(st.idle, 1); st = U.move(st, 
 for (let rep = 0; rep < 60; rep++) for (const n of [2, 3, 4]) { let g = U.init(n), k = 0; assert.equal(g.pool.length, 106 - 14 * n);
   while (g.win == null) { g = JSON.parse(JSON.stringify(g)); const mv = U.think(g, g.turn); const r = U.move(g, g.turn, mv); assert.ok(r, '봇 수가 안 통함 ' + JSON.stringify(mv)); g = r; assert.ok(++k < 2000); const all = [...g.racks.flat(), ...(g.pool || []), ...(g.table || []).flat()]; assert.equal(new Set(all).size, 106, '타일이 사라지거나 늘면 안 됨'); } }
 }
+// 18. 다 같이 하는 게임: 윷놀이(걷기·지름길·잡기·업기·빽도·끝) · 주제 빙고(낱말 다듬기·부르기·줄 세기)
+{ const Y = await import('../js/party/yut.js'), B = await import('../js/party/bingo.js');
+const { HOME, DONE } = Y;
+// 걷기
+assert.deepEqual(Y.walk(HOME, HOME, 3).to, 3); assert.equal(Y.walk(HOME, HOME, 5).to, 5); assert.equal(Y.walk(3, 2, 3).to, 6, '모퉁이를 지나치면 바깥 길');
+assert.equal(Y.walk(5, 4, 1).to, 20, '모퉁이에 멈췄다 가면 지름길'); assert.equal(Y.walk(5, 4, 3).to, 22); assert.equal(Y.walk(5, 4, 4).to, 23, '가운데를 지나치면 곧장'); assert.equal(Y.walk(20, 5, 5).to, 15);
+assert.equal(Y.walk(22, 21, 1).to, 27, '가운데에 멈췄다 가면 도착 쪽'); assert.equal(Y.walk(22, 21, 3).to, 0, '도착 칸에 딱 서면 아직'); assert.equal(Y.walk(22, 21, 4).to, DONE);
+assert.equal(Y.walk(10, 9, 2).to, 26); assert.equal(Y.walk(25, 10, 3).to, 27, '10쪽 지름길은 가운데를 지나 도착 쪽'); assert.equal(Y.walk(10, 9, 6 > 5 ? 5 : 5).to, 28);
+assert.equal(Y.walk(18, 17, 2).to, 0); assert.equal(Y.walk(18, 17, 3).to, DONE); assert.equal(Y.walk(0, 19, 1).to, DONE); assert.equal(Y.walk(15, 24, 2).to, 17);
+assert.equal(Y.walk(HOME, HOME, -1), null); assert.equal(Y.walk(1, 0, -1).to, 0, '도에서 빽도 → 도착 칸'); assert.equal(Y.walk(22, 26, -1).to, 26); assert.equal(Y.walk(DONE, HOME, 2), null);
+// 한 판
+const fix = (...rs) => { let i = 0; return () => ({ r: rs[i++], st: [1, 0, 0, 0] }); };
+let s = Y.init(2, 2);
+assert.equal(Y.move(s, 1, { k: 'throw' }), null, '차례 아님');
+let a = Y.move(s, 0, { k: 'throw' }, fix(4)); assert.equal(a.ph, 'throw', '윷은 한 번 더'); assert.deepEqual(a.pend, [4]);
+a = Y.move(a, 0, { k: 'throw' }, fix(3)); assert.equal(a.ph, 'move'); assert.deepEqual(a.pend, [4, 3]);
+assert.equal(Y.legal(a, 0).length, 2, '집에 있는 말은 하나로 센다 × 2수');
+a = Y.move(a, 0, { k: 'move', pi: 0, i: 0 }); assert.equal(a.pos[0][0], 4); assert.equal(a.ph, 'move'); assert.equal(a.turn, 0);
+a = Y.move(a, 0, { k: 'move', pi: 0, i: 1 }); assert.equal(a.pos[0][1], 3); assert.equal(a.turn, 1); assert.equal(a.ph, 'throw');
+// 잡기 → 한 번 더
+a = Y.move(a, 1, { k: 'throw' }, fix(3)); a = Y.move(a, 1, { k: 'move', pi: 0, i: 0 }); assert.equal(a.pos[1][0], 3); assert.equal(a.pos[0][1], HOME, '잡힌 말은 집으로'); assert.equal(a.lm.cap, 1); assert.equal(a.turn, 1); assert.equal(a.ph, 'throw', '잡으면 한 번 더');
+// 업기: 같은 칸의 내 말은 같이 간다
+let u = Y.init(2, 2); u.pos[0] = [3, 3]; u.prev[0] = [2, 2]; u.ph = 'move'; u.pend = [2]; u = Y.move(u, 0, { k: 'move', pi: 0, i: 0 }); assert.deepEqual(u.pos[0], [5, 5]); assert.equal(u.lm.n, 2);
+// 빽도인데 판에 말이 없으면 그냥 넘어간다
+let bk = Y.move(Y.init(2, 2), 0, { k: 'throw' }, fix(-1)); assert.equal(bk.turn, 1); assert.deepEqual(bk.pend, []);
+// 다 들어오면 승리
+let w = Y.init(2, 1); w.pos[0] = [0]; w.prev[0] = [19]; w.ph = 'move'; w.pend = [1]; w = Y.move(w, 0, { k: 'move', pi: 0, i: 0 }); assert.equal(w.win, 0); assert.deepEqual(w.pts, [3, 0]);
+// RTDB 를 거친 모양(배열이 객체로)으로도, 저절로 두기만으로도 끝난다
+for (let rep = 0; rep < 80; rep++) for (const n of [2, 3, 4]) { let g = Y.init(n, 4), k = 0; while (g.win == null) { g = JSON.parse(JSON.stringify(g)); g.pos = Object.assign({}, g.pos); const mv = Y.auto(g, g.turn); assert.ok(mv, '둘 수가 없음 ' + JSON.stringify(g)); const r = Y.move(g, g.turn, mv); assert.ok(r, '저절로 두기가 안 통함'); g = r; assert.ok(++k < 3000); for (let t = 0; t < n; t++) for (let t2 = t + 1; t2 < n; t2++) for (const p of g.pos[t]) if (p >= 0 && p !== DONE) assert.ok(!g.pos[t2].includes(p), '다른 팀 말이 같은 칸에 있으면 안 됨'); } }
+// 빙고
+assert.equal(B.norm(' 바 나나! '), '바나나'); const bd = ['사과', '배', '감', '귤', '포도', '수박', '딸기', '참외', '사과'];
+assert.deepEqual([...B.dupes(bd, 3)].sort(), [0, 8]); assert.equal(B.filled(bd, 3), 9);
+let b0 = { ph: 'call', order: ['a', 'b'], turn: 0, called: [], ta: 0 };
+assert.equal(B.call(b0, { k: 'call', w: '사과', by: 'b' }, 1), null, '차례 아님'); let b1 = B.call(b0, { k: 'call', w: '사 과', by: 'a' }, 1); assert.equal(b1.turn, 1); assert.equal(b1.called[0].k, '사과');
+assert.equal(B.call(b1, { k: 'call', w: '사과', by: 'b' }, 2), null, '이미 부른 낱말'); b1 = B.call(b1, { k: 'call', w: '포도', by: 'b' }, 2); b1 = B.call(b1, { k: 'call', w: '감', by: 'a' }, 3);
+assert.equal(B.lines(bd, 3, B.calledSet(b1)), 1, '대각선 감·포도·수박? 아니고 사과(0,8)·포도(4) = ↘'); assert.deepEqual(B.callable(['사과', '배', ''], 3, B.calledSet(b1)), ['배']);
+assert.equal(B.skip(b1, 'b', 5).turn, 0); assert.equal(B.ranking({ a: bd, b: [] }, ['a', 'b'], 3, B.calledSet(b1))[0].key, 'a');
+}
 console.log('✅ logic tests passed');

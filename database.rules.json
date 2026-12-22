@@ -26,6 +26,9 @@
             ".write": "auth != null && !data.exists() && root.child('cafe/' + $code + '/tables/' + $tid + '/u/' + auth.uid).exists()",
             ".validate": "newData.child('p').hasChildren() && newData.child('w').isNumber()"
           }
+        },
+        "party": {
+          ".write": "auth != null && root.child('cafe/' + $code + '/players/' + auth.uid).exists()"
         }
       }
     },
@@ -43,7 +46,7 @@
     },
     "_rv": {
       "$v": {
-        ".read": "$v === 'r20261222a'",
+        ".read": "$v === 'r20261222b'",
         ".write": false
       }
     }

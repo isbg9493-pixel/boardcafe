@@ -16,6 +16,9 @@ import { mount as rummy } from './games/rummy/view.js';
 
 const VIEWS = { four, dobble, davinci, blocks, quest, marble, baseball, bluff, rummy };
 import { openGuide, askHelper } from './helper.js';
+import { mountYut, mountBingo, orderOf } from './party/view.js';
+import * as Y from './party/yut.js';
+import * as B from './party/bingo.js';
 const app = $('#app');
 const ME = {
   api: null, code: '', name: '', cafe: { status: 'open', cfg: null }, players: {}, res: {}, wait: {}, m: {},
@@ -84,7 +87,8 @@ async function join(name) {
   api.on(path('cfg'), v => { ME.cafe.cfg = v; draw(); });
   api.on(path('players'), v => { ME.players = v || {}; if (!ME.players[api.uid]) return kicked(); draw(); });
   api.on(path('res'), v => { ME.res = v || {}; draw(); });
-  api.on(path('qs'), v => { ME.qs = v || null; });   // 선생님이 고른 문제 묶음(세계 한 바퀴의 건물·통행료 문제)
+  api.on(path('qs'), v => { ME.qs = v || null; });
+  api.on(path('party'), v => { ME.party = v || null; if (v && ME.phase === 'wait') cancelSeek(); draw(); });   // 🎉 다 같이 하는 게임(윷놀이·주제 빙고)   // 선생님이 고른 문제 묶음(세계 한 바퀴의 건물·통행료 문제)
   for (const g of Object.keys(GAMES)) {
     api.on(path('q/' + g + '/m/' + api.uid), tid => { ME.m[g] = tid || ''; if (tid && ME.phase !== 'table') enterTable(tid, g); });
     api.on(path('q/' + g + '/w'), v => { ME.wait[g] = v || {}; if (ME.phase === 'wait' && ME.g === g) trySeek(); draw(); });
@@ -103,6 +107,8 @@ function draw() {
   if (ME.phase === 'table') return;
   const c = cfg(), open = ME.cafe.status === 'open', me = ME.players[ME.api.uid] || {};
   const top = h('header', { class: 'bar' }, h('b', { class: 'bar-t' }, '☕ 보드게임 카페'), h('span', { class: 'code-pill' }, '카페 ', h('b', {}, ME.code)), h('span', { class: 'me-pill' }, '🙂 ' + ME.name + ' · ' + myScore() + '점'));
+  if (open && ME.party && ME.phase === 'lobby') return drawParty(top, me);
+  ME.pv = null; clearInterval(ME.ptick); ME.ptick = 0;
   if (!open) return void clear(app).append(top, h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' }, h('div', { class: 'logo' }, '🌙'), h('h2', {}, '오늘 카페는 문을 닫았어요'), h('p', { class: 'hint' }, '선생님이 다시 열면 들어올 수 있어요.'))));
   if (ME.phase === 'wait') return void clear(app).append(top, waitBox());
   const modeMsg = c.mode === 'free' ? '하고 싶은 게임을 골라 상대를 찾아요. 한 판이 끝나면 다른 친구와 또 만나요.'
@@ -292,6 +298,21 @@ function finish() {
   ME.nextTimer = setTimeout(step, 1000);
 }
 
+// 🎉 다 같이 하는 게임: TV(진행 화면)가 공용 판. 내 열쇠 = 팀이면 't팀번호', 한 사람씩이면 내 uid
+function partyKey(p, me) { if (p.g === 'yut' || p.mode === 'team') return me.t != null && p.units && p.units['t' + me.t] ? 't' + me.t : ''; return ME.api.uid; }
+function drawParty(top, me) {
+  const p = ME.party, key = partyKey(p, me), stx = fn => ME.api.tx(path('party/s'), s => (s == null ? null : (fn(s) ?? undefined))).catch(() => toast('다시 눌러 봐요'));
+  if (p.g === 'bingo' && p.mode !== 'team' && (p.s || {}).ph === 'fill' && !(p.units || {})[key] && !ME.joining) { ME.joining = true; ME.api.set(path('party/units/' + key), { n: ME.name, i: 1000 + Math.floor(Math.random() * 9000) }).catch(() => { }).then(() => { ME.joining = false; }); }   // 늦게 온 친구도 채우는 동안에는 참가
+  if (!ME.pv || ME.pvAt !== p.at) {
+    ME.pvAt = p.at;
+    ME.pv = p.g === 'yut' ? mountYut({ onMove: mv => { sfx.tick(); const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => Y.move(s, orderOf(ME.party).indexOf(k), mv)); } })
+      : mountBingo({ onWord: (i, w) => { const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); if (k) ME.api.set(path('party/b/' + k + '/' + i), w || null).catch(() => { }); },
+        onCall: w => { const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => B.call(s, { k: 'call', w, by: k }, ME.api.now())); }, onSkip: () => { const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => B.skip(s, k, ME.api.now())); } });
+    clear(app).append(top, h('main', { class: 'pt-stu pt-' + p.g }, ME.pv.el));
+    clearInterval(ME.ptick); ME.ptick = setInterval(() => { if (ME.party && ME.pv && ME.phase === 'lobby') ME.pv.update(ME.party, { key: partyKey(ME.party, ME.players[ME.api.uid] || {}), host: false, now: ME.api.now() }); }, 1000);
+  }
+  ME.pv.update(p, { key, host: false, now: ME.api.now() });
+}
 // 🤖 봇전에서 나가기: 혼자 하는 판이라 언제든 그만둘 수 있다. 판은 지운다(순위표와 상관없다)
 async function quitBot() {
   const tid = ME.tid, t = ME.table;
