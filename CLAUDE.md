@@ -23,7 +23,7 @@
 | `js/helper.js` | 🦉 게임 도우미(서버·AI 없음): `HELP[id]` = 방법 세 줄(`how`) · 자주 묻는 질문(`faq`) · 지금 상황 한마디(`tip(s, seat)`) · 방금 일어난 일(`did`). 대기실 「방법 보기」= 봇들이 진짜 규칙·진짜 화면으로 한 수씩 두는 시뮬레이션(DB 안 씀), 판 중 「도우미」= 조언 + 방법 + 질문. 새 게임을 얹으면 여기에도 한 칸 |
 | `vendor/` | three.js 0.170(3D 판) · qrcodejs — 학교망이 CDN 을 막아도 되게 |
 | `setup.html` | 다른 선생님용 Firebase 연결 안내 + 연결 시험 |
-| `database.rules.json` | 보안 규칙 |
+| `database.rules.json` | 보안 규칙. 맨 끝 `_rv/{버전}`(예 `r20261222a`, 그 판이 게시돼 있을 때만 읽힘) — 허브 `myapps/ops.html` 규칙 상태판이 이 글자로 "게시된 규칙이 최신인지" 확인한다. **규칙을 고치면 버전 글자도 올린다**(날짜 + a, b, c…) |
 | `test/logic.test.mjs` | `node test/logic.test.mjs` — 규칙·큐·테이블·순위·짝짓기 |
 
 js/css 를 고치면 `index.html`·`host.html` 의 `?v=` 를 올린다(GitHub Pages 캐시).
