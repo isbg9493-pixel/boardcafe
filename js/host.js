@@ -27,8 +27,18 @@ async function start() {
   resume();
 }
 // 내 카페 찾기: 이 기기에 적어 둔 번호 → (구글 로그인이면) 내 계정에 적어 둔 번호. 주인이 나일 때만 연다
+// 🔒 카페는 "관리자 구글 계정"만 연다(학생이 선생님 없이 카페를 못 열게). 맨 처음 구글로 로그인한 계정이 관리자로 등록된다(admin = uid)
+// H.lock: ok(내가 관리자) · other(다른 계정이 관리자) · norule(보안 규칙이 아직 옛것 — 잠금이 서버에서 지켜지지 않는다)
+async function checkAdmin() {
+  if (H.api.demo) return (H.lock = 'ok');
+  if (!H.api.user || H.api.user.anon) return (H.lock = 'anon');
+  let a; try { a = await H.api.get('admin'); } catch (e) { return (H.lock = 'norule'); }
+  if (!a) { try { await H.api.set('admin', H.api.uid); a = H.api.uid; toast('🔒 이 구글 계정을 관리자로 등록했어요. 이제 이 계정만 카페를 열 수 있어요'); } catch (e) { return (H.lock = 'norule'); } }
+  return (H.lock = a === H.api.uid ? 'ok' : 'other');
+}
 async function resume() {
   if (!H.api.user) return welcome();
+  await checkAdmin();
   const mine = async code => (code && (await H.api.get(P(code, 'hostUid')).catch(() => null)) === H.api.uid ? code : null);
   const code = (await mine(store('bc_host'))) || (H.api.user.anon ? null : await mine(await H.api.get('owner/' + H.api.uid).catch(() => null)));
   if (code) { store('bc_host', code); return open(code); }
@@ -42,6 +52,7 @@ async function login() {
 async function linkNow() {
   const before = H.api.uid;
   try { await H.api.google(); } catch (e) { return loginErr(e); }
+  await checkAdmin();
   if (H.api.uid === before) { H.api.set('owner/' + H.api.uid, H.code).catch(() => { }); toast('구글 계정을 연결했어요. 이제 다른 기기에서도 이 카페를 이어서 진행할 수 있어요'); return draw(); }
   if (H.off) { H.off(); H.off = null; } clearInterval(H.sweep); store('bc_host', null);
   toast('이미 쓰던 구글 계정이라 그 계정으로 들어왔어요. 방금 카페는 이어받을 수 없어요'); resume();
@@ -61,19 +72,20 @@ function welcome() {
     h('div', { class: 'h-wel-art' }, Object.values(GAMES).map(g => h('span', { class: 'g-' + g.id }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: g.name })))),
     h('h1', {}, '☕ 우리 반 보드게임 카페'),
     h('p', { class: 'hint' }, '카페를 열면 번호와 QR이 나와요. 학생들은 아이패드로 들어와서 상대를 찾아 게임을 해요.'),
-    H.api.user ? [H.api.user.anon ? null : h('p', { class: 'h-who' }, '👤 ', h('b', {}, H.api.user.name || '선생님'), ' ', h('small', {}, H.api.user.email)),
-      h('button', { class: 'btn gold big wide', onclick: create }, '☕ 카페 열기'),
-      H.api.demo ? null : H.api.user.anon ? h('button', { class: 'btn wide h-g', onclick: login }, h('i', { class: 'g-ico' }, 'G'), ' 구글 계정으로 로그인 (다른 기기에서도 이어서 진행)') : h('button', { class: 'btn small', onclick: logout }, '로그아웃')]
-      : [h('button', { class: 'btn big wide h-g', onclick: login }, h('i', { class: 'g-ico' }, 'G'), ' 구글 계정으로 로그인'),
-        h('p', { class: 'hint' }, '로그인하면 어느 기기에서든 내 카페를 이어서 진행할 수 있어요.'),
-        h('button', { class: 'btn small', onclick: async () => { await H.api.anon().catch(() => toast('연결하지 못했어요')); welcome(); } }, '로그인 없이 열기 (이 기기에서만)')])));
+    H.api.user && !H.api.user.anon || H.api.demo ? [H.api.demo ? null : h('p', { class: 'h-who' }, '👤 ', h('b', {}, H.api.user.name || '선생님'), ' ', h('small', {}, H.api.user.email)),
+      H.lock === 'other' ? h('p', { class: 'h-lock' }, '🔒 이 계정은 카페를 열 수 없어요. 카페는 관리자로 등록된 선생님 계정만 열 수 있어요.') : h('button', { class: 'btn gold big wide', onclick: create }, '☕ 카페 열기'),
+      H.lock === 'norule' ? h('p', { class: 'h-lock' }, '⚠️ 보안 규칙이 아직 옛것이라 잠금이 완성되지 않았어요. ', h('a', { href: 'setup.html#google' }, '연결 안내 7단계 ③'), '대로 규칙을 다시 게시해요.') : null,
+      H.api.demo ? null : h('button', { class: 'btn small', onclick: logout }, '로그아웃')]
+      : [h('button', { class: 'btn big wide h-g', onclick: login }, h('i', { class: 'g-ico' }, 'G'), ' 선생님 구글 계정으로 로그인'),
+        h('p', { class: 'hint' }, '🔒 카페는 선생님 구글 계정으로만 열 수 있어요. 학생은 로그인 없이 카페 번호로 들어와요.')])));
 }
 
 async function create() {
   for (let i = 0; i < 8; i++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     if (await H.api.get(P(code, 'hostUid'))) continue;
-    await H.api.set(P(code), { hostUid: H.api.uid, at: H.api.now(), status: 'open', cfg: cfgOf(null) });
+    try { await H.api.set(P(code), { hostUid: H.api.uid, at: H.api.now(), status: 'open', cfg: cfgOf(null) }); }
+    catch (e) { return void toast('🔒 이 계정으로는 카페를 열 수 없어요'); }
     store('bc_host', code); if (!H.api.user.anon) H.api.set('owner/' + H.api.uid, code).catch(() => { });   // 내 계정에 카페 번호를 적어 둔다(다른 기기에서 이어서)
     return open(code);
   }
@@ -83,8 +95,22 @@ async function create() {
 function open(code) {
   H.code = code;
   if (H.off) H.off();
-  H.off = H.api.on(path(), v => { H.cafe = v; if (!v) { store('bc_host', null); return welcome(); } draw(); });
+  H.off = H.api.on(path(), v => { H.cafe = v; if (!v) { store('bc_host', null); return welcome(); } guard(); draw(); });
   clearInterval(H.sweep); H.sweep = setInterval(sweep, 5000);
+  if (!H.connOff) H.connOff = H.api.onConn(on => { H.conn = on; H.armed = null; if (on && H.cafe) guard(); });   // 다시 이어지면 문지기를 새로 건다
+}
+// 🚪 문지기: 진행 화면이 꺼지면(끊기면) 카페 문이 저절로 닫힌다 — 선생님이 없을 때 학생끼리 못 하게. cfg.stay(자율 카페)를 켜면 문을 열어 둔다
+// 저절로 닫힌 문(away)은 진행 화면이 돌아오면 다시 열린다. 선생님이 직접 닫은 문은 그대로 닫혀 있다
+function guard() {
+  if (!H.cafe || !H.conn || H.api.demo) return;
+  const stay = !!cfgOf(H.cafe).stay, want = stay ? 'stay' : 'guard:' + H.code;
+  if (H.armed !== want) {
+    H.armed = want;
+    if (stay) { H.api.onDisconnectCancel(path('status')).catch(() => { }); H.api.onDisconnectCancel(path('away')).catch(() => { }); }
+    else if (H.cafe.status === 'open' || H.cafe.away) { H.api.onDisconnectSet(path('status'), 'closed').catch(() => { }); H.api.onDisconnectSet(path('away'), true).catch(() => { }); }
+    else H.armed = null;   // 직접 닫아 둔 문에는 걸 게 없다(다시 열 때 건다)
+  }
+  if (H.cafe.away) H.api.update(path(), { status: 'open', away: null }).catch(() => { });
 }
 
 // 끝난 지 20초 지난 테이블은 치운다(결과는 res 에 남아 있다)
@@ -116,10 +142,13 @@ function draw() {
     h('section', { class: 'panel' }, h('h3', {}, '📝 문제 범위'), h('p', { class: 'hint' }, '세계 한 바퀴에서 건물을 짓거나 통행료를 깎을 때 푸는 문제예요.'),
       h('p', {}, h('b', {}, H.cafe.qlabel || '기본 문제(두 자리 × 한 자리)'), H.cafe.qs ? ' · ' + Object.keys(H.cafe.qs).length + '문제' : ''),
       h('button', { class: 'btn small', onclick: pickQs }, '문제 고르기')),
+    h('section', { class: 'panel' }, h('h3', {}, '🚪 내가 없을 때'),
+      h('div', { class: 'chips' }, [[false, '🔒 문 닫기'], [true, '🔓 열어 두기']].map(([v, n]) => h('button', { class: 'chip hmode' + (!!c.stay === v ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { stay: v || null }) }, n))),
+      h('p', { class: 'hint' }, c.stay ? '자율 카페: 이 화면을 꺼도 문이 열려 있어요. 학생끼리 자유 매칭과 봇전을 할 수 있어요(리그전·팀전은 이 화면이 있어야 해요). 끝낼 때 「문 닫기」를 눌러요.' : '이 화면을 끄면(또는 인터넷이 끊기면) 카페 문이 저절로 닫혀요. 하던 판은 끝까지 하고, 새 판은 못 시작해요. 다시 켜면 문이 열려요.')),
     h('section', { class: 'panel' }, h('h3', {}, '한 수 시간'),
       h('div', { class: 'chips' }, [10, 20, 30].map(n => h('button', { class: 'chip sm' + (c.sec === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { sec: n }) }, n + '초'))),
       h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: resetScores }, '🧹 점수 지우기'),
-        h('button', { class: 'btn small', onclick: () => H.api.update(path(), { status: isOpen ? 'closed' : 'open' }) }, isOpen ? '🌙 문 닫기' : '☀️ 문 열기'),
+        h('button', { class: 'btn small', onclick: () => { H.armed = null; H.api.onDisconnectCancel(path('status')).catch(() => { }); H.api.onDisconnectCancel(path('away')).catch(() => { }); H.api.update(path(), { status: isOpen ? 'closed' : 'open', away: null }); } }, isOpen ? '🌙 문 닫기' : '☀️ 문 열기'),
         h('button', { class: 'btn small', onclick: newCafe }, '새 카페'))));
 
   const live = Object.entries(tables()).filter(e => e[1] && e[1].s).sort((a, b) => a[1].at - b[1].at);

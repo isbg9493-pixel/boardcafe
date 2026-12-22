@@ -63,6 +63,7 @@ export function connect(opt = {}) {
           try { u = (await Au.linkWithPopup(auth.currentUser, prov)).user; }
           catch (e) { if (e && e.code === 'auth/credential-already-in-use') u = (await Au.signInWithCredential(auth, Au.GoogleAuthProvider.credentialFromError(e))).user; else throw e; }
         } else u = (await Au.signInWithPopup(auth, prov)).user;
+        await u.getIdToken(true).catch(() => { });   // 이어 붙인 직후에도 규칙이 구글 계정(메일 확인됨)으로 알아보게 표를 새로 받는다
         api.uid = u.uid; api.user = who(u); return api.user;
       },
       async anon() { const u = auth.currentUser || (await Au.signInAnonymously(auth)).user; api.uid = u.uid; api.user = who(u); return api.user; },

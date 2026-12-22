@@ -452,3 +452,5 @@ button.rm-t { cursor: pointer; } .rm-t.c0 { color: #e2362c; } .rm-t.c1 { color: 
 .rm-rack { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; padding-top: 6px; min-height: calc(var(--tw) * 1.32 + 8px); }
 .g-rummy .gbox-art, .gpick-b.g-rummy, .tc-art.g-rummy, .h-wel-art .g-rummy { background-color: #ffe3d6; }
 @media (max-width: 760px) { .rm { --tw: clamp(24px, 7.4vw, 34px); gap: 6px; } .rm-table { padding: 6px; gap: 6px; } .rm-bar .btn { font-size: .82rem; padding: 6px 8px; min-height: 38px; } .rm-note { font-size: .84rem; } }
+
+.h-lock { margin: 0; background: #fff3c4; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; font-weight: 700; line-height: 1.5; word-break: keep-all; }

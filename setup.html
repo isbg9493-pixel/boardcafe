@@ -47,9 +47,10 @@
     <div id="result" aria-live="polite"></div></section>
   <section class="panel step" id="google"><h2><em>7</em>선생님 구글 계정 연동 <small style="font-size:.8rem;color:var(--sub)">(진행 화면 로그인)</small></h2>
     <p>진행 화면에서 <b>구글 계정으로 로그인</b>하면, 교실 컴퓨터·아이패드·휴대폰 어디서든 <b>내 카페를 이어서</b> 진행할 수 있어요. 학생은 지금처럼 로그인 없이 들어와요. 아래 세 가지를 한 번만 해 두면 돼요.</p>
+    <div class="tip">🔒 <b>카페는 관리자 구글 계정만 열 수 있어요.</b> 아래 설정을 마친 뒤 <b>진행 화면에서 맨 처음 구글로 로그인한 계정</b>이 관리자로 등록돼요. 그러니 설정이 끝나면 바로 선생님 계정으로 한 번 로그인해 두세요. 학생은 카페를 열 수 없고, 선생님이 진행 화면을 끄면 카페 문도 저절로 닫혀요(「🚪 내가 없을 때 → 열어 두기」로 바꿀 수 있어요). 관리자를 바꾸려면 Firebase 콘솔 Realtime Database 에서 <code>admin</code> 값을 지우고 새 계정으로 로그인해요.</div>
     <p><b>① 구글 로그인 켜기</b> — <a id="lnkProv" href="https://console.firebase.google.com/" target="_blank" rel="noopener">Authentication → 로그인 방법 ↗</a> → <b>새 제공업체 추가 → Google → 사용 설정</b> → <b>프로젝트 지원 이메일</b>에서 내 메일 선택 → <b>저장</b>.</p>
     <p><b>② 이 사이트 주소 허용하기</b> — <a id="lnkDom" href="https://console.firebase.google.com/" target="_blank" rel="noopener">Authentication → 설정 → 승인된 도메인 ↗</a> → <b>도메인 추가</b> → <code id="myHost"></code> 를 넣고 추가. <button class="btn small" id="copyHost" type="button">주소 복사</button></p>
-    <p><b>③ 보안 규칙 다시 게시</b> — 규칙에 "내 계정의 카페 번호"를 적는 칸(<code>owner</code>)이 늘었어요. 위 <b>4단계</b>의 「📋 보안 규칙 복사」로 다시 붙여 넣고 <b>게시</b>해요. (안 해도 로그인은 되지만, 다른 기기에서 카페를 자동으로 찾지 못해요)</p>
+    <p><b>③ 보안 규칙 다시 게시</b> — 규칙에 관리자 칸(<code>admin</code>)과 "내 계정의 카페 번호" 칸(<code>owner</code>)이 늘었어요. 위 <b>4단계</b>의 「📋 보안 규칙 복사」로 다시 붙여 넣고 <b>게시</b>해요. <b>이걸 해야 잠금이 완성돼요</b> — 옛 규칙에서는 누구나 카페를 열 수 있어요.</p>
     <div class="tip">💡 <b>콘솔에서 프로젝트가 안 보이면</b> 1단계의 도움말처럼 오른쪽 위 구글 계정을 확인하고, 위 링크(프로젝트 주소가 들어 있어요)로 바로 들어가요.</div>
     <button class="btn pri big" id="gtest" type="button">구글 로그인 시험하기</button>
     <div id="gresult" aria-live="polite"></div>

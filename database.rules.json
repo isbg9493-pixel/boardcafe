@@ -3,7 +3,7 @@
     "cafe": {
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+        ".write": "auth != null && ((!data.exists() && root.child('admin').val() === auth.uid) || data.child('hostUid').val() === auth.uid)",
         "players": {
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && root.child('cafe/' + $code + '/hostUid').exists()",
@@ -35,6 +35,11 @@
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "!newData.exists() || (newData.isString() && newData.val().length === 4)"
       }
+    },
+    "admin": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email_verified === true && (!data.exists() || data.val() === auth.uid)",
+      ".validate": "newData.val() === auth.uid"
     }
   }
 }
