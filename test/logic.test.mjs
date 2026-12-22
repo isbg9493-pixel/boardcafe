@@ -172,16 +172,28 @@ for (const n of [5, 6, 7, 8, 9, 10]) { let q = Q.init(n), k = 0; assert.equal(q.
 assert.equal(GAMES.quest.min, 5); gu = groupUp(['a', 'b', 'c', 'd'], null, GAMES.quest); assert.equal(gu.groups.length, 0); assert.equal(gu.rest.length, 4);
 gu = groupUp('abcdefghijklmnopqr'.split(''), null, GAMES.quest); assert.deepEqual(gu.groups.map(x => x.length), [9, 9]);
 
-// 13. 통영 한 바퀴
-assert.equal(M.TILES.length, 24); assert.equal(M.TILES.filter(t => t.t === 'land').length, 17);
+// 13. 세계 한 바퀴 (문제 풀어 건물 짓기 · 통행료 할인)
+assert.equal(M.TILES.length, 24); assert.equal(M.TILES.filter(t => t.t === 'land').length, 17); assert.ok(M.TILES.filter(t => t.t === 'land').every(t => t.flag));
 { const base = () => Object.assign(M.init(2), { ta: 1 }); let m = base();
   assert.equal(M.move(m, 1, { k: 'roll' }), null, '차례 아님'); assert.equal(M.move(m, 0, { k: 'yes' }), null, '굴리기 전엔 못 삼');
-  m = Object.assign(base(), { pos: [1, 0], ph: 'buy' }); let b = M.move(m, 0, { k: 'yes' }); assert.equal(b.own[1], 0); assert.equal(b.money[0], 130); assert.equal(b.turn, 1); assert.equal(b.ph, 'roll');
-  assert.equal(M.move(m, 0, { k: 'no' }).own[1], -1);
-  m = Object.assign(base(), { pos: [1, 0], ph: 'build' }); m.own[1] = 0; b = M.move(m, 0, { k: 'yes' }); assert.equal(b.lv[1], 1); assert.equal(b.money[0], 140);
-  assert.equal(M.toll(23, 3), 266); assert.equal(M.assets(b, 0), 140 + 20 + 10);
+  m = Object.assign(base(), { pos: [1, 0], ph: 'buy' }); let b = M.move(m, 0, { k: 'yes' }); assert.equal(b.own[1], 0); assert.equal(b.money[0], 130); assert.equal(b.turn, 1); assert.equal(b.ph, 'roll', '땅 사기는 문제 없이');
+  // 건물: 문제를 맞혀야 짓는다
+  m = Object.assign(base(), { pos: [1, 0], ph: 'build' }); m.own[1] = 0; let q = M.move(m, 0, { k: 'yes' }); assert.equal(q.ph, 'quiz'); assert.equal(q.qz.why, 'build'); assert.equal(q.turn, 0); assert.equal(q.lv[1], 0);
+  assert.equal(M.move(q, 0, { k: 'pay' }), null, '건물 문제는 그냥 넘길 수 없다'); assert.equal(M.move(q, 1, { k: 'ans', ok: 1 }), null);
+  b = M.move(q, 0, { k: 'ans', ok: 1 }); assert.equal(b.lv[1], 1); assert.equal(b.money[0], 140); assert.equal(b.miss[0], 0); assert.equal(b.qz, undefined); assert.equal(b.turn, 1);
+  let w = M.move(q, 0, { k: 'ans', ok: 0, a: '42' }); assert.equal(w.lv[1], 0); assert.equal(w.money[0], 150); assert.equal(w.miss[0], 1); assert.ok(w.log.includes('42'));
+  // 연달아 3번 틀리면 다음에는 문제 없이
+  m = Object.assign(base(), { pos: [1, 0], ph: 'build', miss: [3, 0] }); m.own[1] = 0; b = M.move(m, 0, { k: 'yes' }); assert.equal(b.lv[1], 1); assert.equal(b.miss[0], 0); assert.equal(b.ph, 'roll');
+  // 통행료: 맞힐 때마다 15% 할인, 최대 3문제, 틀리면 거기까지
+  const toll0 = () => { const t = Object.assign(base(), { pos: [23, 0], ph: 'quiz', qz: { why: 'toll', i: 23, qi: 5, off: 0, left: 3 } }); t.own[23] = 1; return t; };   // 서울 76만 → 통행료 30만
+  assert.equal(M.toll(23, 0), 30); b = M.move(toll0(), 0, { k: 'pay' }); assert.equal(b.money[0], 120); assert.equal(b.money[1], 180);
+  b = M.move(toll0(), 0, { k: 'ans', ok: 0 }); assert.equal(b.money[0], 120);
+  let d1 = M.move(toll0(), 0, { k: 'ans', ok: 1 }); assert.equal(d1.ph, 'quiz'); assert.equal(d1.qz.off, 15); assert.equal(d1.qz.left, 2); assert.equal(d1.turn, 0);
+  b = M.move(d1, 0, { k: 'pay' }); assert.equal(b.money[0], 150 - 26, '15% 할인 = 25.5 → 26');
+  let d3 = M.move(M.move(d1, 0, { k: 'ans', ok: 1 }), 0, { k: 'ans', ok: 1 }); assert.equal(d3.ph, 'roll'); assert.equal(d3.money[0], 150 - Math.round(30 * 0.55)); assert.equal(d3.money[1], 150 + Math.round(30 * 0.55));
+  assert.equal(M.assets(Object.assign(base(), { own: base().own.map((o, i) => (i === 1 ? 0 : o)), lv: base().lv.map((v, i) => (i === 1 ? 1 : v)) }), 0), 150 + 20 + 10);
   m = Object.assign(base(), { isl: [2, 0] }); b = M.move(m, 0, { k: 'roll' }); assert.equal(b.isl[0], 1); assert.equal(b.pos[0], 0, '무인도에서는 못 움직임'); assert.equal(b.turn, 1); }
 for (const n of [2, 3, 4]) for (let r = 0; r < 60; r++) { let m = M.init(n), k = 0;
-  while (m.win == null) { m = JSON.parse(JSON.stringify(m)); if (!m.ord || !m.ord.length) delete m.ord; const t = M.turn(m); m = M.move(m, t, m.ph === 'roll' ? { k: 'roll' } : r % 2 ? M.auto(m, t) : { k: 'yes' }); assert.ok(m && ++k < 400); assert.ok(m.money.every((v, i) => v >= 0 || m.out[i]), '파산한 사람만 돈이 음수'); }
+  while (m.win == null) { m = JSON.parse(JSON.stringify(m)); if (!m.ord || !m.ord.length) delete m.ord; const t = M.turn(m); m = M.move(m, t, r % 3 === 0 ? M.auto(m, t) : m.ph === 'roll' ? { k: 'roll' } : m.ph === 'quiz' ? { k: 'ans', ok: (k + r) % 2 } : { k: 'yes' }); assert.ok(m && ++k < 600); assert.ok(m.money.every((v, i) => v >= 0 || m.out[i]), '파산한 사람만 돈이 음수'); }
   assert.equal(m.pts.length, n); assert.ok(m.n <= M.TURNS * n); }
 console.log('✅ logic tests passed');

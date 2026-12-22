@@ -80,6 +80,7 @@ async function join(name) {
   api.on(path('cfg'), v => { ME.cafe.cfg = v; draw(); });
   api.on(path('players'), v => { ME.players = v || {}; if (!ME.players[api.uid]) return kicked(); draw(); });
   api.on(path('res'), v => { ME.res = v || {}; draw(); });
+  api.on(path('qs'), v => { ME.qs = v || null; });   // 선생님이 고른 문제 묶음(세계 한 바퀴의 건물·통행료 문제)
   for (const g of Object.keys(GAMES)) {
     api.on(path('q/' + g + '/m/' + api.uid), tid => { ME.m[g] = tid || ''; if (tid && ME.phase !== 'table') enterTable(tid, g); });
     api.on(path('q/' + g + '/w'), v => { ME.wait[g] = v || {}; if (ME.phase === 'wait' && ME.g === g) trySeek(); draw(); });
@@ -213,7 +214,7 @@ function buildTable() {
 function paintTable() {
   const t = ME.table, s = t.s, R = GAMES[t.g].rules, E = ME.els, names = namesOf(t), turn = R.turn(s);
   const over = s.win != null, ready = ME.api.now() < s.ta && s.n === 0, mine = turn < 0 || turn === ME.seat;
-  ME.view.update(s, { canPlay: mine && !over && !ready, seat: ME.seat, names, colors: SEATC });
+  ME.view.update(s, { canPlay: mine && !over && !ready, seat: ME.seat, names, colors: SEATC, qs: ME.qs });
   const pts = over ? names.map((_, i) => myPts(s, i)) : null, top = over ? Math.max(...pts) : 0;
   E.plates.forEach(p => { p.el.classList.toggle('on', over ? top > 0 && pts[p.i] === top : turn === p.i); p.info.textContent = R.info(s, p.i); });
   const st = R.stat(s); E.extra.l.textContent = st[0]; E.extra.v.textContent = st[1];

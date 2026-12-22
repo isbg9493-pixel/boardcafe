@@ -1,9 +1,10 @@
 // ☕ 보드게임 카페 — 진행(교사·TV) 화면
 // 카페 열기 → QR·번호 → 모드(자유 매칭 / 리그전 / 팀 대 팀) → 진행 중 테이블 중계 · 순위표
 import { connect } from './fb.js';
-import { $, h, clear, store, toast, ask, shuffle, teamColor } from './util.js';
+import { $, h, clear, store, toast, ask, modal, shuffle, teamColor } from './util.js';
 import { GAMES, MODES, SEATC, P, cfgOf, newId, peopleText, openTable, endTable, rank, board, teamBoard, groupUp, myPts } from './core.js';
 import { miniBoard } from './games/four/view.js';
+import { SUBJECTS, listUnits, build as buildQs } from './bank.js';
 
 const MINI = { four: miniBoard };   // 작은 판이 따로 없는 게임은 이름·한마디만 보인다
 const app = $('#app');
@@ -79,6 +80,9 @@ function draw() {
       c.mode === 'team' ? h('div', { class: 'row' }, h('span', {}, '팀 수'), [2, 3, 4].map(n => h('button', { class: 'chip sm' + (c.teamN === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { teamN: n }) }, n)), h('button', { class: 'btn small', onclick: makeTeams }, '🎲 팀 나누기')) : null,
       c.mode !== 'free' ? h('div', { class: 'row' }, h('span', {}, '게임'), Object.values(GAMES).map(g => h('button', { class: 'chip sm' + (c.game === g.id ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { game: g.id }) }, g.icon + ' ' + g.name))) : null,
       c.mode !== 'free' ? h('button', { class: 'btn gold big wide', disabled: !isOpen, onclick: startRound }, '▶ ' + ((H.cafe.rd || 0) + 1) + '라운드 시작 (' + GAMES[c.game].name + ')') : null),
+    h('section', { class: 'panel' }, h('h3', {}, '📝 문제 범위'), h('p', { class: 'hint' }, '세계 한 바퀴에서 건물을 짓거나 통행료를 깎을 때 푸는 문제예요.'),
+      h('p', {}, h('b', {}, H.cafe.qlabel || '기본 문제(두 자리 × 한 자리)'), H.cafe.qs ? ' · ' + Object.keys(H.cafe.qs).length + '문제' : ''),
+      h('button', { class: 'btn small', onclick: pickQs }, '문제 고르기')),
     h('section', { class: 'panel' }, h('h3', {}, '한 수 시간'),
       h('div', { class: 'chips' }, [10, 20, 30].map(n => h('button', { class: 'chip sm' + (c.sec === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { sec: n }) }, n + '초'))),
       h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: resetScores }, '🧹 점수 지우기'),
@@ -169,4 +173,25 @@ async function newCafe() {
   if (H.off) { H.off(); H.off = null; }
   clearInterval(H.sweep);
   await H.api.remove(path()); store('bc_host', null); welcome();
+}
+
+/* ---------- 문제 범위(원리 원정대 엔진 · 골든벨 · 어휘 · 상식 — relay 와 같은 bank.js) ---------- */
+function pickQs() {
+  const st = { sub: 'math', grade: 5, sel: new Set(), units: [], msg: '불러오는 중…' }, box = h('div', { class: 'qpick' });
+  const load = async () => { st.units = []; st.msg = '불러오는 중…'; paint(); try { st.units = await listUnits(st.sub, st.grade); st.msg = st.units.length ? '' : '이 범위에는 문제가 없어요.'; } catch (e) { st.msg = '문제를 불러오지 못했어요. 인터넷을 확인해요.'; } paint(); };
+  function paint() {
+    const S = SUBJECTS.filter(x => x.id !== 'my'), cur = S.find(x => x.id === st.sub);
+    clear(box).append(h('div', { class: 'chips' }, S.map(x => h('button', { class: 'chip sm' + (st.sub === x.id ? ' on' : ''), onclick: () => { st.sub = x.id; if (x.grades.length && !x.grades.includes(st.grade)) st.grade = x.grades[0]; load(); } }, x.icon + ' ' + x.name))),
+      cur.grades.length ? h('div', { class: 'chips' }, cur.grades.map(g => h('button', { class: 'chip sm' + (st.grade === g ? ' on' : ''), onclick: () => { st.grade = g; load(); } }, g + '학년'))) : h('span'),
+      h('p', { class: 'hint' }, st.msg || '단원을 눌러 고르면(여러 개 가능) 60문제를 섞어 담아요. 고른 단원: ' + st.sel.size + '개'),
+      h('div', { class: 'chips qunits' }, st.units.map(u => h('button', { class: 'chip sm' + (st.sel.has(u.id) ? ' on' : ''), onclick: () => { st.sel.has(u.id) ? st.sel.delete(u.id) : st.sel.add(u.id); paint(); } }, (typeof u.term === 'number' ? u.term + '학기 ' : '') + u.name))));
+  }
+  const names = () => { const all = new Map(st.units.map(u => [u.id, u.name])); return [...st.sel].map(id => all.get(id) || '').filter(Boolean); };
+  modal('📝 문제 범위 고르기', box, [{ label: '기본 문제로(곱셈)', fn: () => H.api.update(path(), { qs: null, qlabel: null }) }, { label: '닫기' },
+    { label: '이 범위로 담기', kind: 'pri', fn: async () => {
+      if (!st.sel.size) return toast('단원을 하나 이상 골라요');
+      const label = names().slice(0, 3).join(', ') + (st.sel.size > 3 ? ' 외 ' + (st.sel.size - 3) : '');
+      try { const qs = await buildQs([...st.sel], 60); if (!qs.length) return toast('문제를 만들지 못했어요'); await H.api.update(path(), { qs, qlabel: label }); toast('📝 ' + qs.length + '문제를 담았어요'); } catch (e) { console.warn(e); toast('문제를 담지 못했어요'); }
+    } }]);
+  load();
 }
