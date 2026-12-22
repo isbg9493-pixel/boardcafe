@@ -469,3 +469,15 @@ button.rm-t { cursor: pointer; } .rm-t.c0 { color: #e2362c; } .rm-t.c1 { color: 
 .bb-r strong { color: #e2443c; font-size: .85rem; } .bb-row.out { background: #ffe9e5; }
 @media (max-width: 760px) { .bb-memo { padding: 6px 8px; } .bb-gh { font-size: .9rem; } .bb-gc { font-size: .85rem; } .bb-r em { font-size: .66rem; padding: 0 4px; border-width: 1.5px; } .bb-r strong { display: none; } .bb-row { grid-template-columns: 20px 1fr auto; gap: 4px; padding: 3px 4px; } }
 .bb { width: min(860px, 100%); } .bb-mid .bb-pad { width: min(360px, 100%); } .bb-mid .bb-memo { width: min(420px, 100%); } .bb-pad:empty { display: none; }
+
+/* 📖 차근차근 설명(쉬운 말 · 큰 글씨 · 예시 상자 · 어려운 말 풀이) */
+.hp-guide { display: grid; gap: 12px; font-size: 1.06rem; }
+.hp-goal { background: #e3f8ec; border: 3px solid var(--ink); border-radius: 14px; padding: 10px 14px; display: grid; gap: 4px; } .hp-goal p { margin: 0; font-weight: 800; line-height: 1.6; word-break: keep-all; } .hp-read { justify-self: start; margin: 4px 0 0; }
+.hp-steps { list-style: none; counter-reset: st; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hp-steps li { counter-increment: st; position: relative; padding-left: 2.6em; } .hp-steps li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--sun); border: 3px solid var(--ink); display: grid; place-items: center; font-family: var(--display); }
+.hp-steps p { margin: 0; line-height: 1.75; word-break: keep-all; padding-top: .15em; }
+.hp-ex { margin-top: 6px; background: #fff8e0; border: 2px dashed #d8b45a; border-radius: 12px; padding: 8px 12px; display: grid; gap: 3px; line-height: 1.6; word-break: keep-all; } .hp-ex small { font-weight: 800; color: #9a6b00; }
+.hp-words { border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; background: #f4f1ff; } .hp-words summary { font-weight: 800; cursor: pointer; } .hp-words dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; line-height: 1.55; } .hp-words dt { font-weight: 800; white-space: nowrap; } .hp-words dd { margin: 0; word-break: keep-all; }
+.hp .hp-faq p, .hp-tip p { font-size: 1.04rem; line-height: 1.7; }
+@media (max-width: 760px) { .hp-guide { font-size: .98rem; } .hp-words dl { grid-template-columns: 1fr; gap: 0; } .hp-words dd { margin-bottom: 6px; } }
+.hp-steps p, .hp .hp-faq p { font-weight: 600; } .hp-ex span { font-weight: 600; } .hp-words dd { font-weight: 500; }
