@@ -5,7 +5,9 @@
 //           qz?{ why: build|toll, i(칸), qi(문제 번호 — 화면이 문제 묶음에서 qi 번째를 보여 준다), off(할인 %), left(남은 문제) }, dice?[a, b], log?, win?, pts?, why? }
 // 정답인지는 화면(check.js)이 판정해 mv.ok 로 알려 준다 — 규칙은 문제 내용을 모른다
 import { finish, arr } from '../place.js';
-export const TURNS = 12, START = 150, SALARY = 20, OFF = 15, TOLLQ = 3, FREE_AFTER = 3;
+export const TURNS = 12, START = 150, SALARY = 20, OFF = 15, TOLLQ = 3, FREE_AFTER = 3, REVIVE_Q = 3, REVIVE_MONEY = 50;
+// 💸 파산하면 고른다(한 판에 한 번): A 재기 문제 — REVIVE_Q 문제를 연달아 맞히면 REVIVE_MONEY 만으로 부활(다른 친구들은 그동안 계속 한다) · D 대기실로 나가기
+// rv[자리]: 0 아직 안 씀 · 1 재기 도전 중 · 2 끝(부활했거나 나감) / rs[자리] 연속 정답 / rq[자리] 재기 문제 번호
 const L = (name, flag, price, g) => ({ t: 'land', name, flag, price, g });
 export const TILES = [
   { t: 'start', name: '출발' }, L('타이베이', '🇹🇼', 20, 0), L('마닐라', '🇵🇭', 22, 0), { t: 'key', name: '황금열쇠' }, L('방콕', '🇹🇭', 26, 0), L('싱가포르', '🇸🇬', 28, 0),
@@ -18,12 +20,12 @@ export const toll = (i, lv) => Math.round(TILES[i].price * [0.4, 1, 2, 3.5][lv])
 export const buildCost = i => Math.round(TILES[i].price / 2);
 export const assets = (s, seat) => arr(s.money)[seat] + arr(s.own).reduce((a, o, i) => a + (o === seat ? TILES[i].price + buildCost(i) * arr(s.lv)[i] : 0), 0);
 
-export function init(n) { return { pos: Array(n).fill(0), money: Array(n).fill(START), own: Array(24).fill(-1), lv: Array(24).fill(0), turn: 0, ph: 'roll', n: 0, out: Array(n).fill(0), isl: Array(n).fill(0), miss: Array(n).fill(0) }; }
-const copy = s => ({ pos: [...arr(s.pos)], money: [...arr(s.money)], own: [...arr(s.own)], lv: [...arr(s.lv)], turn: s.turn, ph: s.ph, n: s.n, out: [...arr(s.out)], isl: [...arr(s.isl)], miss: [...arr(s.miss)], ord: [...arr(s.ord)], ...(s.dice ? { dice: arr(s.dice) } : {}) });
+export function init(n) { return { pos: Array(n).fill(0), money: Array(n).fill(START), own: Array(24).fill(-1), lv: Array(24).fill(0), turn: 0, ph: 'roll', n: 0, out: Array(n).fill(0), isl: Array(n).fill(0), miss: Array(n).fill(0), rv: Array(n).fill(0), rs: Array(n).fill(0), rq: Array(n).fill(0) }; }
+const copy = s => ({ pos: [...arr(s.pos)], money: [...arr(s.money)], own: [...arr(s.own)], lv: [...arr(s.lv)], turn: s.turn, ph: s.ph, n: s.n, out: [...arr(s.out)], isl: [...arr(s.isl)], miss: [...arr(s.miss)], rv: [...arr(s.rv)], rs: [...arr(s.rs)], rq: [...arr(s.rq)], ord: [...arr(s.ord)], ...(s.dice ? { dice: arr(s.dice) } : {}), ...(s.rvn ? { rvn: s.rvn } : {}) });
 function done(s, why) { const n = s.pos.length; return finish(s, s.pos.map((_, i) => (s.out[i] ? -100 + s.ord.indexOf(i) : assets(s, i))), why); }
 function next(s) {
   const n = s.pos.length; s.ph = 'roll'; delete s.qz;
-  if (s.out.filter(o => !o).length <= 1) return done(s, 'last');
+  if (s.out.filter((o, i) => !(o && s.rv[i] === 2)).length <= 1 || s.out.every(o => o)) return done(s, 'last');   // 재기를 고를 수 있는 사람이 있으면 아직 안 끝난다
   if (s.n >= TURNS * n) return done(s, 'turns');
   do { s.turn = (s.turn + 1) % n; } while (s.out[s.turn]);
   return s;
@@ -55,7 +57,18 @@ function land(s, seat) {   // 도착한 칸의 효과. 고를 일이 생기면 p
 }
 // mv = { k: 'roll' } 주사위 · { k: 'yes' } / { k: 'no' } 사기·짓기
 export function move(s0, seat, mv) {
-  if (!s0 || s0.win != null || s0.turn !== seat || !mv) return null;
+  if (!s0 || s0.win != null || !mv) return null;
+  if (mv.k === 'rvgo' || mv.k === 'rv' || mv.k === 'quit') {   // 파산한 사람의 선택 — 차례와 상관없이, 시계도 그대로
+    if (!arr(s0.out)[seat] || arr(s0.rv)[seat] === 2) return null;
+    const r = copy(s0); r.ta = s0.ta; if (s0.qz) r.qz = s0.qz; r.log = s0.log || '';
+    if (mv.k === 'quit') { r.rv[seat] = 2; if (r.out.filter((o, i) => !(o && r.rv[i] === 2)).length <= 1) { delete r.ta; return done(r, 'last'); } return r; }
+    if (mv.k === 'rvgo') { if (r.rv[seat] !== 0) return null; r.rv[seat] = 1; r.rs[seat] = 0; r.rq[seat] = QI(); return r; }
+    if (r.rv[seat] !== 1) return null;
+    r.rq[seat] = QI(); r.rs[seat] = mv.ok ? r.rs[seat] + 1 : 0;
+    if (r.rs[seat] >= REVIVE_Q) { r.rv[seat] = 2; r.out[seat] = 0; r.money[seat] = REVIVE_MONEY; r.ord = r.ord.filter(x => x !== seat); r.rvn = (s0.rvn || 0) + 1; r.log = '🎉 재기 성공! ' + REVIVE_MONEY + '만으로 다시 시작해요.'; }
+    return r;
+  }
+  if (s0.turn !== seat) return null;
   const s = copy(s0); s.log = '';
   if (s.ph === 'roll' && mv.k === 'roll') {
     s.n++;

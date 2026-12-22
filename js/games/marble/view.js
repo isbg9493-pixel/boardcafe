@@ -1,6 +1,6 @@
 // 🌍 세계 한 바퀴 화면(모두의마블풍: 밝은 하늘색 판 · 나라 깃발 칸 · 별장/빌딩/호텔) — three.js 3D 판(칸 24개 · 말 · 집 · 주사위) + 아래 단추. 계산은 rules.js, 여기서는 받은 상태만 그린다
-import { h, clear } from '../../util.js';
-import { TILES, toll, buildCost, OFF } from './rules.js';
+import { h, clear, sfx } from '../../util.js';
+import { TILES, toll, buildCost, OFF, REVIVE_Q, REVIVE_MONEY } from './rules.js';
 import { check } from '../../check.js';
 
 // 문제 묶음(선생님이 고른 범위)이 없을 때 쓰는 기본 문제: 두 자리 × 한 자리
@@ -12,9 +12,10 @@ const GC = ['#ff9f7a', '#ffd55a', '#7fd9a8', '#8fb0ff'], N = 7, SZ = 1.5;   // �
 const xy = i => { const m = N - 1, k = i % 24, s = Math.floor(k / m), o = k % m, e = (m * SZ) / 2;   // 칸 번호 → 판 위 좌표(오른쪽 아래에서 시계 방향)
   return s === 0 ? [e - o * SZ, e] : s === 1 ? [-e, e - o * SZ] : s === 2 ? [-e + o * SZ, -e] : [e, -e + o * SZ]; };
 
-export function mount({ onMove }) {
+export function mount({ onMove, onLeave }) {
   const stage = h('div', { class: 'mb-stage' }), log = h('div', { class: 'mb-log', 'aria-live': 'polite' }), ctl = h('div', { class: 'mb-ctl' }), quiz = h('div', { class: 'mb-quiz' });
-  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, quiz), log, ctl);
+  const reset = h('button', { class: 'mb-reset', type: 'button', title: '처음 각도로', onclick: () => { if (G) { Object.assign(G.orb, { th: Math.PI / 4, ph: 0.77, zoom: 1 }); G.setCam(); } } }, '↺ 처음 각도');
+  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, reset, h('small', { class: 'mb-tip' }, '한 손가락: 돌리기·기울이기 · 두 손가락: 확대'), quiz), log, ctl);
   let T = null, G = null, S = null, C = null, lastN = -1;
   import('../../../vendor/three.module.min.js').then(m => { T = m; try { G = build(); if (S) paint(); } catch (e) { console.warn('[3d]', e); stage.textContent = '이 기기에서는 3D 판을 켤 수 없어요. 아래 글과 단추로 할 수 있어요.'; } });
 
@@ -22,7 +23,9 @@ export function mount({ onMove }) {
   function build() {
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 0.1, 100), rd = new T.WebGLRenderer({ antialias: true, alpha: true });
     rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rd.shadowMap.enabled = true; stage.append(rd.domElement);
-    cam.position.set(8.8, 12.8, 8.8); cam.lookAt(0, 0, 0);
+    const orb = { th: Math.PI / 4, ph: 0.77, zoom: 1, far: 1 }, R0 = 17.9;   // th 돌리기 · ph 기울기(0 = 바로 위) · zoom 확대
+    const setCam = () => { const r = R0 * orb.far / orb.zoom, sp = Math.sin(orb.ph); cam.position.set(r * sp * Math.sin(orb.th), r * Math.cos(orb.ph), r * sp * Math.cos(orb.th)); cam.lookAt(0, 0, 0); };
+    setCam();
     scene.add(new T.HemisphereLight(0xffffff, 0x8a6a45, 1.15));
     const sun = new T.DirectionalLight(0xfff2d6, 1.6); sun.position.set(5, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); scene.add(sun);
     const base = new T.Mesh(new T.BoxGeometry(N * SZ + 0.9, 0.5, N * SZ + 0.9), new T.MeshStandardMaterial({ color: 0x2f6fd0, roughness: 0.45 })); base.position.y = -0.3; base.receiveShadow = true; scene.add(base);
@@ -46,8 +49,22 @@ export function mount({ onMove }) {
       const d = new T.Mesh(new T.BoxGeometry(0.8, 0.8, 0.8), [face(3), face(4), face(1), face(6), face(2), face(5)]);   // +x 3 · −x 4 · +y 1 · −y 6 · +z 2 · −z 5
       d.position.set(k ? 2.3 : 1.2, 0.55, k ? 1.2 : 2.3); d.castShadow = true; scene.add(d); return d; });
     const TOP = { 1: [0, 0, 0], 2: [-Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 5: [Math.PI / 2, 0, 0], 6: [Math.PI, 0, 0] };   // 그 눈이 위로 오는 회전
-    const g = { scene, cam, rd, pawns, houses, marks, dice, TOP, roll: 0, shown: [], alive: true };
-    const fit = () => { const w = stage.clientWidth || 600, hh = stage.clientHeight || 420; rd.setSize(w, hh); cam.aspect = w / hh; const far = w / hh < 1.05 ? 1.45 : w / hh < 1.4 ? 1.15 : 1; cam.position.set(8.8 * far, 12.8 * far, 8.8 * far); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); };
+    const g = { scene, cam, rd, pawns, houses, marks, dice, TOP, roll: 0, shown: [], orb, setCam, fx: [] };
+    // 손가락(마우스) 조작
+    const cv = rd.domElement, pts = new Map(); cv.style.touchAction = 'none'; let pinch = 0;
+    cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch (x) { } pinch = 0; });
+    cv.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return;
+      if (pts.size === 1) { orb.th -= (e.clientX - p[0]) * 0.008; orb.ph = Math.max(0.12, Math.min(1.3, orb.ph - (e.clientY - p[1]) * 0.006)); }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) orb.zoom = Math.max(0.6, Math.min(2.6, orb.zoom * d / pinch)); pinch = d; }
+      setCam(); });
+    const up = e => { pts.delete(e.pointerId); pinch = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { e.preventDefault(); orb.zoom = Math.max(0.6, Math.min(2.6, orb.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); setCam(); }, { passive: false });
+    // 이펙트: 떠오르는 글(+20만 / −12만) · 날아가는 동전 · 건물이 솟는 모습
+    g.float = (text, color, pos) => { const sp = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false, map: tex((c, w, hh) => { c.font = '700 84px Jua, sans-serif'; c.textAlign = 'center'; c.lineWidth = 14; c.strokeStyle = '#fff'; c.strokeText(text, w / 2, 96); c.fillStyle = color; c.fillText(text, w / 2, 96); }, 512, 128) })); sp.scale.set(3.6, 0.9, 1); sp.position.set(pos.x, 1.6, pos.z); sp.renderOrder = 9; scene.add(sp); g.fx.push({ m: sp, t: 0, life: 1.5, kind: 'float' }); };
+    g.coins = (from, to) => { for (let k = 0; k < 7; k++) { const c = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.05, 14), new T.MeshStandardMaterial({ color: 0xffc928, metalness: 0.5, roughness: 0.3 })); c.position.copy(from); scene.add(c); g.fx.push({ m: c, t: -k * 0.07, life: 0.75, kind: 'coin', from: from.clone(), to: to.clone() }); } };
+    g.pop = m => { m.scale.setScalar(0.01); g.fx.push({ m, t: 0, life: 0.5, kind: 'pop' }); };
+    const fit = () => { const w = stage.clientWidth || 600, hh = stage.clientHeight || 420; rd.setSize(w, hh); cam.aspect = w / hh; orb.far = w / hh < 1.05 ? 1.45 : w / hh < 1.4 ? 1.15 : 1; setCam(); cam.updateProjectionMatrix(); };
     fit(); new ResizeObserver(fit).observe(stage);
     const clock = new T.Clock();
     (function loop() {
@@ -58,6 +75,12 @@ export function mount({ onMove }) {
         const a = xy(p.at), b = xy(p.at === p.to ? p.at : p.at + 1), off = [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]][i];
         p.m.position.set(a[0] + (b[0] - a[0]) * p.k + off[0], 0.16 + Math.sin(p.k * Math.PI) * 0.7 + (g.turn === i ? Math.abs(Math.sin(t * 4)) * 0.12 : 0), a[1] + (b[1] - a[1]) * p.k + off[1]); });
       if (g.roll > 0) { g.roll -= dt; dice.forEach((d, k) => { d.rotation.x += dt * (14 + k * 3); d.rotation.z += dt * (11 - k * 2); d.position.y = 0.55 + Math.abs(Math.sin(g.roll * 9)) * 0.9; if (g.roll <= 0) { d.rotation.set(...TOP[g.shown[k] || 1]); d.position.y = 0.55; } }); }
+      for (const f of g.fx) { f.t += dt; const k = Math.max(0, Math.min(1, f.t / f.life));
+        if (f.kind === 'float') { f.m.position.y = 1.6 + k * 1.8; f.m.material.opacity = 1 - k * k; }
+        else if (f.kind === 'coin') { f.m.visible = f.t >= 0; f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y = 0.5 + Math.sin(k * Math.PI) * 2.2; f.m.rotation.x += dt * 14; }
+        else if (f.kind === 'pop') { const e = 1 + Math.sin(k * Math.PI) * 0.35; f.m.scale.setScalar(k < 1 ? k * e : 1); }
+        if (f.t >= f.life && f.kind !== 'pop') scene.remove(f.m); }
+      g.fx = g.fx.filter(f => f.t < f.life);
       rd.render(scene, cam);
     })();
     return g;
@@ -68,11 +91,16 @@ export function mount({ onMove }) {
       if (!g.pawns[i]) { const col = new T.Color(c.colors[i]), mat = new T.MeshStandardMaterial({ color: col, roughness: 0.35 }), grp = new T.Group();
         const body = new T.Mesh(new T.ConeGeometry(0.26, 0.62, 20), mat), head = new T.Mesh(new T.SphereGeometry(0.19, 20, 14), mat), foot = new T.Mesh(new T.CylinderGeometry(0.3, 0.32, 0.1, 20), mat);
         body.position.y = 0.36; head.position.y = 0.75; foot.position.y = 0.05; [body, head, foot].forEach(m => { m.castShadow = true; grp.add(m); }); g.scene.add(grp); g.pawns[i] = { m: grp, at: p, to: p, k: 0 }; }
-      g.pawns[i].to = p; if (arr(s.out)[i]) g.pawns[i].m.visible = false;
+      g.pawns[i].to = p; g.pawns[i].m.visible = !arr(s.out)[i];
       if ((p - g.pawns[i].at + 24) % 24 > 12) g.pawns[i].at = p;   // 열쇠·여객선으로 멀리 옮겨질 땐 바로
     });
     g.turn = s.win == null ? s.turn : -1;
-    const d = arr(s.dice); if (d.length === 2 && s.n !== lastN) { g.shown = d; g.roll = 0.7; } else if (d.length === 2 && g.roll <= 0) g.dice.forEach((m, k) => m.rotation.set(...g.TOP[d[k]]));
+    const money = arr(s.money), pm = g.money; g.money = money;
+    if (pm) { const d = money.map((v, i) => v - (pm[i] || 0)), lose = d.findIndex(v => v < 0), gain = d.findIndex(v => v > 0);
+      d.forEach((v, i) => { if (v && g.pawns[i]) g.float((v > 0 ? '+' : '−') + Math.abs(v) + '만', v > 0 ? '#1fb86a' : '#f0435a', g.pawns[i].m.position); });
+      if (lose >= 0 && gain >= 0 && g.pawns[lose] && g.pawns[gain]) g.coins(g.pawns[lose].m.position, g.pawns[gain].m.position);
+      if (d[c.seat] > 0) sfx.ok(); else if (d[c.seat] < 0) sfx.slip(); }
+    const d = arr(s.dice); if (d.length === 2 && s.n !== lastN) { g.shown = d; g.roll = 0.7; if (lastN >= 0) sfx.whistle(); } else if (d.length === 2 && g.roll <= 0) g.dice.forEach((m, k) => m.rotation.set(...g.TOP[d[k]]));
     lastN = s.n;
     arr(s.own).forEach((o, i) => {   // 주인 표시(깃발 판) + 집
       const lv = o >= 0 ? arr(s.lv)[i] : 0, [x, z] = xy(i), key = o + ':' + lv; if (g.marks[i] && g.marks[i].key === key) return;
@@ -84,7 +112,7 @@ export function mount({ onMove }) {
         const hs = new T.Group(), dim = [[0.34, 0.26, 0.34], [0.36, 0.7, 0.36], [0.62, 0.5, 0.44]][lv - 1], wall = new T.Mesh(new T.BoxGeometry(...dim), lv === 2 ? new T.MeshStandardMaterial({ color: 0xf4f7ff, roughness: 0.3 }) : mat);
         const roof = lv === 2 ? new T.Mesh(new T.BoxGeometry(dim[0] + 0.06, 0.07, dim[2] + 0.06), mat) : new T.Mesh(new T.ConeGeometry(dim[0] * 0.85, 0.24, 4), new T.MeshStandardMaterial({ color: lv === 3 ? 0xe2492b : 0x26233a }));
         wall.position.y = dim[1] / 2; roof.position.y = dim[1] + (lv === 2 ? 0.035 : 0.12); if (lv !== 2) { roof.rotation.y = Math.PI / 4; if (lv === 3) roof.scale.set(1.25, 1, 0.9); }
-        wall.castShadow = roof.castShadow = true; hs.add(wall, roof); hs.position.set(x - 0.3, 0.16, z - 0.3); g.scene.add(hs); g.houses[i].push(hs);
+        wall.castShadow = roof.castShadow = true; hs.add(wall, roof); hs.position.set(x - 0.3, 0.16, z - 0.3); g.scene.add(hs); g.houses[i].push(hs); if (g.money) { g.pop(hs); if (o === c.seat) sfx.done(); }
       }
     });
   }
@@ -93,6 +121,21 @@ export function mount({ onMove }) {
     const me = ctx.seat, i = arr(s.pos)[me], t = TILES[i];
     log.textContent = s.log || (s.n ? '' : '주사위를 굴려 세계를 한 바퀴! 땅을 사고, 문제를 맞혀 건물을 지으면 통행료를 받아요.');
     clear(ctl); clear(quiz); quiz.classList.toggle('on', s.ph === 'quiz' && s.win == null);
+    if (arr(s.out)[me] && s.win == null) {   // 💸 파산: 재기 문제(A) 또는 나가기(D)를 고른다 — 차례와 상관없이
+      const rv = arr(s.rv)[me]; quiz.classList.add('on');
+      if (rv === 0) quiz.append(h('div', { class: 'mb-qt' }, '💸 파산했어요!'), h('small', {}, '어떻게 할까요?'),
+        h('button', { class: 'btn gold wide', type: 'button', onclick: () => onMove({ k: 'rvgo' }) }, '📝 재기 문제 도전 — ' + REVIVE_Q + '문제 연속 정답이면 ' + REVIVE_MONEY + '만으로 부활'),
+        h('button', { class: 'btn wide', type: 'button', onclick: () => { onMove({ k: 'quit' }); setTimeout(() => onLeave && onLeave(), 400); } }, '🚪 대기실로 나가서 다른 게임 하기'));
+      else if (rv === 1) { const q = pickQ(ctx.qs, arr(s.rq)[me]), send = v => { const ok = check(q, v); if (ok) sfx.ok(); else sfx.no(); onMove({ k: 'rv', ok: ok ? 1 : 0 }); };
+        const body = h('div', { class: 'mb-qt' }); body.innerHTML = (q.v || '') + q.t; const inp = h('input', { class: 'inp', autocomplete: 'off', placeholder: q.h ? '초성: ' + q.h : '답 쓰기', 'aria-label': '답' });
+        quiz.append(h('small', {}, '📝 재기 문제 · 연속 정답 ' + arr(s.rs)[me] + ' / ' + REVIVE_Q + ' (틀리면 처음부터)'), body,
+          q.o ? h('div', { class: 'mb-opts' }, Object.values(q.o).map(o => { const b = h('button', { class: 'btn', type: 'button', onclick: () => send(o) }); b.innerHTML = o; return b; }))
+            : h('form', { class: 'mb-ans', onsubmit: e => { e.preventDefault(); if (inp.value.trim()) send(inp.value); } }, inp, h('button', { class: 'btn gold', type: 'submit' }, '확인')),
+          h('button', { class: 'link', type: 'button', onclick: () => { onMove({ k: 'quit' }); setTimeout(() => onLeave && onLeave(), 400); } }, '그만하고 대기실로 나가기'));
+        if (!q.o) setTimeout(() => inp.focus(), 50); }
+      else quiz.classList.remove('on');
+      return;
+    }
     if (s.ph === 'quiz' && s.qz && s.win == null) {
       const z = s.qz, q = pickQ(ctx.qs, z.qi), mine = ctx.canPlay, send = v => onMove({ k: 'ans', ok: check(q, v) ? 1 : 0, a: q.a });
       const body = h('div', { class: 'mb-qt' }); body.innerHTML = (q.v || '') + q.t;

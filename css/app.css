@@ -291,3 +291,7 @@ button.qs-chip { cursor: pointer; touch-action: manipulation; } .qs-chip.on { ba
 .mb-ans { display: flex; gap: 8px; width: 100%; } .mb-ans .inp { flex: 1; text-align: center; font-size: 1.2rem; }
 .mb-wait { margin: 0; font-weight: 800; color: var(--sub); }
 .qpick { display: grid; gap: 10px; } .qunits { max-height: 38vh; overflow: auto; }
+.mb-stage canvas { cursor: grab; } .mb-stage canvas:active { cursor: grabbing; }
+.mb-reset { position: absolute; right: 8px; top: 8px; font: inherit; font-weight: 800; font-size: .85rem; background: var(--cream); border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; min-height: 36px; cursor: pointer; box-shadow: 0 3px 0 rgba(38, 35, 58, .4); }
+.mb-tip { position: absolute; left: 10px; top: 12px; color: var(--cream); font-weight: 700; font-size: .78rem; opacity: .85; pointer-events: none; }
+.mb-quiz .btn.wide { margin-top: 0; }
