@@ -3,7 +3,7 @@ import { h } from '../../util.js';
 import { W, H, dropRow } from './rules.js';
 
 // 판을 만든다. onMove(col) = 내 차례에 줄을 눌렀을 때. → { el, update(s, canPlay) }
-export function mountBoard({ onMove }) {
+export function mount({ onMove }) {
   const cells = [], cols = [];
   const el = h('div', { class: 'f-board' });
   for (let c = 0; c < W; c++) {
@@ -13,7 +13,8 @@ export function mountBoard({ onMove }) {
     cols.push(col); el.append(col);
   }
   let prev = '';
-  function update(s, canPlay) {
+  function update(s, ctx) {
+    const canPlay = ctx.canPlay;
     const line = new Set(Object.values(s.line || {}));
     for (let i = 0; i < W * H; i++) {
       const v = s.b[i], cell = cells[i];

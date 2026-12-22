@@ -38,3 +38,9 @@ export function move(s, seat, col) {
   else if (out.n === W * H) { out.win = -1; out.why = 'full'; }
   return out;
 }
+
+// --- 공통 규격(모든 게임이 같은 이름으로 낸다)
+export const turn = s => s.turn;                                   // 지금 둘 자리(-1 이면 모두 동시에)
+export const auto = s => { const c = validCols(s.b); return c[Math.floor(Math.random() * c.length)]; };   // 시간 초과 때 대신 둘 수
+export const info = () => '';                                      // 이름표 옆 한마디
+export const stat = s => ['놓은 돌', s.n + '개'];                   // 테두리에 보일 값

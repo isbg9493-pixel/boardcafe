@@ -1,7 +1,10 @@
 // node test/logic.test.mjs — 규칙·큐·테이블·순위·짝짓기 (가짜 저장소 위에서 여러 사람 흉내)
 import assert from 'node:assert/strict';
 import * as R from '../js/games/four/rules.js';
-import { P, seekMatch, openTable, play, endTable, saveResult, rank, board, teamBoard, pairUp, seatsOf } from '../js/core.js';
+import { P, GAMES, seekMatch, openTable, play, endTable, saveResult, rank, board, teamBoard, pairUp, groupUp, seatsOf, myPts } from '../js/core.js';
+import * as D from '../js/games/dobble/rules.js';
+import * as V from '../js/games/davinci/rules.js';
+import { placePts } from '../js/games/place.js';
 
 // --- 가짜 저장소(한 프로세스 안, 여러 uid)
 const root = {};
@@ -35,7 +38,7 @@ assert.equal(R.move(s, 0, 3), null); assert.deepEqual(R.validCols(s.b), [0, 1, 2
 
 // 2. 큐: 다섯 명이 차례로 → 2판 + 1명 대기
 const C = '1234', U = ['a', 'b', 'c', 'd', 'e'].map(api), made = [];
-for (const u of U) { const m = await seekMatch(u, C, 'four', '', false); if (m) { made.push(m); await openTable(u, C, 'four', [m.opp, u.uid], [m.opp, u.uid], { tid: m.tid }); } }
+for (const u of U) { const m = await seekMatch(u, C, 'four', '', false); if (m) { made.push(m); await openTable(u, C, 'four', m.uids, m.uids, { tid: m.tid }); } }
 assert.equal(made.length, 2);
 let q = getAt(P(C, 'q/four'));
 assert.deepEqual(Object.keys(q.w), ['e']); assert.equal(Object.keys(q.m).length, 4);
@@ -65,10 +68,10 @@ const rows = board(sc, players); assert.equal(rows.length, 5); assert.equal(rows
 setAt(P(C, 'q/four'), null);
 assert.equal(await seekMatch(api('a'), C, 'four', 'b', false), null);
 assert.equal(await seekMatch(api('b'), C, 'four', 'a', false), null, '방금 한 상대뿐이면 기다린다');
-const m3 = await seekMatch(api('c'), C, 'four', 'd', false); assert.ok(m3 && ['a', 'b'].includes(m3.opp), '새 사람은 바로 만난다');
+const m3 = await seekMatch(api('c'), C, 'four', 'd', false); assert.ok(m3 && ['a', 'b'].includes(m3.uids[0]), '새 사람은 바로 만난다');
 setAt(P(C, 'q/four'), null);
 await seekMatch(api('a'), C, 'four', 'b', false);
-assert.equal((await seekMatch(api('b'), C, 'four', 'a', true)).opp, 'a');
+assert.deepEqual((await seekMatch(api('b'), C, 'four', 'a', true)).uids, ['a', 'b']);
 // 5. 라운드 짝짓기
 let pr = pairUp(['a', 'b', 'c', 'd', 'e'], null); assert.equal(pr.pairs.length, 2); assert.equal(pr.rest.length, 1);
 for (let i = 0; i < 30; i++) { pr = pairUp(['a', 'b', 'c', 'd'], { r: { p: ['a', 'b'] }, r2: { p: ['c', 'd'] } }); assert.ok(!pr.pairs.some(p => p.slice().sort().join('') === 'ab'), '이미 만난 짝은 뒤로'); }
@@ -76,4 +79,51 @@ for (let i = 0; i < 30; i++) { pr = pairUp(['a', 'b', 'c', 'd', 'e', 'f'], null,
 // 6. 팀 점수: 팀 대 팀 판만 센다
 const tb = teamBoard({ r1: { md: 'team', p: ['a', 'b'], w: 0 }, r2: { md: 'free', p: ['a', 'b'], w: 0 }, r3: { md: 'team', p: ['c', 'd'], w: -1 } }, players, 2);
 assert.equal(tb[0].pt, 4); assert.equal(tb[1].pt, 1); assert.equal(tb[0].mem, 3);
+
+// 7. 딱 하나!: 어느 두 카드든 같은 그림은 정확히 하나
+assert.equal(D.CARDS.length, 57); assert.ok(D.CARDS.every(c => c.length === 8 && new Set(c).size === 8)); assert.equal(D.SYMS.length, 57); assert.equal(new Set(D.SYMS).size, 57);
+for (let a = 0; a < 57; a++) for (let b = a + 1; b < 57; b++) assert.equal(D.CARDS[a].filter(x => D.CARDS[b].includes(x)).length, 1);
+{ let d = D.init(3); assert.equal(d.h.length, 3);
+  assert.equal(D.move(d, 0, { sym: D.common(d.c, d.h[0]), c: -5 }), null, '그 사이 가운데 카드가 바뀌었으면 무효');
+  const wrong = D.CARDS[d.h[0]].find(x => !D.CARDS[d.c].includes(x)); assert.equal(D.move(d, 0, { sym: wrong, c: d.c }), null, '틀린 그림');
+  const before = d.h[1]; let d2 = D.move(d, 1, { sym: D.common(d.c, d.h[1]), c: d.c });
+  assert.equal(d2.sc[1], 1); assert.equal(d2.c, before); assert.notEqual(d2.h[1], before); assert.equal(d2.got, 1);
+  d2 = D.move(d2, 0, { skip: true, c: d2.c }); assert.equal(d2.got, -1); assert.deepEqual(d2.sc, [0, 1, 0]);
+  while (d2.win == null) d2 = D.move(d2, 2, { sym: D.common(d2.c, d2.h[2]), c: d2.c });
+  assert.equal(d2.n, D.ROUNDS); assert.equal(d2.win, 2); assert.deepEqual(d2.pts, [0, 1, 3]); assert.equal(D.move(d2, 0, { skip: true, c: d2.c }), null); }
+assert.deepEqual(placePts([5, 5]), [1, 1]); assert.deepEqual(placePts([2, 7]), [0, 3]); assert.deepEqual(placePts([4, 9, 4, 1]), [2, 3, 2, 0]);
+// 8. 숫자 탐정
+for (const n of [2, 3, 4]) { const v = V.init(n); assert.equal(v.hands.length, n); assert.equal(v.hands[0].length, (n === 4 ? 3 : 4) + 1, '첫 사람은 한 장 뽑고 시작'); assert.equal(v.pool.length, 24 - n * (n === 4 ? 3 : 4) - 1);
+  assert.ok(v.hands.every(h => h.every((x, i) => !i || h[i - 1].t < x.t)), '손패는 늘 순서대로'); }
+{ let v = V.init(2); const num = (seat, i) => V.numOf(v.hands[seat][i].t);
+  assert.equal(V.move(v, 1, { k: 'g', to: 0, i: 0, v: 0 }), null, '차례 아님'); assert.equal(V.move(v, 0, { k: 'stop' }), null, '맞히기 전에는 못 멈춤'); assert.equal(V.move(v, 0, { k: 'g', to: 0, i: 0, v: 0 }), null, '내 타일은 못 찍음');
+  let r = V.move(v, 0, { k: 'g', to: 1, i: 0, v: num(1, 0) }); assert.equal(r.ph, 'm'); assert.equal(r.hands[1][0].r, 1); assert.equal(r.turn, 0); assert.equal(r.lg.ok, 1);
+  assert.equal(V.move(r, 0, { k: 'g', to: 1, i: 0, v: 3 }), null, '이미 밝혀진 타일');
+  let st = V.move(r, 0, { k: 'stop' }); assert.equal(st.turn, 1); assert.ok(st.hands[0].every(x => !x.d && !x.r)); assert.equal(st.hands[1].filter(x => x.d).length, 1);
+  const wrongV = (num(1, 1) + 1) % 12; r = V.move(v, 0, { k: 'g', to: 1, i: 1, v: wrongV }); assert.equal(r.turn, 1); assert.equal(r.hands[0].filter(x => x.r).length, 1, '틀리면 뽑은 타일 공개'); assert.equal(r.lg.ok, 0);
+  // 다 맞히면 승리
+  let g = v; while (g.win == null) { const i = g.hands[1].findIndex(x => !x.r); g = V.move(g, 0, { k: 'g', to: 1, i, v: V.numOf(g.hands[1][i].t) }); }
+  assert.equal(g.win, 0); assert.deepEqual(g.pts, [3, 0]); assert.equal(g.out[1], 1); }
+// 저절로 두기만으로도 판이 끝난다(끊긴 친구가 있어도 멈추지 않는다) · JSON 을 거쳐도(빈 배열이 사라져도) 된다
+for (const n of [2, 3, 4]) { let v = V.init(n), k = 0; while (v.win == null) { v = JSON.parse(JSON.stringify(v)); if (!v.pool.length) delete v.pool; if (!v.ord.length) delete v.ord; const t = V.turn(v); v = V.move(v, t, V.auto(v, t)); assert.ok(v, 'auto 수는 늘 둘 수 있다'); assert.ok(++k < 2000); }
+  assert.equal(v.pts.length, n); assert.equal(Math.max(...v.pts), 3); assert.equal(v.out.filter(o => !o).length, 1); }
+// 9. 여러 명 큐: 3명 모여도 max(6) 전에는 기다리고, 오래 기다리면 모인 사람끼리 / max 가 차면 바로
+setAt(P(C, 'q/dobble'), null);
+for (const u of ['a', 'b', 'c']) assert.equal(await seekMatch(api(u), C, 'dobble', '', false), null);
+const mm = await seekMatch(api('a'), C, 'dobble', '', true); assert.deepEqual(mm.uids.slice().sort(), ['a', 'b', 'c']);
+assert.equal(Object.keys(getAt(P(C, 'q/dobble/m'))).length, 3); assert.equal(Object.keys(getAt(P(C, 'q/dobble/w')) || {}).length, 0);
+setAt(P(C, 'q/davinci'), null);
+for (const u of ['a', 'b', 'c']) assert.equal(await seekMatch(api(u), C, 'davinci', '', false), null);
+assert.equal((await seekMatch(api('d'), C, 'davinci', '', false)).uids.length, 4, '4명이 차면 바로 시작');
+// 여러 명 판 열기 → 결과에 자리별 승점
+const t9 = await openTable(api('a'), C, 'dobble', ['a', 'b', 'c'], ['가', '나', '다'], { tid: 't9' });
+let T9 = getAt(P(C, 'tables/t9')); assert.equal(Object.keys(T9.u).length, 3); assert.equal(T9.s.h.length, 3);
+T9.s = Object.assign(T9.s, { win: 1, pts: [0, 3, 1] }); setAt(P(C, 'res'), null); await saveResult(api('a'), C, 't9', T9);
+const sc9 = rank(getAt(P(C, 'res'))), s9 = seatsOf(T9); assert.equal(sc9[s9[1]].pt, 3); assert.equal(sc9[s9[1]].w, 1); assert.equal(sc9[s9[2]].pt, 1); assert.equal(sc9[s9[0]].l, 1);
+assert.equal(myPts({ win: 0 }, 0), 3); assert.equal(myPts({ win: -1 }, 1), 1); assert.equal(myPts({ win: 1, pts: [0, 3, 1] }, 2), 1);
+// 10. 라운드 테이블 짜기(여러 명 게임)
+let gu = groupUp(['a', 'b', 'c', 'd', 'e', 'f', 'g'], null, GAMES.davinci); assert.deepEqual(gu.groups.map(x => x.length).sort(), [3, 4]); assert.equal(gu.rest.length, 0);
+gu = groupUp(['a', 'b', 'c', 'd', 'e'], null, GAMES.davinci); assert.deepEqual(gu.groups.map(x => x.length).sort(), [2, 3]);
+gu = groupUp(['a'], null, GAMES.dobble); assert.equal(gu.groups.length, 0); assert.deepEqual(gu.rest, ['a']);
+gu = groupUp(['a', 'b', 'c'], null, GAMES.four); assert.equal(gu.groups.length, 1); assert.equal(gu.rest.length, 1);
 console.log('✅ logic tests passed');

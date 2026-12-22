@@ -1,31 +1,33 @@
 // ☕ 보드게임 카페 — 학생(아이패드) 화면
-// 들어가기(카페 번호 → 이름) → 대기실 → 상대 찾기(큐) → 테이블(게임) → 결과 → 자동으로 다음 상대
+// 들어가기(카페 번호 → 이름) → 대기실(게임 선반) → 상대 찾기(큐) → 테이블(게임) → 결과 → 자동으로 다음 상대
+// 테이블 화면 = 나무 테두리(이름표·시간·판 정보) + 가운데 초록 천(게임 판). 게임마다 다른 건 가운데뿐이다
 import { connect } from './fb.js';
 import { $, h, clear, store, sfx, confetti, toast, unlockAudio, teamColor } from './util.js';
-import { GAMES, MODES, P, GRACE_MS, cfgOf, seatsOf, seekMatch, leaveQueue, openTable, play, endTable, saveResult, rank, board, teamBoard } from './core.js';
-import { mountBoard } from './games/four/view.js';
+import { GAMES, MODES, SEATC, P, GRACE_MS, cfgOf, secOf, peopleText, seatsOf, seekMatch, leaveQueue, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts } from './core.js';
+import { mount as four } from './games/four/view.js';
+import { mount as dobble } from './games/dobble/view.js';
+import { mount as davinci } from './games/davinci/view.js';
 
-const VIEWS = { four: mountBoard };
+const VIEWS = { four, dobble, davinci };
 const app = $('#app');
 const ME = {
   api: null, code: '', name: '', cafe: { status: 'open', cfg: null }, players: {}, res: {}, wait: {}, m: {},
   phase: 'lobby',            // lobby | wait | table
-  g: 'four', waitAt: 0, seeking: false, waitOff: null, waitTick: null, last: '',
-  tid: '', table: null, seat: 0, view: null, tableOff: null, tick: null, autoN: -1, claimN: -1, ended: false, nextTimer: null,
+  g: 'four', waitAt: 0, seeking: false, waitTick: null, last: '',
+  tid: '', table: null, seat: 0, view: null, els: null, tableOff: null, tick: null, autoN: -1, claimN: -1, ended: false, nextTimer: null,
 };
 const path = (p = '') => P(ME.code, p);
 const cfg = () => cfgOf(ME.cafe);
-const fbq = () => { const f = new URLSearchParams(location.search).get('fb'); return f ? '&fb=' + encodeURIComponent(f) : ''; };
-const demoQ = () => { const q = new URLSearchParams(location.search); return q.get('demo') ? '&demo=1&u=' + (q.get('u') || '') : ''; };
+const keep = () => { const q = new URLSearchParams(location.search), f = q.get('fb'); return (f ? '&fb=' + encodeURIComponent(f) : '') + (q.get('demo') ? '&demo=1&u=' + (q.get('u') || '') : ''); };
+const myScore = () => (rank(ME.res)[ME.api.uid] || { pt: 0 }).pt;
 
 /* ---------- 들어가기 ---------- */
 start();
 async function start() {
-  const q = new URLSearchParams(location.search);
-  const code = (q.get('c') || '').replace(/\D/g, '').slice(0, 4);
+  const code = (new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '').slice(0, 4);
   if (code.length !== 4) return intro();
   ME.code = code;
-  clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow' }, h('h2', {}, '☕ 카페 문을 여는 중…'))));
+  door(h('div', { class: 'logo spin' }, '🎲'), h('h2', {}, '카페 문을 여는 중…'));
   try { ME.api = await connect(); }
   catch (e) { return intro(e && e.message === 'NO_CODE' ? '이 기기는 아직 연결되지 않았어요. 선생님 화면의 QR로 들어와요.' : '연결하지 못했어요. 와이파이를 확인하고 다시 해 봐요.'); }
   const host = await ME.api.get(path('hostUid')).catch(() => null);
@@ -34,23 +36,34 @@ async function start() {
   if (saved) join(saved); else nameForm();
 }
 
+// 들어가기 화면 틀: 나무 탁자 위에 놓인 보드게임 상자 뚜껑
+function door(...kids) {
+  clear(app).append(h('div', { class: 'door' }, h('div', { class: 'lid' },
+    h('div', { class: 'lid-art', 'aria-hidden': 'true' }, h('span', {}, '🎲'), h('span', {}, '♟️'), h('span', {}, '🃏'), h('span', {}, '🧩')),
+    h('div', { class: 'lid-in' }, kids))));
+}
+
 function intro(msg) {
-  const inp = h('input', { class: 'inp big', inputmode: 'numeric', maxlength: 4, placeholder: '카페 번호 4자리', autocomplete: 'off' });
-  const go = e => { e.preventDefault(); const c = inp.value.replace(/\D/g, ''); if (c.length !== 4) return toast('카페 번호 4자리를 넣어요'); location.href = 'index.html?c=' + c + fbq() + demoQ(); };
-  clear(app).append(h('div', { class: 'center-box' }, h('form', { class: 'panel narrow intro', onsubmit: go },
-    h('div', { class: 'logo' }, '☕🎲'), h('h1', {}, '우리 반 보드게임 카페'),
-    h('p', { class: 'hint' }, '선생님 화면에 보이는 카페 번호를 넣어요.'),
-    msg ? h('p', { class: 'warn' }, msg) : null, inp,
-    h('button', { class: 'btn pri big wide', type: 'submit' }, '들어가기'))));
+  const boxes = [0, 1, 2, 3].map(i => h('input', { class: 'digit', inputmode: 'numeric', maxlength: 1, autocomplete: 'off', 'aria-label': '카페 번호 ' + (i + 1) + '번째 숫자' }));
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => { b.value = b.value.replace(/\D/g, '').slice(-1); if (b.value && boxes[i + 1]) boxes[i + 1].focus(); });
+    b.addEventListener('keydown', e => { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); });
+    b.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4); if (!t) return; e.preventDefault(); boxes.forEach((x, k) => { x.value = t[k] || ''; }); boxes[Math.min(3, t.length)].focus(); });
+  });
+  const go = e => { e.preventDefault(); const c = boxes.map(b => b.value).join(''); if (c.length !== 4) return toast('카페 번호 4자리를 넣어요'); location.href = 'index.html?c=' + c + keep(); };
+  door(h('p', { class: 'lid-kicker' }, '우리 반'), h('h1', {}, '보드게임 카페'),
+    h('form', { class: 'lid-form', onsubmit: go }, h('label', { class: 'lid-label' }, '카페 번호'), h('div', { class: 'digits' }, boxes),
+      msg ? h('p', { class: 'warn' }, msg) : h('p', { class: 'hint' }, '선생님 화면에 보이는 번호 4자리를 넣어요.'),
+      h('button', { class: 'btn gold big wide', type: 'submit' }, '들어가기')));
+  setTimeout(() => boxes[0].focus(), 30);
 }
 
 function nameForm() {
-  const inp = h('input', { class: 'inp big', maxlength: 12, placeholder: '내 이름', autocomplete: 'off' });
+  const inp = h('input', { class: 'inp big tag', maxlength: 12, placeholder: '내 이름', autocomplete: 'off', 'aria-label': '내 이름' });
   const go = e => { e.preventDefault(); const n = inp.value.trim(); if (!n) return toast('이름을 써요'); unlockAudio(); join(n); };
-  clear(app).append(h('div', { class: 'center-box' }, h('form', { class: 'panel narrow intro', onsubmit: go },
-    h('div', { class: 'logo' }, '☕'), h('h1', {}, ME.code + '번 카페'),
-    h('p', { class: 'hint' }, '친구들이 알아볼 수 있게 내 이름을 써요.'), inp,
-    h('button', { class: 'btn pri big wide', type: 'submit' }, '입장하기'))));
+  door(h('p', { class: 'lid-kicker' }, ME.code + '번 카페'), h('h1', {}, '이름표 만들기'),
+    h('form', { class: 'lid-form', onsubmit: go }, h('label', { class: 'lid-label' }, '내 이름'), inp,
+      h('p', { class: 'hint' }, '친구들이 알아볼 수 있게 써요.'), h('button', { class: 'btn gold big wide', type: 'submit' }, '입장하기')));
   setTimeout(() => inp.focus(), 30);
 }
 
@@ -75,34 +88,36 @@ async function join(name) {
   if (there && ME.phase !== 'table') enterTable(tb, null);
   else draw();
 }
-function kicked() { store('bc_me_' + ME.code, null); location.href = 'index.html?c=' + ME.code + fbq() + demoQ(); }
+function kicked() { store('bc_me_' + ME.code, null); location.href = 'index.html?c=' + ME.code + keep(); }
 
 /* ---------- 대기실 ---------- */
 function draw() {
   if (ME.phase === 'table') return;
   const c = cfg(), open = ME.cafe.status === 'open', me = ME.players[ME.api.uid] || {};
-  const top = h('header', { class: 'bar' }, h('b', { class: 'bar-t' }, '☕ 보드게임 카페'), h('span', { class: 'code-pill' }, '카페 ', h('b', {}, ME.code)), h('span', { class: 'me-pill' }, '🙂 ' + ME.name));
+  const top = h('header', { class: 'bar' }, h('b', { class: 'bar-t' }, '☕ 보드게임 카페'), h('span', { class: 'code-pill' }, '카페 ', h('b', {}, ME.code)), h('span', { class: 'me-pill' }, '🙂 ' + ME.name + ' · ' + myScore() + '점'));
   if (!open) return void clear(app).append(top, h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' }, h('div', { class: 'logo' }, '🌙'), h('h2', {}, '오늘 카페는 문을 닫았어요'), h('p', { class: 'hint' }, '선생님이 다시 열면 들어올 수 있어요.'))));
   if (ME.phase === 'wait') return void clear(app).append(top, waitBox());
   const modeMsg = c.mode === 'free' ? '하고 싶은 게임을 골라 상대를 찾아요. 한 판이 끝나면 다른 친구와 또 만나요.'
     : c.mode === 'league' ? '리그전이에요. 선생님이 라운드를 시작하면 상대가 정해져요.'
       : '팀 대 팀이에요. 선생님이 라운드를 시작하면 다른 팀 친구와 겨뤄요.';
-  const banner = h('div', { class: 'panel mode m-' + c.mode }, h('b', {}, MODES[c.mode]), h('span', {}, modeMsg),
+  const banner = h('div', { class: 'panel mode' }, h('b', {}, MODES[c.mode]), h('span', {}, modeMsg),
     c.mode === 'team' && me.t != null ? h('span', { class: 'tchip', style: { '--tc': teamColor(me.t, c.teamN) } }, '우리 팀: ' + (me.t + 1) + '팀') : null);
-  const cards = h('div', { class: 'games' }, Object.values(GAMES).map(g => {
-    const n = Object.keys(ME.wait[g.id] || {}).length;
-    return h('div', { class: 'panel game' }, h('div', { class: 'g-ic' }, g.icon), h('div', { class: 'g-tx' }, h('h2', {}, g.name), h('p', { class: 'hint' }, g.sub)),
-      c.mode === 'free' ? h('button', { class: 'btn gold big', onclick: () => { unlockAudio(); seek(g.id); } }, '▶ 상대 찾기' + (n ? ' (기다리는 친구 ' + n + '명)' : ''))
-        : h('span', { class: 'hint' }, '⏳ 라운드 시작을 기다려요'));
+  const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).map(g => {
+    const n = Object.keys(ME.wait[g.id] || {}).length, now = c.mode !== 'free' && c.game === g.id;
+    return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
+      h('div', { class: 'gbox-art' }, h('span', {}, g.icon), h('em', {}, '👥 ' + peopleText(g))),
+      h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
+      c.mode === 'free' ? h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); seek(g.id); } }, '▶ 상대 찾기' + (n ? ' · ' + n + '명 대기' : ''))
+        : h('p', { class: 'gbox-wait' }, now ? '⏳ 라운드 시작을 기다려요' : '이번 라운드 게임이 아니에요'));
   }));
-  clear(app).append(top, h('main', { class: 'lobby' }, banner, cards, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
+  clear(app).append(top, h('main', { class: 'lobby' }, banner, shelf, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
 }
 
 function waitBox() {
-  const g = GAMES[ME.g], n = Object.keys(ME.wait[ME.g] || {}).filter(u => u !== ME.api.uid).length;
+  const g = GAMES[ME.g], n = Object.keys(ME.wait[ME.g] || {}).filter(u => u !== ME.api.uid).length + 1;
   return h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' },
-    h('div', { class: 'logo spin' }, '🎲'), h('h2', {}, g.name + ' 상대를 찾는 중…'),
-    h('p', { class: 'hint' }, n ? '곧 시작해요!' : '다른 친구가 판을 마치면 바로 만나요.'),
+    h('div', { class: 'logo spin' }, g.icon), h('h2', {}, g.name + ' 상대를 찾는 중…'),
+    h('p', { class: 'hint' }, g.max > 2 ? '지금 ' + n + '명 모였어요 (' + peopleText(g) + '이 하는 게임). ' + (n >= g.min ? '곧 시작해요!' : '한 명만 더 오면 시작해요.') : n > 1 ? '곧 시작해요!' : '다른 친구가 판을 마치면 바로 만나요.'),
     h('button', { class: 'btn', onclick: cancelSeek }, '그만 찾기')));
 }
 
@@ -129,7 +144,7 @@ function seek(g) {
   if (ME.phase !== 'lobby' || cfg().mode !== 'free' || ME.cafe.status !== 'open') return;
   ME.phase = 'wait'; ME.g = g; ME.waitAt = Date.now();
   ME.api.onDisconnectSet(path('q/' + g + '/w/' + ME.api.uid), null);
-  clearInterval(ME.waitTick); ME.waitTick = setInterval(trySeek, 2000);   // 방금 한 상대만 남았으면 6초 뒤에는 다시 만난다
+  clearInterval(ME.waitTick); ME.waitTick = setInterval(trySeek, 2000);   // 6초 넘게 기다리면: 방금 한 상대도 받고, 여러 명 게임은 모인 사람끼리 시작
   draw(); trySeek();
 }
 async function trySeek() {
@@ -138,14 +153,14 @@ async function trySeek() {
   ME.seeking = true;
   try {
     const g = ME.g, made = await seekMatch(ME.api, ME.code, g, ME.last, Date.now() - ME.waitAt > 6000);
-    if (made) await openTable(ME.api, ME.code, g, [made.opp, ME.api.uid], [(ME.players[made.opp] || {}).n, ME.name], { tid: made.tid, md: 'free' });
+    if (made) await openTable(ME.api, ME.code, g, made.uids, made.uids.map(u => (ME.players[u] || {}).n), { tid: made.tid, md: 'free' });
   } catch (e) { console.warn('[seek]', e); }
   ME.seeking = false;
 }
 function stopSeek() {
   clearInterval(ME.waitTick); ME.waitTick = null;
-  const p = path('q/' + ME.g + '/w/' + ME.api.uid);
-  ME.api.onDisconnectCancel(p); return leaveQueue(ME.api, ME.code, ME.g).catch(() => { });
+  ME.api.onDisconnectCancel(path('q/' + ME.g + '/w/' + ME.api.uid));
+  return leaveQueue(ME.api, ME.code, ME.g).catch(() => { });
 }
 function cancelSeek() { if (ME.phase !== 'wait') return; stopSeek(); ME.phase = 'lobby'; draw(); }
 
@@ -157,8 +172,8 @@ function enterTable(tid, g) {
   ME.phase = 'table'; ME.tid = tid; ME.table = null; ME.view = null; ME.ended = false; ME.autoN = -1; ME.claimN = -1;
   if (g) api.remove(path('q/' + g + '/m/' + api.uid)).catch(() => { });
   api.update(path('players/' + api.uid), { tb: tid }).catch(() => { });
-  clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' }, h('div', { class: 'logo spin' }, '🎲'), h('h2', {}, '테이블로 가는 중…'))));
-  // 상대 기기가 테이블을 만들다 꺼졌으면 8초 뒤 대기실로
+  clear(app).append(h('div', { class: 'tbl' }, h('div', { class: 'felt wide' }, h('div', { class: 'felt-msg' }, h('div', { class: 'logo spin' }, '🎲'), '테이블로 가는 중…'))));
+  // 테이블을 만들던 기기가 꺼졌으면 8초 뒤 다시 줄 선다
   const lost = setTimeout(() => { if (ME.tid === tid && !ME.table) leaveTable(true); }, 8000);
   ME.tableOff = api.on(path('tables/' + tid), t => {
     if (ME.tid !== tid) return;
@@ -172,62 +187,82 @@ function enterTable(tid, g) {
   clearInterval(ME.tick); ME.tick = setInterval(tickTable, 250);
 }
 
+const namesOf = t => Object.values(t.nm || {});
+// 나무 테두리: 위 = 친구 이름표 · 왼쪽 = 판 정보 · 오른쪽 = 시간·내 승점 · 아래 = 내 이름표와 안내
 function buildTable() {
-  const t = ME.table, mount = VIEWS[t.g];
-  ME.view = mount({ onMove: col => { sfx.tick(); play(ME.api, ME.code, ME.tid, t.g, ME.seat, col).catch(() => toast('다시 눌러 봐요')); } });
-  ME.els = {
-    p: [0, 1].map(i => h('div', { class: 'pl p' + (i + 1) }, h('i', { class: 'stone s' + (i + 1) }), h('b', {}, t.nm[i]), i === ME.seat ? h('small', {}, '나') : null)),
-    msg: h('div', { class: 'f-msg', 'aria-live': 'polite' }), bar: h('i'),
+  const t = ME.table, G = GAMES[t.g], names = namesOf(t);
+  ME.view = VIEWS[t.g]({ onMove: mv => { sfx.tick(); play(ME.api, ME.code, ME.tid, t.g, ME.seat, mv).catch(() => toast('다시 눌러 봐요')); } });
+  const plate = i => { const info = h('small'); return { i, info, el: h('div', { class: 'plate' + (i === ME.seat ? ' me' : ''), style: { '--sc': SEATC[i % SEATC.length] } }, h('i', { class: 'dot' }), h('b', {}, names[i]), i === ME.seat ? h('em', {}, '나') : null, info) }; };
+  const stat = (label, val) => { const l = h('small', {}, label), v = h('b', {}, val); return { l, v, el: h('div', { class: 'stat' }, l, v) }; };
+  const E = ME.els = {
+    plates: names.map((_, i) => plate(i)), msg: h('div', { class: 'tmsg', 'aria-live': 'polite' }),
+    game: stat('게임', G.icon + ' ' + G.name), mode: stat('방식', MODES[t.md || 'free'] + (t.rd ? ' ' + t.rd + 'R' : '')), extra: stat('', ''), cafe: stat('카페', ME.code),
+    sec: h('b', { class: 'clock-n' }, ''), bar: h('i'), score: stat('오늘 내 승점', myScore() + '점'),
   };
-  clear(app).append(h('main', { class: 'table' },
-    h('div', { class: 'f-top' }, ME.els.p[0], h('span', { class: 'vs' }, 'VS'), ME.els.p[1]),
-    ME.els.msg, h('div', { class: 'f-time' }, ME.els.bar), ME.view.el));
+  clear(app).append(h('main', { class: 'tbl g-' + t.g },
+    h('div', { class: 'rail top' }, E.plates.filter(p => p.i !== ME.seat).map(p => p.el)),
+    h('div', { class: 'rail left' }, E.game.el, E.mode.el, E.extra.el, E.cafe.el),
+    h('div', { class: 'felt' }, ME.view.el),
+    h('div', { class: 'rail right' }, h('div', { class: 'clock' }, h('small', {}, '남은 시간'), E.sec, h('div', { class: 'clock-bar' }, E.bar)), E.score.el),
+    h('div', { class: 'rail bottom' }, E.plates[ME.seat].el, E.msg)));
 }
 
 function paintTable() {
-  const t = ME.table, s = t.s, mine = s.turn === ME.seat, over = s.win != null, ready = ME.api.now() < s.ta && s.n === 0;
-  ME.view.update(s, mine && !over && !ready);
-  ME.els.p.forEach((el, i) => el.classList.toggle('on', over ? s.win === i : s.turn === i));
-  if (!over) { ME.els.msg.textContent = ready ? '준비… 곧 시작해요!' : mine ? '내 차례! 돌을 넣을 줄을 눌러요 👇' : t.nm[s.turn] + ' 차례예요'; ME.els.msg.className = 'f-msg' + (mine && !ready ? ' mine' : ''); }
+  const t = ME.table, s = t.s, R = GAMES[t.g].rules, E = ME.els, names = namesOf(t), turn = R.turn(s);
+  const over = s.win != null, ready = ME.api.now() < s.ta && s.n === 0, mine = turn < 0 || turn === ME.seat;
+  ME.view.update(s, { canPlay: mine && !over && !ready, seat: ME.seat, names, colors: SEATC });
+  const pts = over ? names.map((_, i) => myPts(s, i)) : null, top = over ? Math.max(...pts) : 0;
+  E.plates.forEach(p => { p.el.classList.toggle('on', over ? top > 0 && pts[p.i] === top : turn === p.i); p.info.textContent = R.info(s, p.i); });
+  const st = R.stat(s); E.extra.l.textContent = st[0]; E.extra.v.textContent = st[1];
+  if (!over) { E.msg.textContent = ready ? '준비… 곧 시작해요!' : mine ? GAMES[t.g].hint : names[turn] + ' 차례예요'; E.msg.className = 'tmsg' + (mine && !ready ? ' mine' : ''); }
 }
 
 function tickTable() {
   const t = ME.table; if (!t || ME.phase !== 'table' || t.s.win != null) return;
-  const s = t.s, sec = cfg().sec, now = ME.api.now(), left = s.ta + sec * 1000 - now, mine = s.turn === ME.seat;
-  if (now < s.ta) { ME.els.bar.style.width = '100%'; return; }
-  if (s.n === 0 && ME.els.msg.textContent.startsWith('준비')) paintTable();
-  ME.els.bar.style.width = Math.max(0, Math.min(100, left / (sec * 10))) + '%';
-  ME.els.bar.classList.toggle('low', left < 5000);
-  // 내 시간이 다 되면 둘 수 있는 줄 중 하나에 저절로 떨어진다
-  if (mine && left <= 0 && ME.autoN !== s.n) {
-    ME.autoN = s.n; const cols = GAMES[t.g].rules.validCols(s.b);
-    play(ME.api, ME.code, ME.tid, t.g, ME.seat, cols[Math.floor(Math.random() * cols.length)]).catch(() => { ME.autoN = -1; });
-    toast('시간이 다 돼서 돌이 저절로 떨어졌어요');
+  const s = t.s, R = GAMES[t.g].rules, E = ME.els, sec = secOf(ME.cafe, t.g), now = ME.api.now(), left = s.ta + sec * 1000 - now, turn = R.turn(s);
+  if (now < s.ta) { E.bar.style.width = '100%'; E.sec.textContent = Math.ceil((s.ta - now) / 1000); return; }
+  if (s.n === 0 && E.msg.textContent.startsWith('준비')) paintTable();
+  E.bar.style.width = Math.max(0, Math.min(100, left / (sec * 10))) + '%';
+  E.bar.classList.toggle('low', left < 5000); E.sec.textContent = Math.max(0, Math.ceil(left / 1000));
+  const go = mv => play(ME.api, ME.code, ME.tid, t.g, turn < 0 ? ME.seat : turn, mv);
+  if (turn < 0) {   // 모두 동시에 하는 게임: 시간이 다 되면 누구든 다음으로 넘긴다
+    const mv = R.tick && R.tick(s, now, sec); if (mv && ME.autoN !== s.n) { ME.autoN = s.n; go(mv).catch(() => { ME.autoN = -1; }); }
+    return;
   }
-  // 상대가 시간이 지나도 한참 안 두면(끊김·화면 꺼짐) 내가 이긴다
-  if (!mine && left < -GRACE_MS && ME.claimN !== s.n) { ME.claimN = s.n; endTable(ME.api, ME.code, ME.tid, ME.seat, s.n, 'time').catch(() => { ME.claimN = -1; }); }
+  // 내 시간이 다 되면 저절로 둔다
+  if (turn === ME.seat && left <= 0 && ME.autoN !== s.n) {
+    ME.autoN = s.n; const mv = R.auto(s, ME.seat);
+    if (mv != null) go(mv).catch(() => { ME.autoN = -1; });
+    toast('시간이 다 돼서 저절로 넘어갔어요');
+  }
+  // 친구가 시간이 지나도 한참 안 두면(끊김·화면 꺼짐): 둘이 하는 판은 내가 이기고, 여럿이 하는 판은 대신 넘겨 준다
+  if (turn !== ME.seat && left < -GRACE_MS && ME.claimN !== s.n) {
+    ME.claimN = s.n;
+    if (namesOf(t).length === 2) endTable(ME.api, ME.code, ME.tid, ME.seat, s.n, 'time').catch(() => { ME.claimN = -1; });
+    else { const mv = R.auto(s, turn); if (mv != null) go(mv).catch(() => { ME.claimN = -1; }); }
+  }
 }
 
 function finish() {
-  const t = ME.table, s = t.s, api = ME.api;
+  const t = ME.table, s = t.s, api = ME.api, names = namesOf(t), E = ME.els;
   ME.ended = true; clearInterval(ME.tick);
   saveResult(api, ME.code, ME.tid, t);
   api.update(path('players/' + api.uid), { tb: null }).catch(() => { });
   ME.last = seatsOf(t).find(u => u !== api.uid) || '';
   if (s.why === 'host') { toast('선생님이 이 판을 끝냈어요'); return leaveTable(false); }
-  const win = s.win === ME.seat, drawn = s.win === -1;
-  ME.els.bar.style.width = '0%';
-  ME.els.msg.className = 'f-msg';
-  ME.els.msg.textContent = drawn ? '판이 꽉 찼어요. 비겼어요!' : (t.nm[s.win] + ' 승리!' + (s.why === 'time' ? ' (시간 초과)' : ''));
-  if (win) { sfx.fanfare(); confetti(); } else if (drawn) sfx.ok(); else sfx.no();
+  const pts = names.map((_, i) => myPts(s, i)), mine = pts[ME.seat], top = Math.max(...pts), flat = pts.every(v => v === pts[0]);
+  const win = !flat && mine === top, winners = names.filter((_, i) => pts[i] === top);
+  E.bar.style.width = '0%'; E.sec.textContent = '끝'; E.msg.className = 'tmsg';
+  E.msg.textContent = flat ? '비겼어요!' : winners.join(', ') + ' 승리!' + (s.why === 'time' ? ' (시간 초과)' : '');
+  if (win) { sfx.fanfare(); confetti(); } else if (flat) sfx.ok(); else sfx.no();
   const free = cfg().mode === 'free' && ME.cafe.status === 'open';
   let left = 6;
   const cnt = h('p', { class: 'hint' }), tidNow = ME.tid;
   const say = () => { cnt.textContent = free ? left + '초 뒤에 다음 상대를 찾아요' : left + '초 뒤에 대기실로 가요'; };
-  const box = h('div', { class: 'f-end panel ' + (win ? 'win' : drawn ? 'draw' : 'lose') },
-    h('h2', {}, win ? '🎉 이겼어요! +3점' : drawn ? '🤝 비겼어요! +1점' : '😢 졌어요. 다음 판엔 이겨요!'), cnt,
+  const box = h('div', { class: 'tend ' + (win ? 'win' : flat ? 'draw' : 'lose') },
+    h('h2', {}, (win ? '🎉 이겼어요!' : flat ? '🤝 비겼어요!' : mine > 0 ? '👏 잘했어요!' : '😢 아쉬워요. 다음 판엔 이겨요!') + (mine ? ' +' + mine + '점' : '')), cnt,
     h('div', { class: 'row c' }, h('button', { class: 'btn', onclick: () => leaveTable(false) }, '대기실로'), free ? h('button', { class: 'btn gold', onclick: () => leaveTable(true) }, '▶ 바로 다음 상대') : null));
-  $('.table', app).append(box); say();
+  $('.felt', app).append(box); say();
   const step = () => { if (ME.tid !== tidNow || ME.phase !== 'table') return; left--; if (left <= 0) return leaveTable(free); say(); ME.nextTimer = setTimeout(step, 1000); };
   ME.nextTimer = setTimeout(step, 1000);
 }

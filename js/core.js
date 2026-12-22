@@ -1,11 +1,19 @@
 // ☕ 보드게임 카페 — 화면 없는 공통 로직 (학생·진행·시험이 같이 쓴다)
 // 큐 매칭 · 테이블 열기 · 수 두기 · 기권 · 결과 저장 · 순위 · 라운드 짝짓기
 import * as four from './games/four/rules.js';
+import * as dobble from './games/dobble/rules.js';
+import * as davinci from './games/davinci/rules.js';
 
 // 게임 선반: 새 게임은 여기에 한 줄 + js/games/{id}/rules.js·view.js
+// min~max = 한 테이블 인원 · tm = 한 수 시간 배수 · hint = 내 차례에 보이는 말
 export const GAMES = {
-  four: { id: 'four', name: '사목', icon: '🔴', sub: '돌 4개를 먼저 이으면 승리!', seats: 2, rules: four },
+  four: { id: 'four', name: '사목', icon: '🔴', sub: '돌 4개를 먼저 이으면 승리!', min: 2, max: 2, tm: 1, hint: '내 차례! 돌을 넣을 줄을 눌러요 👇', rules: four },
+  dobble: { id: 'dobble', name: '딱 하나!', icon: '🎯', sub: '두 카드에 똑같은 그림은 딱 하나. 먼저 찾아 눌러요!', min: 2, max: 6, tm: 1, hint: '내 카드에서 가운데 카드와 같은 그림을 눌러요!', rules: dobble },
+  davinci: { id: 'davinci', name: '숫자 탐정', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
 };
+export const SEATC = ['#ff6a4d', '#ffc21a', '#36d99a', '#6f8cff', '#c77dff', '#ff8fc0'];   // 자리 색
+export const secOf = (cafe, g) => Math.round(cfgOf(cafe).sec * (GAMES[g].tm || 1));
+export const peopleText = G => (G.min === G.max ? G.min + '명' : G.min + '~' + G.max + '명');
 export const DEFAULT_CFG = { mode: 'free', game: 'four', sec: 20, teamN: 2 };   // mode: free(자유 매칭) | league(리그전) | team(팀 대 팀)
 export const MODES = { free: '자유 매칭', league: '리그전', team: '팀 대 팀' };
 export const PT = { w: 3, d: 1, l: 0 };
@@ -22,21 +30,24 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
    q/{g}/w/{uid} = { at, last }  기다리는 사람(last = 방금 같이 한 상대)
    q/{g}/m/{uid} = tid           상대가 정해짐 → 그 테이블로 간다
    둘을 한 transaction 으로 바꿔서 동시에 눌러도 한 사람이 두 테이블에 잡히지 않는다. */
-// 상대를 찾았으면 { tid, opp }, 못 찾았으면 대기 줄에 서고 null. relax = 방금 한 상대라도 받는다
+// 테이블이 짜였으면 { tid, uids }(나 포함), 아니면 대기 줄에 서고 null.
+// 2명 게임: 기다리는 사람이 있으면 바로(방금 한 상대는 피함 — relax 면 받는다). 여러 명 게임: max 명이 차면 바로, relax(오래 기다림)면 min 명만 돼도 연다
 export async function seekMatch(api, code, g, last, relax) {
-  let made = null;
+  const G = GAMES[g]; let made = null;
   const r = await api.tx(P(code, 'q/' + g), q => {
     made = null;
     q = q || {};
     const w = q.w || {}, m = q.m || {}, me = api.uid;
     if (m[me]) return;                                   // 이미 누가 나를 잡았다
     const others = Object.keys(w).filter(u => u !== me && !m[u]).sort((a, b) => (w[a].at || 0) - (w[b].at || 0));
-    let pick = others.find(u => u !== last && w[u].last !== me);
-    if (!pick && relax) pick = others[0];
+    let pick = null;
+    if (G.max === 2) { const p = others.find(u => u !== last && w[u].last !== me) || (relax ? others[0] : null); if (p) pick = [p]; }
+    else if (others.length + 1 >= G.max) pick = others.slice(0, G.max - 1);
+    else if (relax && others.length + 1 >= G.min) pick = others;
     if (pick) {
-      const tid = newId();
-      delete w[pick]; delete w[me]; m[pick] = tid; m[me] = tid;
-      made = { tid, opp: pick };
+      const tid = newId(), uids = [...pick, me];
+      for (const u of uids) { delete w[u]; m[u] = tid; }
+      made = { tid, uids };
     } else {
       if (w[me]) return;                                 // 이미 줄 서 있다
       w[me] = { at: api.now(), last: last || '' };
@@ -52,7 +63,7 @@ export const leaveQueue = (api, code, g) => api.remove(P(code, 'q/' + g + '/w/' 
 export async function openTable(api, code, g, uids, names, extra = {}) {
   const tid = extra.tid || newId(), order = shuffle(uids.map((u, i) => i)), u = {}, nm = [];
   order.forEach((i, seat) => { u[uids[i]] = seat; nm[seat] = names[i] || '친구'; });
-  const t = { g, md: extra.md || 'free', at: api.now(), u, nm, s: Object.assign(GAMES[g].rules.init(), { ta: api.now() + READY_MS }) };
+  const t = { g, md: extra.md || 'free', at: api.now(), u, nm, s: Object.assign(GAMES[g].rules.init(uids.length), { ta: api.now() + READY_MS }) };
   if (extra.rd) t.rd = extra.rd;
   await api.set(P(code, 'tables/' + tid), t);
   return tid;
@@ -73,6 +84,7 @@ export const endTable = (api, code, tid, win, n, why) => api.tx(P(code, 'tables/
 export function saveResult(api, code, tid, t) {
   if (!t || !t.s || t.s.win == null || t.s.why === 'host') return Promise.resolve();
   const r = { g: t.g, md: t.md || 'free', p: seatsOf(t), w: t.s.win, at: api.now() };
+  if (t.s.pts) r.pt = t.s.pts;   // 여러 명 게임: 자리별 승점
   if (t.rd) r.rd = t.rd;
   return api.set(P(code, 'res/' + tid), r).catch(() => { });
 }
@@ -83,10 +95,12 @@ export function rank(res, filter) {
   const sc = {};
   for (const r of Object.values(res || {})) {
     if (!r || !r.p || (filter && !filter(r))) continue;
+    const pt = r.pt ? Object.values(r.pt) : null, top = pt ? Math.max(...pt) : 0, flat = pt ? pt.every(v => v === pt[0]) : false;
     Object.values(r.p).forEach((u, seat) => {
       const o = sc[u] || (sc[u] = { w: 0, d: 0, l: 0, pt: 0, n: 0 });
       o.n++;
-      if (r.w === -1) { o.d++; o.pt += PT.d; } else if (r.w === seat) { o.w++; o.pt += PT.w; } else { o.l++; o.pt += PT.l; }
+      if (pt) { o.pt += pt[seat] || 0; if (flat) o.d++; else if (pt[seat] === top) o.w++; else o.l++; }
+      else if (r.w === -1) { o.d++; o.pt += PT.d; } else if (r.w === seat) { o.w++; o.pt += PT.w; } else { o.l++; o.pt += PT.l; }
     });
   }
   return sc;
@@ -119,3 +133,13 @@ export function pairUp(ids, res, teamOf) {
   }
   return { pairs, rest };
 }
+// 라운드 테이블 짜기: 2명 게임은 pairUp, 여러 명 게임은 max 명씩 고르게(팀이 있으면 팀이 섞이게) → { groups, rest }
+export function groupUp(ids, res, G, teamOf) {
+  if (G.max === 2) { const r = pairUp(ids, res, teamOf); return { groups: r.pairs, rest: r.rest }; }
+  const pool = shuffle(ids); if (teamOf) pool.sort((a, b) => teamOf(a) - teamOf(b));
+  const k = Math.ceil(pool.length / G.max), gs = Array.from({ length: k }, () => []);
+  pool.forEach((u, i) => gs[i % k].push(u));
+  return { groups: gs.filter(x => x.length >= G.min), rest: gs.filter(x => x.length < G.min).flat() };
+}
+// 이 자리의 이번 판 승점(끝난 상태에서)
+export const myPts = (s, seat) => (s.pts ? Object.values(s.pts)[seat] || 0 : s.win === seat ? PT.w : s.win === -1 ? PT.d : PT.l);

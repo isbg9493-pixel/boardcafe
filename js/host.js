@@ -2,10 +2,10 @@
 // 카페 열기 → QR·번호 → 모드(자유 매칭 / 리그전 / 팀 대 팀) → 진행 중 테이블 중계 · 순위표
 import { connect } from './fb.js';
 import { $, h, clear, store, toast, ask, shuffle, teamColor } from './util.js';
-import { GAMES, MODES, P, cfgOf, newId, openTable, endTable, rank, board, teamBoard, pairUp } from './core.js';
+import { GAMES, MODES, SEATC, P, cfgOf, newId, peopleText, openTable, endTable, rank, board, teamBoard, groupUp, myPts } from './core.js';
 import { miniBoard } from './games/four/view.js';
 
-const MINI = { four: miniBoard };
+const MINI = { four: miniBoard };   // 작은 판이 따로 없는 게임은 이름·한마디만 보인다
 const app = $('#app');
 const H = { api: null, code: '', cafe: null, off: null, sweep: null, busy: false };
 const path = (p = '') => P(H.code, p);
@@ -77,7 +77,8 @@ function draw() {
       h('div', { class: 'chips' }, Object.entries(MODES).map(([k, n]) => h('button', { class: 'chip' + (c.mode === k ? ' on' : ''), onclick: () => setMode(k) }, n))),
       h('p', { class: 'hint' }, c.mode === 'free' ? '학생이 스스로 상대를 찾고, 한 판이 끝나면 자동으로 다른 상대를 만나요.' : c.mode === 'league' ? '라운드마다 덜 만난 친구끼리 짝을 지어 줘요.' : '팀을 나누고, 라운드마다 다른 팀 친구와 겨뤄요. 팀원이 딴 승점을 더해요.'),
       c.mode === 'team' ? h('div', { class: 'row' }, h('span', {}, '팀 수'), [2, 3, 4].map(n => h('button', { class: 'chip sm' + (c.teamN === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { teamN: n }) }, n)), h('button', { class: 'btn small', onclick: makeTeams }, '🎲 팀 나누기')) : null,
-      c.mode !== 'free' ? h('button', { class: 'btn gold big wide', disabled: !isOpen, onclick: startRound }, '▶ ' + ((H.cafe.rd || 0) + 1) + '라운드 시작') : null),
+      c.mode !== 'free' ? h('div', { class: 'row' }, h('span', {}, '게임'), Object.values(GAMES).map(g => h('button', { class: 'chip sm' + (c.game === g.id ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { game: g.id }) }, g.icon + ' ' + g.name))) : null,
+      c.mode !== 'free' ? h('button', { class: 'btn gold big wide', disabled: !isOpen, onclick: startRound }, '▶ ' + ((H.cafe.rd || 0) + 1) + '라운드 시작 (' + GAMES[c.game].name + ')') : null),
     h('section', { class: 'panel' }, h('h3', {}, '한 수 시간'),
       h('div', { class: 'chips' }, [10, 20, 30].map(n => h('button', { class: 'chip sm' + (c.sec === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { sec: n }) }, n + '초'))),
       h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: resetScores }, '🧹 점수 지우기'),
@@ -92,11 +93,14 @@ function draw() {
 }
 
 function tableCard(tid, t) {
-  const s = t.s, over = s.win != null;
+  const s = t.s, G = GAMES[t.g], R = G.rules, over = s.win != null, names = Object.values(t.nm || {}), turn = R.turn(s);
+  const pts = over ? names.map((_, i) => myPts(s, i)) : [], top = Math.max(0, ...pts), flat = over && pts.every(v => v === pts[0]);
   return h('div', { class: 'tcard2' + (over ? ' over' : '') },
-    h('div', { class: 'tnames' }, [0, 1].map(i => h('span', { class: 'tn' + (!over && s.turn === i ? ' on' : '') + (over && s.win === i ? ' won' : '') }, h('i', { class: 'stone s' + (i + 1) }), t.nm[i]))),
-    (MINI[t.g] || miniBoard)(s),
-    over ? h('small', {}, s.why === 'host' ? '✋ 선생님이 끝냄' : s.win === -1 ? '🤝 비김' : '🏆 ' + t.nm[s.win] + ' 승') : h('button', { class: 'x', title: '이 판 끝내기', onclick: async () => { if (await ask(t.nm.join(' : ') + '\n이 판을 끝낼까요? (점수에 넣지 않아요)')) endTable(H.api, H.code, tid, -1, s.n, 'host'); } }, '✕ 끝내기'));
+    h('small', { class: 'tg' }, G.icon + ' ' + G.name),
+    h('div', { class: 'tnames' }, names.map((n, i) => h('span', { class: 'tn' + (!over && turn === i ? ' on' : '') + (over && !flat && pts[i] === top ? ' won' : '') }, h('i', { class: 'stone', style: { background: SEATC[i % SEATC.length] } }), n, h('small', {}, R.info(s, i))))),
+    MINI[t.g] ? MINI[t.g](s) : null,
+    over ? h('small', {}, s.why === 'host' ? '✋ 선생님이 끝냄' : flat ? '🤝 비김' : '🏆 ' + names.filter((_, i) => pts[i] === top).join(', ') + ' 승')
+      : h('button', { class: 'x', title: '이 판 끝내기', onclick: async () => { if (await ask(names.join(' : ') + '\n이 판을 끝낼까요? (점수에 넣지 않아요)')) endTable(H.api, H.code, tid, -1, s.n, 'host'); } }, '✕ 끝내기'));
 }
 
 function rankPanel() {
@@ -142,16 +146,16 @@ async function startRound() {
   try {
     const c = cfg(), ps = players(), g = c.game, team = c.mode === 'team';
     const ids = Object.keys(ps).filter(u => ps[u].on && !ps[u].tb && (!team || ps[u].t != null));
-    const { pairs, rest } = pairUp(ids, H.cafe.res, team ? u => ps[u].t : null);
-    if (!pairs.length) return toast(team ? '겨룰 다른 팀 친구가 없어요. 팀을 나눴는지 확인해요.' : '짝을 지을 학생이 2명 이상 있어야 해요.');
+    const { groups, rest } = groupUp(ids, H.cafe.res, GAMES[g], team ? u => ps[u].t : null);
+    if (!groups.length) return toast(team ? '겨룰 다른 팀 친구가 없어요. 팀을 나눴는지 확인해요.' : GAMES[g].name + '은(는) ' + peopleText(GAMES[g]) + '이 필요해요. 쉬고 있는 학생이 모자라요.');
     const rd = (H.cafe.rd || 0) + 1, up = { rd };
-    for (const [a, b] of pairs) {
+    for (const grp of groups) {
       const tid = newId();
-      await openTable(H.api, H.code, g, [a, b], [ps[a].n, ps[b].n], { tid, md: c.mode, rd });
-      up['q/' + g + '/m/' + a] = tid; up['q/' + g + '/m/' + b] = tid;
+      await openTable(H.api, H.code, g, grp, grp.map(u => ps[u].n), { tid, md: c.mode, rd });
+      for (const u of grp) up['q/' + g + '/m/' + u] = tid;
     }
     await H.api.update(path(), up);
-    toast(rd + '라운드: ' + pairs.length + '판 시작!' + (rest.length ? ' 이번에 쉬는 친구: ' + rest.map(u => ps[u].n).join(', ') : ''), 5000);
+    toast(rd + '라운드: ' + groups.length + '판 시작!' + (rest.length ? ' 이번에 쉬는 친구: ' + rest.map(u => ps[u].n).join(', ') : ''), 5000);
   } finally { H.busy = false; }
 }
 
