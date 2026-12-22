@@ -2,6 +2,7 @@
    base.css · app.css 뒤에 얹는다. 구조·크기 계산은 app.css 그대로 두고, 색·테두리·그림자와 틀(위 띠 · 양옆 이름표)만 바꾼다. */
 :root {
   --ink: #3a2413; --sub: #7a6753; --line: #e4d6b8; --cream: #fff6e1; --sun: #f6c445; --gold: #f2c14e; --gold-d: #b97d0e;
+  --title: 'Bagel Fat One', var(--display);
   --wood: #8a5a2e; --wood-d: #57351a; --wood-l: #b98652; --felt: #1d6a45; --felt-l: #2f8f60; --pn: rgba(49, 29, 13, .92); --pn-line: rgba(242, 193, 78, .42);
   --grain: repeating-linear-gradient(91deg, rgba(255, 255, 255, .045) 0 2px, rgba(0, 0, 0, .08) 2px 7px, rgba(255, 255, 255, .02) 7px 16px), linear-gradient(#7a4c25, #5a3618);
   --grain-l: repeating-linear-gradient(91deg, rgba(255, 255, 255, .06) 0 2px, rgba(0, 0, 0, .06) 2px 8px, rgba(255, 255, 255, .03) 8px 17px), linear-gradient(#b17c45, #94602f);
@@ -204,3 +205,17 @@ body { background: var(--grain); background-attachment: fixed; }
 .hbar .bar-t small { color: #ffe9bd; text-shadow: none; opacity: .9; } .hstat { border: 1.5px solid var(--pn-line); background: rgba(38, 22, 9, .78); color: var(--cream); } .hstat.ok { background: #1f6d49; color: #fff; } .bar-code { background: rgba(38, 22, 9, .85); border: 1.5px solid var(--pn-line); color: var(--gold); }
 .join-top { color: var(--cream); text-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
 .yt-throw { animation: sxpulse 1s ease-in-out infinite; } .yt-res { background: var(--pn); color: var(--cream) !important; -webkit-text-stroke: 0; text-shadow: none; border-radius: 14px; padding: 6px 14px; border: 1.5px solid var(--pn-line); } .yt-res small { color: #e9c98a; } .yt-wait { color: #4a2f18; }
+
+/* 제목 글꼴(Bagel Fat One): 카페 이름 · 게임 이름 · 구역 제목 · 큰 단추 · 결과 */
+.bar-t, .tbar-t, .lobby-h, .gbox-tx h2, .pbox-tx h3, .lid-in h1, .tend h2, .felt-msg, .sv-btns .big, .yt-throw, .sv-act h3, .mk-act h3, .yt-act h3, .bg-big h2, .yt-res, .intro h1, .intro h2, .dlg h2, .mk-board h4, .mk-bets h4, .join-top, .h-live h3 { font-family: var(--title); font-weight: 400; letter-spacing: .01em; }
+.bar-t, .tbar-t { font-size: 1.45rem; } .gbox-tx h2 { font-size: 1.32rem; } .lobby-h small { font-family: Pretendard, sans-serif; }
+/* 플립 7: 6명(팀)까지는 탁자에 둘러앉은 배치 */
+.sv.ring { grid-template: "head head head" auto "top top top" auto "left act right" auto "bot bot bot" auto / minmax(0, 1fr) minmax(320px, 1.5fr) minmax(0, 1fr); align-items: center; gap: 14px; width: min(1320px, 100%); }
+.sv.ring > .bg-head { grid-area: head; } .sv.ring > .sv-act { grid-area: act; width: 100%; } .sv.ring > .sv-grid { display: contents; }
+.sv-top { grid-area: top; display: flex; gap: 14px; justify-content: center; width: 100%; } .sv-top .sv-p { flex: 0 1 320px; } .sv-left { grid-area: left; width: 100%; } .sv-right { grid-area: right; width: 100%; } .sv-bot { grid-area: bot; width: min(560px, 100%); justify-self: center; } .sv-top:empty, .sv-left:empty, .sv-right:empty { display: none; }
+.sv-bot .sv-c { width: 42px; height: 58px; font-size: 1.5rem; } .sv-bot .sv-c.mod { width: 48px; font-size: 1.1rem; } .pt-host .sv-bot .sv-c { width: 50px; height: 68px; font-size: 1.8rem; }
+@media (max-width: 760px) { .sv.ring { grid-template: "head" auto "top" auto "left" auto "right" auto "act" auto "bot" auto / minmax(0, 1fr); gap: 8px; } .sv-top { flex-wrap: wrap; gap: 8px; } .sv-top .sv-p { flex: 1 1 150px; } .sv-bot .sv-c { width: 34px; height: 46px; font-size: 1.2rem; } }
+
+/* 젝스님트: 줄 수(인원)에 맞춰 카드 높이를 줄여 한 화면에 들어오게 */
+.sx-row { --ch: clamp(38px, calc((100dvh - 520px) / var(--R, 4) - 18px), 92px); } .pt-host .sx-row, .pt-host .sx-row .sx-c { --ch: clamp(38px, calc((100dvh - 400px) / var(--R, 4) - 18px), 104px); } .sx-rows { gap: 6px; }
+@media (min-width: 1000px) { .sx > .sx-score { max-height: calc(100dvh - 300px); } }

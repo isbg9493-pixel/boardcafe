@@ -335,7 +335,7 @@ function setupSix() {
 }
 function setupMask() {
   const o = { laps: 1, sec: 30, bs: 15, mode: 'solo', teams: Math.min(4, Math.max(2, cfg().teamN || 2)) };
-  modal('🎭 에메랄드 스컬 시작하기', h('div', { class: 'hp' }, h('p', {}, '한 명이 주사위를 굴려 탈을 채우고, 나머지는 굴리기 전에 "어떻게 끝날지" 예측해요. 틀려도 점수를 잃지 않아요.'),
+  modal('🎭 에메랄드 스컬 시작하기', h('div', { class: 'hp' }, h('p', {}, '한 명이 주사위를 굴려 피라미드를 쌓고, 나머지는 굴리기 전에 "어떻게 끝날지" 예측해요. 틀려도 점수를 잃지 않아요.'),
     pick('참가', [['solo', '한 사람씩'], ['team', '팀으로']], () => o.mode, v => { o.mode = v; }), pick('팀 수(팀으로 할 때)', [[2, '2팀'], [3, '3팀'], [4, '4팀']], () => o.teams, v => { o.teams = v; }),
     pick('바퀴 수(모두 몇 번씩 굴릴까)', [[1, '1번'], [2, '2번'], [3, '3번']], () => o.laps, v => { o.laps = v; }), pick('예측 시간', [[10, '10초'], [15, '15초'], [20, '20초']], () => o.bs, v => { o.bs = v; }), pick('굴리는 사람 시간', [[20, '20초'], [30, '30초'], [45, '45초']], () => o.sec, v => { o.sec = v; })),
     [{ label: '🎭 시작', kind: 'gold', fn: () => { const u = unitsFor(o); if (u.n < 2) return toast('두 명(두 팀)부터 할 수 있어요'); const now = H.api.now(); startParty(u.up, { g: 'mask', at: now, sec: o.sec, mode: o.mode, units: u.units, s: M.init(u.n, o.laps, o.bs, now) }); } }, { label: '취소' }]);
