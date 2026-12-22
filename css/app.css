@@ -335,3 +335,35 @@ button.bl-card { cursor: pointer; touch-action: manipulation; } .bl-card.sel { t
 .bl-kind { font: inherit; font-size: 1.5rem; display: grid; justify-items: center; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 4px 8px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); min-width: 70px; } .bl-kind small { font-size: .72rem; font-weight: 800; } .bl-kind.on { background: var(--sun); }
 .g-bluff .gbox-art { background-color: #efe3ff; }
 @media (max-width: 760px) { .bl-card { width: 58px; height: 80px; } .bl-card i { font-size: 1.8rem; } .bl-kind { min-width: 0; } }
+
+/* ================= 휴대폰(좁은 화면) — 테두리를 얇게 줄여 가운데 판에 자리를 준다 ================= */
+@media (max-width: 760px) {
+  .tbl { gap: 6px; padding: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); padding-top: max(6px, env(safe-area-inset-top)); }
+  .rail { gap: 6px; } .rail.top, .rail.bottom { min-height: 0; }
+  .plate { padding: 3px 8px; font-size: .9rem; border-width: 2px; border-radius: 10px; gap: 5px; } .plate .dot { width: 16px; height: 16px; border-width: 2px; } .plate.on { box-shadow: 0 0 0 3px var(--sun); transform: none; }
+  .rail.right .stat { display: none; }
+  .clock { grid-template-columns: auto 1fr; gap: 8px; padding: 3px 10px; border-width: 2px; align-items: center; } .clock-n { font-size: 1.25rem; min-width: 1.7em; text-align: center; } .clock-bar { grid-column: auto; height: 10px; border-width: 2px; }
+  .tmsg { font-size: .95rem; padding: 4px 10px; border-width: 2px; }
+  .felt { padding: 8px; gap: 8px; border-width: 4px; } .felt::before { inset: 5px; border-radius: 16px; }
+  .tend { padding: 10px; } .tend h2 { font-size: 1.2rem; }
+  .f-board { --cell: min(calc((100vw - 52px) / 7.3), calc((100dvh - 250px) / 6.9)); }
+  .dob { --d: min(78vw, calc((100dvh - 300px) / 2)); gap: 8px; } .d-wrap { gap: 3px; }
+  .dv { gap: 8px; --tw: clamp(26px, 8.6vw, 40px); } .dv-opps { gap: 6px; } .dv-opp { padding: 5px 6px; gap: 3px; } .dv-rack { gap: 4px; padding: 0 5px 5px; border-bottom-width: 6px; } .dv-log { font-size: .85rem; padding: 4px 10px; } .dv-n { width: 40px; height: 40px; font-size: 1.15rem; } .dv-slot small { font-size: .65rem; }
+  .qs { gap: 8px; } .qs-track { gap: 5px; } .qs-q { width: 52px; height: 52px; } .qs-q b { font-size: 1rem; } .qs-q small { font-size: .58rem; } .qs-card { padding: 6px 10px; column-gap: 8px; } .qs-face { width: 44px; height: 44px; font-size: 1.7rem; } .qs-card span { font-size: .85rem; } .qs-card b { font-size: 1.05rem; }
+  .qs-now { padding: 10px; gap: 8px; } .qs-now h3 { font-size: 1.1rem; } .btn.qs-yes, .btn.qs-no { width: 88px; height: 88px; font-size: 1rem; } .qs-chip { padding: 4px 10px; min-height: 38px; } .qs-last { font-size: .8rem; line-height: 1.7; }
+  .bl { gap: 6px; } .bl-piles { gap: 5px; } .bl-pile { min-width: 0; padding: 3px 8px; font-size: .85rem; border-left-width: 8px; } .bl-pile > div { min-height: 22px; gap: 4px; } .bl-up { font-size: 1.1rem; } .bl-mid { padding: 8px; gap: 6px; } .bl-mid h3 { font-size: 1.05rem; } .bl-row { gap: 8px; }
+  .bl-card { width: 50px; height: 68px; border-width: 2px; } .bl-card i { font-size: 1.5rem; } .bl-card small { font-size: .6rem; } .bl-hand { gap: 5px; padding-top: 4px; } .bl-kind { font-size: 1.2rem; padding: 2px 4px; } .bl-kinds { gap: 4px; }
+  .bb { gap: 8px; } .bb-ball { width: 36px; height: 36px; font-size: 1.2rem; } .bb-pad { padding: 8px 10px; gap: 6px; } .bb-key { min-height: 40px; font-size: 1.2rem; } .bb-logs { gap: 6px; } .bb-col { padding: 6px; } .bb-v { font-size: 1.05rem; letter-spacing: .1em; } .bb-row { grid-template-columns: 20px 1fr auto; gap: 4px; padding: 2px 5px; font-size: .85rem; } .bb-row i { width: 18px; height: 18px; }
+  .bk { --bs: min(calc(100vw - 40px), calc(100dvh - 330px)); gap: 8px; } .bk-ctl { padding: 6px; } .bk-ctl p { font-size: .9rem; } .bk-shape { grid-template-columns: repeat(var(--w), 9px); grid-auto-rows: 9px; } .bk-p { padding: 3px; } .bk-tray { gap: 3px; padding: 5px; }
+  .mb-stage { height: min(calc(100dvh - 300px), 440px); } .mb-tip { display: none; } .mb-qt { font-size: 1.2rem; } .mb-log { font-size: .88rem; padding: 4px 10px; } .mb-quiz { padding: 10px; gap: 8px; }
+  .bar { padding: 6px 10px; gap: 6px; } .bar-t { font-size: 1.05rem; } .lobby { padding: 10px; gap: 10px; }
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .gbox-art { height: 78px; font-size: 2.6rem; } .gbox-art em { font-size: .7rem; padding: 1px 7px; } .gbox-tx { padding: 8px 10px 0; } .gbox-tx h2 { font-size: 1.15rem; } .gbox-tx p { font-size: .78rem; } .gbox .btn { margin: 8px; padding: 8px 4px; font-size: .88rem; min-height: 40px; } .gbox-wait { margin: 8px 10px 10px; font-size: .8rem; }
+  .lid-in { padding: 18px 18px 22px; } .digit { height: 68px; font-size: 2.1rem; }
+}
+/* 휴대폰을 가로로 눕혔을 때(높이가 낮음): 테두리 정보를 양옆으로 보내고 위아래를 아낀다 */
+@media (max-height: 480px) and (min-width: 600px) {
+  .tbl { grid-template: "top top top" auto "left felt right" minmax(0, 1fr) "bottom bottom bottom" auto / 110px minmax(0, 1fr) 110px; gap: 6px; padding: 6px; }
+  .rail.left { display: flex; } .rail.left .stat:nth-child(n+3) { display: none; } .rail.right { flex-direction: column; } .rail.right .stat { display: grid; }
+  .plate { padding: 2px 8px; font-size: .85rem; } .tmsg { font-size: .9rem; padding: 3px 10px; } .stat, .clock { padding: 4px; } .clock-n { font-size: 1.6rem; }
+  .felt { padding: 6px; }
+}
