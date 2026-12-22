@@ -7,6 +7,7 @@ import * as V from '../js/games/davinci/rules.js';
 import { placePts } from '../js/games/place.js';
 import * as B from '../js/games/blocks/rules.js';
 import * as Q from '../js/games/quest/rules.js';
+import * as M from '../js/games/marble/rules.js';
 
 // --- 가짜 저장소(한 프로세스 안, 여러 uid)
 const root = {};
@@ -170,4 +171,17 @@ for (const n of [5, 6, 7, 8, 9, 10]) { let q = Q.init(n), k = 0; assert.equal(q.
   assert.equal(q.pts.filter(v => v === 3).length, q.ew ? q.roles.filter(Q.isEvil).length : q.roles.filter(r => !Q.isEvil(r)).length); }
 assert.equal(GAMES.quest.min, 5); gu = groupUp(['a', 'b', 'c', 'd'], null, GAMES.quest); assert.equal(gu.groups.length, 0); assert.equal(gu.rest.length, 4);
 gu = groupUp('abcdefghijklmnopqr'.split(''), null, GAMES.quest); assert.deepEqual(gu.groups.map(x => x.length), [9, 9]);
+
+// 13. 통영 한 바퀴
+assert.equal(M.TILES.length, 24); assert.equal(M.TILES.filter(t => t.t === 'land').length, 17);
+{ const base = () => Object.assign(M.init(2), { ta: 1 }); let m = base();
+  assert.equal(M.move(m, 1, { k: 'roll' }), null, '차례 아님'); assert.equal(M.move(m, 0, { k: 'yes' }), null, '굴리기 전엔 못 삼');
+  m = Object.assign(base(), { pos: [1, 0], ph: 'buy' }); let b = M.move(m, 0, { k: 'yes' }); assert.equal(b.own[1], 0); assert.equal(b.money[0], 130); assert.equal(b.turn, 1); assert.equal(b.ph, 'roll');
+  assert.equal(M.move(m, 0, { k: 'no' }).own[1], -1);
+  m = Object.assign(base(), { pos: [1, 0], ph: 'build' }); m.own[1] = 0; b = M.move(m, 0, { k: 'yes' }); assert.equal(b.lv[1], 1); assert.equal(b.money[0], 140);
+  assert.equal(M.toll(23, 3), 266); assert.equal(M.assets(b, 0), 140 + 20 + 10);
+  m = Object.assign(base(), { isl: [2, 0] }); b = M.move(m, 0, { k: 'roll' }); assert.equal(b.isl[0], 1); assert.equal(b.pos[0], 0, '무인도에서는 못 움직임'); assert.equal(b.turn, 1); }
+for (const n of [2, 3, 4]) for (let r = 0; r < 60; r++) { let m = M.init(n), k = 0;
+  while (m.win == null) { m = JSON.parse(JSON.stringify(m)); if (!m.ord || !m.ord.length) delete m.ord; const t = M.turn(m); m = M.move(m, t, m.ph === 'roll' ? { k: 'roll' } : r % 2 ? M.auto(m, t) : { k: 'yes' }); assert.ok(m && ++k < 400); assert.ok(m.money.every((v, i) => v >= 0 || m.out[i]), '파산한 사람만 돈이 음수'); }
+  assert.equal(m.pts.length, n); assert.ok(m.n <= M.TURNS * n); }
 console.log('✅ logic tests passed');

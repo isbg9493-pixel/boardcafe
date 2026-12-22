@@ -271,3 +271,14 @@ button.qs-chip { cursor: pointer; touch-action: manipulation; } .qs-chip.on { ba
 @media (hover: hover) { .gbox:hover { transform: translateY(-4px) rotate(-.6deg); } }
 .gbox-art { background-image: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 55%), linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(0, 0, 0, .1)); }
 .gbox-art span { filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .3)); transform: rotate(-6deg); display: inline-block; }
+
+/* 통영 한 바퀴 (3D 판) */
+.mb { display: grid; gap: 8px; justify-items: center; width: 100%; flex: none; }
+.mb-stage { width: min(100%, 860px); height: min(calc(100dvh - 330px), 520px); min-height: 260px; color: var(--cream); display: grid; place-items: center; text-align: center; }
+.mb-stage canvas { display: block; width: 100% !important; height: 100% !important; }
+.mb-log { background: var(--cream); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; font-weight: 800; text-align: center; min-height: 2.2em; max-width: 100%; box-shadow: 0 4px 0 rgba(38, 35, 58, .35); } .mb-log:empty { visibility: hidden; }
+.mb-ctl { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 60px; }
+.mb-q { color: var(--cream); font-family: var(--display); font-size: 1.1rem; flex-basis: 100%; text-align: center; }
+.g-marble .gbox-art { background-color: #cfe9ff; }
+.tbl.g-marble .felt { padding: 8px; gap: 6px; }
+@media (max-width: 760px) { .mb-stage { height: min(calc(100dvh - 380px), 420px); } }

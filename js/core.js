@@ -5,6 +5,7 @@ import * as dobble from './games/dobble/rules.js';
 import * as davinci from './games/davinci/rules.js';
 import * as blocks from './games/blocks/rules.js';
 import * as quest from './games/quest/rules.js';
+import * as marble from './games/marble/rules.js';
 
 // 게임 선반: 새 게임은 여기에 한 줄 + js/games/{id}/rules.js·view.js
 // min~max = 한 테이블 인원 · tm = 한 수 시간 배수 · hint = 내 차례에 보이는 말
@@ -14,6 +15,7 @@ export const GAMES = {
   davinci: { id: 'davinci', name: '숫자 탐정', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
   blocks: { id: 'blocks', name: '땅따먹기 블록', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },
   quest: { id: 'quest', name: '거북선 원정대', icon: '🐢', sub: '수군 속에 숨은 첩자를 찾아라! 역할을 숨기고 겨루는 팀전', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
+  marble: { id: 'marble', name: '통영 한 바퀴', icon: '🚢', sub: '주사위를 굴려 땅을 사고 집을 지어요 (3D 판)', min: 2, max: 4, tm: 1, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
 };
 export const SEATC = ['#ff6a4d', '#ffc21a', '#36d99a', '#6f8cff', '#c77dff', '#ff8fc0'];   // 자리 색
 export const secOf = (cafe, g) => Math.round(cfgOf(cafe).sec * (GAMES[g].tm || 1));

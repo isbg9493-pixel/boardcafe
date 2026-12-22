@@ -9,8 +9,9 @@ import { mount as dobble } from './games/dobble/view.js';
 import { mount as davinci } from './games/davinci/view.js';
 import { mount as blocks } from './games/blocks/view.js';
 import { mount as quest } from './games/quest/view.js';
+import { mount as marble } from './games/marble/view.js';
 
-const VIEWS = { four, dobble, davinci, blocks, quest };
+const VIEWS = { four, dobble, davinci, blocks, quest, marble };
 const app = $('#app');
 const ME = {
   api: null, code: '', name: '', cafe: { status: 'open', cfg: null }, players: {}, res: {}, wait: {}, m: {},
