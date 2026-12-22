@@ -149,24 +149,24 @@ assert.equal(B.ORI.length, 21); assert.equal(B.SIZE.reduce((a, b) => a + b), 89)
   for (let p = 0; p < 21; p++) for (let o = 0; o < B.ORI[p].length; o++) { assert.ok(B.rot(p, o) >= 0 && B.flip(p, o) >= 0); let r = o; for (let k = 0; k < 4; k++) r = B.rot(p, r); assert.equal(r, o, '네 번 돌리면 제자리'); assert.equal(B.flip(p, B.flip(p, o)), o); } }
 for (const n of [2, 3, 4]) { let b = B.init(n), k = 0; while (b.win == null) { const t = B.turn(b); b = B.move(JSON.parse(JSON.stringify(b)), t, B.auto(b, t)); assert.ok(b && ++k < 90); }
   assert.equal(b.pts.length, n); assert.deepEqual(B.scores(b).map(v => v > 20), Array(n).fill(true)); }
-// 12. 거북선 원정대
+// 12. 아발론 원정대
 { const mk = (roles, extra) => Object.assign({ roles, ph: 'pick', ld: 0, q: 0, rj: 0, n: 0, ta: 5 }, extra);
   const R5 = ['m', 'g', 'g', 'e', 'a'];
   let q = mk(R5); assert.equal(Q.need(q), 2); assert.equal(Q.turn(q), 0);
   assert.equal(Q.move(q, 1, { k: 'team', t: [0, 1] }), null, '대장만 고른다'); assert.equal(Q.move(q, 0, { k: 'team', t: [0, 0] }), null); assert.equal(Q.move(q, 0, { k: 'team', t: [0, 1, 2] }), null);
   q = Q.move(q, 0, { k: 'team', t: [3, 0] }); assert.equal(q.ph, 'vote'); assert.deepEqual(q.team, [0, 3]); assert.equal(Q.turn(q), -1); q.ta = 7;
   let v = Q.move(q, 2, { k: 'v', y: 0 }); assert.equal(v.ta, 7, '투표 중에는 시계를 다시 돌리지 않는다'); assert.equal(Q.move(v, 2, { k: 'v', y: 1 }), null, '두 번 투표 못 함');
-  // 부결 → 대장 넘어감, 5번 연속이면 첩자 승
+  // 부결 → 대장 넘어감, 5번 연속이면 하수인 승
   let rj = q; for (let i = 0; i < 5; i++) rj = Q.move(rj, i, { k: 'v', y: i < 2 ? 1 : 0 }); assert.equal(rj.ph, 'pick'); assert.equal(rj.ld, 1); assert.equal(rj.rj, 1); assert.equal(rj.team, undefined); assert.equal(rj.lv[4], 0);
   let r5 = mk(R5, { rj: 4, ph: 'vote', team: [0, 1] }); r5 = Q.move(r5, 0, { k: 'fill' }); assert.equal(r5.ph, 'quest', 'fill 은 모두 찬성');
   r5 = mk(R5, { rj: 4, ph: 'vote', team: [0, 1] }); for (let i = 0; i < 5; i++) r5 = Q.move(r5, i, { k: 'v', y: 0 }); assert.equal(r5.ew, 1); assert.equal(r5.why, 'reject'); assert.deepEqual(r5.pts, [0, 0, 0, 3, 3]);
-  // 원정: 수군은 실패를 못 낸다, 첩자 실패 1장이면 실패
+  // 원정: 기사는 실패를 못 낸다, 하수인 실패 1장이면 실패
   let qs = q; for (let i = 0; i < 5; i++) qs = Q.move(qs, i, { k: 'v', y: 1 }); assert.equal(qs.ph, 'quest');
   assert.equal(Q.move(qs, 1, { k: 'q', ok: 1 }), null, '원정대가 아니면 못 냄');
-  let a = Q.move(qs, 0, { k: 'q', ok: 0 }); assert.equal(a.qv[0], 1, '수군의 실패는 성공으로'); a = Q.move(a, 3, { k: 'q', ok: 0 }); assert.deepEqual(a.hist, ['f']); assert.equal(a.lf, 1); assert.equal(a.q, 1); assert.equal(a.ph, 'pick');
-  // 수군 3승 → 자객 지목
+  let a = Q.move(qs, 0, { k: 'q', ok: 0 }); assert.equal(a.qv[0], 1, '기사의 실패는 성공으로'); a = Q.move(a, 3, { k: 'q', ok: 0 }); assert.deepEqual(a.hist, ['f']); assert.equal(a.lf, 1); assert.equal(a.q, 1); assert.equal(a.ph, 'pick');
+  // 기사 3승 → 암살자 지목
   let k3 = mk(R5, { hist: ['s', 's'], q: 2, ph: 'quest', team: [0, 1] }); k3 = Q.move(k3, 0, { k: 'fill' }); assert.equal(k3.ph, 'kill'); assert.equal(Q.turn(k3), 4);
-  assert.equal(Q.move(k3, 3, { k: 'kill', to: 0 }), null, '자객만 지목'); assert.equal(Q.move(k3, 4, { k: 'kill', to: 3 }), null, '같은 편은 못 지목');
+  assert.equal(Q.move(k3, 3, { k: 'kill', to: 0 }), null, '암살자만 지목'); assert.equal(Q.move(k3, 4, { k: 'kill', to: 3 }), null, '같은 편은 못 지목');
   const hit = Q.move(k3, 4, { k: 'kill', to: 0 }), miss = Q.move(k3, 4, { k: 'kill', to: 1 }); assert.equal(hit.ew, 1); assert.deepEqual(hit.pts, [0, 0, 0, 3, 3]); assert.equal(miss.ew, 0); assert.deepEqual(miss.pts, [3, 3, 3, 0, 0]); assert.equal(miss.win, -1);
   // 7명 이상 4번째 원정은 실패 2장이 있어야 실패
   const R7 = ['m', 'g', 'g', 'g', 'e', 'e', 'a']; let f7 = mk(R7, { q: 3, ph: 'quest', team: [0, 1, 4, 5], hist: ['s', 'f', 's'] }); assert.equal(Q.failsNeeded(f7), 2);

@@ -190,7 +190,7 @@ button.dv-t { cursor: pointer; touch-action: manipulation; } button.dv-t:active 
 .bk-shape { display: grid; grid-template-columns: repeat(var(--w), 11px); grid-auto-rows: 11px; gap: 1px; }
 .bk-shape i.on { background: var(--mine); border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(38, 35, 58, .45); }
 
-/* 거북선 원정대 */
+/* 아발론 원정대 */
 .qs { display: grid; gap: 12px; justify-items: center; width: min(720px, 100%); flex: none; }
 .qs-track { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .qs-q { width: 76px; padding: 6px 4px; text-align: center; background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; display: grid; gap: 2px; opacity: .8; }
@@ -252,7 +252,7 @@ button.qs-chip { cursor: pointer; touch-action: manipulation; } .qs-chip.on { ba
 .bk-board i.lp { box-shadow: inset 0 0 0 2px #fff, inset -1.5px -1.5px 0 rgba(0, 0, 0, .3); }
 .bk-ctl, .bk-tray { box-shadow: 0 5px 0 rgba(38, 35, 58, .35); }
 
-/* 거북선 원정대: 원정 동전 · 역할 카드 · 투표 패 */
+/* 아발론 원정대: 원정 동전 · 역할 카드 · 투표 패 */
 .qs-q { width: 74px; height: 74px; border-radius: 50%; place-content: center; background: radial-gradient(circle at 35% 28%, #fff, #efe2bf 60%, #cdb98a); border-color: #6b5320; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .6), inset 0 0 0 6px rgba(107, 83, 32, .35), 0 5px 0 #6b5320, 0 9px 10px rgba(0, 0, 0, .35); }
 .qs-q.s { background: radial-gradient(circle at 35% 28%, #fff, #bff0d2 55%, #5fcf92); border-color: #1d7a48; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .6), 0 5px 0 #1d7a48, 0 9px 10px rgba(0, 0, 0, .35); }
 .qs-q.f { background: radial-gradient(circle at 35% 28%, #fff, #ffc9d0 55%, #f0647a); border-color: #a11d35; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .6), 0 5px 0 #a11d35, 0 9px 10px rgba(0, 0, 0, .35); }
@@ -266,7 +266,6 @@ button.qs-chip { cursor: pointer; touch-action: manipulation; } .qs-chip.on { ba
 .qs-chip { background-image: linear-gradient(#fff, #f3ecdc); box-shadow: 0 3px 0 var(--ink); } .qs-chip.on { background-image: linear-gradient(#ffe47a, #ffc928); }
 
 /* 대기실 선반: 상자가 세워진 느낌 */
-.shelf { padding-bottom: 14px; border-bottom: 14px solid var(--wood); border-radius: 0 0 10px 10px; box-shadow: 0 6px 0 var(--wood-d), 0 14px 14px rgba(0, 0, 0, .18); }
 .gbox { box-shadow: inset -8px 0 0 rgba(0, 0, 0, .06), 0 7px 0 var(--ink), 0 14px 16px rgba(0, 0, 0, .2); transition: transform .12s; }
 @media (hover: hover) { .gbox:hover { transform: translateY(-4px) rotate(-.6deg); } }
 .gbox-art { background-image: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 55%), linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(0, 0, 0, .1)); }
@@ -371,3 +370,14 @@ button.bl-card { cursor: pointer; touch-action: manipulation; } .bl-card.sel { t
 /* 🤖 봇과 하기 단추(게임 상자 안) */
 .gbox .btn.gbox-bot { margin: 10px 14px 0; align-self: flex-start; } .gbox .btn.gbox-bot + .btn { margin-top: 8px; } .gbox .btn.gbox-bot + .gbox-wait { margin-top: 8px; }
 @media (max-width: 760px) { .gbox .btn.gbox-bot { margin: 6px 8px 0; font-size: .78rem; min-height: 34px; padding: 4px 8px; } .gbox .btn.gbox-bot + .btn { margin-top: 6px; } }
+
+/* 게임 상자 그림(img/box/{id}.svg) · 바탕 무늬 · 넓은 화면 3칸 */
+body { background: url(../img/pattern.svg) 0 0 / 240px, linear-gradient(#fff3d6, #fff9ec 45%, #fffdf7); background-attachment: fixed; }
+.lobby { max-width: 1020px; }
+@media (min-width: 761px) { .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } .gbox-art { height: 128px; } }
+@media (max-width: 760px) { .gbox-art { padding: 4px 4px 0; } .gbox-art em { right: 4px; top: 4px; } }
+.gbox-art { padding: 8px 10px 0; background-image: linear-gradient(135deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 60%); }
+.gbox-art img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(43, 37, 64, .12)); }
+.gbox-art em { box-shadow: 0 2px 0 var(--ink); z-index: 1; }
+.g-four .gbox-art { background-color: #dfe6fb; } .g-baseball .gbox-art { background-color: #e3f3dc; } .g-dobble .gbox-art { background-color: #ffe9c7; } .g-davinci .gbox-art { background-color: #dff3e6; }
+.g-blocks .gbox-art { background-color: #e6e0ff; } .g-bluff .gbox-art { background-color: #efe3ff; } .g-quest .gbox-art { background-color: #ffeec2; } .g-marble .gbox-art { background-color: #cfe9ff; }

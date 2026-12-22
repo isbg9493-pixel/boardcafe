@@ -111,7 +111,7 @@ function draw() {
   const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).map(g => {
     const n = Object.keys(ME.wait[g.id] || {}).length, now = c.mode !== 'free' && c.game === g.id;
     return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
-      h('div', { class: 'gbox-art' }, h('span', {}, g.icon), h('em', {}, '👥 ' + peopleText(g))),
+      h('div', { class: 'gbox-art' }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
       h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
       c.mode === 'free' ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null,   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
       c.mode === 'free' ? h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); seek(g.id); } }, '▶ 상대 찾기' + (n ? ' · ' + n + '명 대기' : ''))
