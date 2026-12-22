@@ -273,14 +273,14 @@ button.qs-chip { cursor: pointer; touch-action: manipulation; } .qs-chip.on { ba
 
 /* 통영 한 바퀴 (3D 판) */
 .mb { display: grid; gap: 8px; justify-items: center; width: 100%; flex: none; }
-.mb-stage { width: min(100%, 860px); height: min(calc(100dvh - 300px), 580px); min-height: 260px; color: var(--cream); display: grid; place-items: center; text-align: center; }
+.mb-stage { width: min(100%, 860px); height: min(calc(100dvh - 350px), 580px); min-height: 260px; color: var(--cream); display: grid; place-items: center; text-align: center; }
 .mb-stage canvas { display: block; width: 100% !important; height: 100% !important; }
 .mb-log { background: var(--cream); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; font-weight: 800; text-align: center; min-height: 2.2em; max-width: 100%; box-shadow: 0 4px 0 rgba(38, 35, 58, .35); } .mb-log:empty { visibility: hidden; }
 .mb-ctl { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 60px; }
 .mb-q { color: var(--cream); font-family: var(--display); font-size: 1.1rem; flex-basis: 100%; text-align: center; }
 .g-marble .gbox-art { background-color: #cfe9ff; }
 .tbl.g-marble .felt { padding: 8px; gap: 6px; }
-@media (max-width: 760px) { .mb-stage { height: min(calc(100dvh - 380px), 420px); } }
+@media (max-width: 760px) { .mb-stage { height: min(calc(100dvh - 430px), 420px); } }
 /* 세계 한 바퀴: 문제 판(3D 판 위에 겹쳐 뜬다) · 진행 화면 문제 고르기 */
 .mb-wrap { position: relative; width: min(100%, 860px); display: grid; }
 .mb-quiz { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 94%); max-height: 96%; overflow: auto; background: linear-gradient(#fffdf6, #f6ead0); border: 4px solid var(--ink); border-radius: 20px; padding: 14px; text-align: center; gap: 10px; justify-items: center; box-shadow: 0 8px 0 rgba(38, 35, 58, .45), 0 18px 26px rgba(0, 0, 0, .35); }
@@ -393,3 +393,6 @@ body { background: url(../img/pattern.svg) 0 0 / 240px, linear-gradient(#fff3d6,
 .hp-faq { display: grid; gap: 6px; } .hp-faq details { border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; background: #fff; } .hp-faq summary { font-weight: 800; cursor: pointer; } .hp-faq p { margin: 6px 0 0; line-height: 1.5; word-break: keep-all; }
 .hp-btn { width: 100%; }
 @media (max-width: 760px) { .gbox-sub { margin: 6px 8px 0; gap: 4px; } .tbl.sim .rail.left { display: none; } .tbl.sim .rail.right .btn { width: auto; flex: 1; font-size: .8rem; padding: 6px 4px; min-height: 38px; } .tbl.sim .rail.right small { display: none; } .hp-cap { padding: 6px 10px; font-size: .86rem; } .hp-btn { width: auto; flex: none !important; } }
+
+/* 세계 한 바퀴: 건물 고르기(별장·빌딩·호텔) */
+.mb-builds { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } .btn.mb-build { display: grid; gap: 0; padding: 6px 14px; line-height: 1.25; } .btn.mb-build small { font-size: .72rem; font-weight: 800; opacity: .8; }

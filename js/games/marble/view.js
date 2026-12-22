@@ -1,6 +1,6 @@
 // 🌍 세계 한 바퀴 화면(모두의마블풍: 밝은 하늘색 판 · 나라 깃발 칸 · 별장/빌딩/호텔) — three.js 3D 판(칸 24개 · 말 · 집 · 주사위) + 아래 단추. 계산은 rules.js, 여기서는 받은 상태만 그린다
 import { h, clear, sfx } from '../../util.js';
-import { TILES, toll, buildCost, OFF, REVIVE_Q, REVIVE_MONEY } from './rules.js';
+import { TILES, toll, buildCost, costTo, BUILD, OFF, REVIVE_Q, REVIVE_MONEY } from './rules.js';
 import { check } from '../../check.js';
 
 // 문제 묶음(선생님이 고른 범위)이 없을 때 쓰는 기본 문제: 두 자리 × 한 자리
@@ -150,8 +150,12 @@ export function mount({ onMove, onLeave }) {
     }
     if (!ctx.canPlay) return;
     if (s.ph === 'roll') ctl.append(h('button', { class: 'btn gold big', type: 'button', onclick: () => onMove({ k: 'roll' }) }, arr(s.isl)[me] > 0 ? '🏝️ 무인도에서 쉬기' : '🎲 주사위 굴리기'));
-    else ctl.append(h('span', { class: 'mb-q' }, s.ph === 'buy' ? t.flag + ' ' + t.name + ' · 값 ' + t.price + '만 · 통행료 ' + toll(i, 0) + '만' : t.name + ' ' + ['별장', '빌딩', '호텔'][arr(s.lv)[i]] + ' 짓기 ' + buildCost(i) + '만 · 통행료 ' + toll(i, arr(s.lv)[i]) + '만 → ' + toll(i, arr(s.lv)[i] + 1) + '만'),
-      h('button', { class: 'btn gold', type: 'button', onclick: () => onMove({ k: 'yes' }) }, s.ph === 'buy' ? '🏠 살래요' : arr(s.miss)[me] >= 3 ? '🔨 지을래요 (문제 없이)' : '📝 문제 풀고 지을래요'), h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'no' }) }, '그냥 지나가기'));
+    else if (s.ph === 'buy') ctl.append(h('span', { class: 'mb-q' }, t.flag + ' ' + t.name + ' · 값 ' + t.price + '만 · 통행료 ' + toll(i, 0) + '만'),
+      h('button', { class: 'btn gold', type: 'button', onclick: () => onMove({ k: 'yes' }) }, '🏠 살래요'), h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'no' }) }, '그냥 지나가기'));
+    else { const lv = arr(s.lv)[i], money = arr(s.money)[me], free = arr(s.miss)[me] >= 3;   // 별장·빌딩·호텔 가운데 골라 짓는다(이미 지은 값은 빼고 낸다)
+      ctl.append(h('span', { class: 'mb-q' }, t.flag + ' ' + t.name + (lv ? ' · 지금 ' + BUILD[lv] : '') + ' · ' + (free ? '🔨 이번엔 문제 없이 지어요' : '📝 문제를 맞히면 지어요')),
+        h('div', { class: 'mb-builds' }, [1, 2, 3].filter(k => k > lv).map(k => { const c = costTo(i, lv, k); return h('button', { class: 'btn gold mb-build', type: 'button', disabled: money < c, onclick: () => onMove({ k: 'yes', lv: k }) }, h('b', {}, ['', '🏠', '🏢', '🏨'][k] + ' ' + BUILD[k]), h('small', {}, c + '만 · 통행료 ' + toll(i, k) + '만')); })),
+        h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'no' }) }, '안 지을래요')); }
   }
   return { el, update };
 }

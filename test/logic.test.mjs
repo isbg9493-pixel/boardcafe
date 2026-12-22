@@ -181,7 +181,11 @@ gu = groupUp('abcdefghijklmnopqr'.split(''), null, GAMES.quest); assert.deepEqua
 assert.equal(M.TILES.length, 24); assert.equal(M.TILES.filter(t => t.t === 'land').length, 17); assert.ok(M.TILES.filter(t => t.t === 'land').every(t => t.flag));
 { const base = () => Object.assign(M.init(2), { ta: 1 }); let m = base();
   assert.equal(M.move(m, 1, { k: 'roll' }), null, '차례 아님'); assert.equal(M.move(m, 0, { k: 'yes' }), null, '굴리기 전엔 못 삼');
-  m = Object.assign(base(), { pos: [1, 0], ph: 'buy' }); let b = M.move(m, 0, { k: 'yes' }); assert.equal(b.own[1], 0); assert.equal(b.money[0], 130); assert.equal(b.turn, 1); assert.equal(b.ph, 'roll', '땅 사기는 문제 없이');
+  m = Object.assign(base(), { pos: [1, 0], ph: 'buy' }); let b = M.move(m, 0, { k: 'yes' }); assert.equal(b.own[1], 0); assert.equal(b.money[0], 130); assert.equal(b.turn, 0); assert.equal(b.ph, 'build', '산 자리에서 바로 건물을 고른다');
+  assert.equal(M.move(b, 0, { k: 'no' }).turn, 1); assert.equal(M.move(b, 0, { k: 'yes', lv: 4 }), null); assert.equal(M.move(b, 0, { k: 'yes', lv: 0 }), null);
+  { let z = M.move(b, 0, { k: 'yes', lv: 3 }); assert.equal(z.ph, 'quiz'); assert.equal(z.qz.to, 3); z = M.move(z, 0, { k: 'ans', ok: 1 }); assert.equal(z.lv[1], 3, '호텔을 바로'); assert.equal(z.money[0], 130 - M.costTo(1, 0, 3)); assert.equal(M.costTo(1, 0, 3), M.buildCost(1) * 3);
+    const up = Object.assign(base(), { pos: [1, 0], ph: 'build', miss: [3, 0] }); up.own[1] = 0; up.lv[1] = 1; const u2 = M.move(up, 0, { k: 'yes', lv: 3 }); assert.equal(u2.lv[1], 3); assert.equal(u2.money[0], 150 - M.buildCost(1) * 2, '올려 지을 때는 차이만'); assert.equal(M.move(up, 0, { k: 'yes', lv: 1 }), null, '같은 건물은 못 지음');
+    const poor = Object.assign(base(), { pos: [1, 0], ph: 'build', money: [M.buildCost(1), 150] }); poor.own[1] = 0; assert.equal(M.move(poor, 0, { k: 'yes', lv: 2 }), null, '돈이 모자라면 못 지음'); assert.ok(M.move(poor, 0, { k: 'yes', lv: 1 })); }
   // 건물: 문제를 맞혀야 짓는다
   m = Object.assign(base(), { pos: [1, 0], ph: 'build' }); m.own[1] = 0; let q = M.move(m, 0, { k: 'yes' }); assert.equal(q.ph, 'quiz'); assert.equal(q.qz.why, 'build'); assert.equal(q.turn, 0); assert.equal(q.lv[1], 0);
   assert.equal(M.move(q, 0, { k: 'pay' }), null, '건물 문제는 그냥 넘길 수 없다'); assert.equal(M.move(q, 1, { k: 'ans', ok: 1 }), null);

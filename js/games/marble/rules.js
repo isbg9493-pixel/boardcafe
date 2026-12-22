@@ -35,13 +35,16 @@ function pay(s, seat, amt, to) {   // 돈이 모자라면 가진 만큼만 주�
   if (s.money[seat] < 0) { s.out[seat] = 1; s.ord.push(seat); s.own = s.own.map(o => (o === seat ? -1 : o)); s.lv = s.lv.map((v, i) => (s.own[i] === -1 ? 0 : v)); s.log += ' 💸 돈이 모자라 파산!'; }
 }
 const QI = () => Math.floor(Math.random() * 1e6);
-function doBuild(s, seat, i) { s.money[seat] -= buildCost(i); s.lv[i]++; s.miss[seat] = 0; s.log += TILES[i].name + '에 ' + ['', '별장', '빌딩', '호텔'][s.lv[i]] + '을(를) 지었어요!'; }
+export const BUILD = ['', '별장', '빌딩', '호텔'];
+export const costTo = (i, from, to) => buildCost(i) * (to - from);   // 별장 → 빌딩 → 호텔: 한 단계마다 땅값의 반. 이미 지은 값은 빼고 낸다
+const lvOf = (s, i, mv) => { const k = Number.isInteger(mv.lv) ? mv.lv : s.lv[i] + 1; return k > s.lv[i] && k <= 3 ? k : 0; };   // 고른 건물(1 별장 · 2 빌딩 · 3 호텔). 안 고르면 한 단계 위
+function doBuild(s, seat, i, k) { s.money[seat] -= costTo(i, s.lv[i], k); s.lv[i] = k; s.miss[seat] = 0; s.log += TILES[i].name + '에 ' + BUILD[k] + '을(를) 지었어요!'; }
 function land(s, seat) {   // 도착한 칸의 효과. 고를 일이 생기면 ph 를 buy/build 로 두고 돌아온다
   const i = s.pos[seat], T = TILES[i];
   if (T.t === 'land') {
     const o = s.own[i];
     if (o === -1) { if (s.money[seat] >= T.price) { s.ph = 'buy'; s.log += T.name + '에 도착! 살까요? (' + T.price + '만)'; return s; } s.log += T.name + ' 도착. 돈이 모자라 못 사요.'; }
-    else if (o === seat) { if (s.lv[i] < 3 && s.money[seat] >= buildCost(i)) { s.ph = 'build'; s.log += '내 땅 ' + T.name + '! 건물을 지을까요? (' + buildCost(i) + '만' + (s.miss[seat] >= FREE_AFTER ? ' · 이번엔 문제 없이!' : ' · 문제를 맞혀야 해요') + ')'; return s; } s.log += '내 땅 ' + T.name + '에서 쉬어요.'; }
+    else if (o === seat) { if (s.lv[i] < 3 && s.money[seat] >= buildCost(i)) { s.ph = 'build'; s.log += '내 땅 ' + T.name + '! 건물을 지을까요? (' + (s.lv[i] ? '지금 ' + BUILD[s.lv[i]] : '한 단계 ' + buildCost(i) + '만') + (s.miss[seat] >= FREE_AFTER ? ' · 이번엔 문제 없이!' : ' · 문제를 맞혀야 해요') + ')'; return s; } s.log += '내 땅 ' + T.name + '에서 쉬어요.'; }
     else { s.ph = 'quiz'; s.qz = { why: 'toll', i, qi: QI(), off: 0, left: TOLLQ }; s.log += T.name + ' 통행료 ' + toll(i, s.lv[i]) + '만! 문제를 맞히면 ' + OFF + '%씩 깎아 줘요.'; return s; }
   } else if (T.t === 'key') {
     const k = KEYS[Math.floor(Math.random() * KEYS.length)]; s.log += '🔑 ' + k[0];
@@ -80,11 +83,12 @@ export function move(s0, seat, mv) {
   if ((s.ph === 'buy' || s.ph === 'build') && (mv.k === 'yes' || mv.k === 'no')) {
     const i = s.pos[seat], T = TILES[i];
     if (mv.k === 'yes') {
-      if (s.ph === 'buy') { if (s.own[i] !== -1 || s.money[seat] < T.price) return null; s.money[seat] -= T.price; s.own[i] = seat; s.log = T.name + '을(를) 샀어요! −' + T.price + '만'; }
+      if (s.ph === 'buy') { if (s.own[i] !== -1 || s.money[seat] < T.price) return null; s.money[seat] -= T.price; s.own[i] = seat; s.log = T.name + '을(를) 샀어요! −' + T.price + '만';
+        if (s.money[seat] >= buildCost(i)) { s.ph = 'build'; s.log += ' 건물도 지을까요?' + (s.miss[seat] >= FREE_AFTER ? ' (이번엔 문제 없이!)' : ' (문제를 맞혀야 해요)'); return s; } }   // 원작처럼 산 자리에서 바로 지을 수 있다
       else {
-        if (s.own[i] !== seat || s.lv[i] >= 3 || s.money[seat] < buildCost(i)) return null;
-        if (s.miss[seat] < FREE_AFTER) { s.ph = 'quiz'; s.qz = { why: 'build', i, qi: QI() }; s.log = '📝 문제를 맞히면 건물을 지어요!'; return s; }
-        doBuild(s, seat, i);
+        const k = lvOf(s, i, mv); if (s.own[i] !== seat || !k || s.money[seat] < costTo(i, s.lv[i], k)) return null;
+        if (s.miss[seat] < FREE_AFTER) { s.ph = 'quiz'; s.qz = { why: 'build', i, qi: QI(), to: k }; s.log = '📝 문제를 맞히면 ' + BUILD[k] + '을(를) 지어요!'; return s; }
+        doBuild(s, seat, i, k);
       }
     } else s.log = '그냥 지나가요.';
     return next(s);
@@ -93,7 +97,7 @@ export function move(s0, seat, mv) {
     const z = Object.assign({}, s0.qz), i = z.i, ans = mv.a ? ' (정답: ' + String(mv.a).slice(0, 30) + ')' : '';
     if (z.why === 'build') {
       if (mv.k !== 'ans') return null;
-      if (mv.ok) { s.log = '⭕ 정답! '; doBuild(s, seat, i); }
+      if (mv.ok) { s.log = '⭕ 정답! '; doBuild(s, seat, i, z.to > s.lv[i] && z.to <= 3 ? z.to : s.lv[i] + 1); }
       else { s.miss[seat]++; s.log = '❌ 땡!' + ans + ' 건물을 못 지었어요.' + (s.miss[seat] >= FREE_AFTER ? ' 연달아 ' + FREE_AFTER + '번 틀려서 다음엔 문제 없이 지을 수 있어요.' : ''); }
       return next(s);
     }
@@ -112,7 +116,7 @@ export const stat = s => ['남은 차례', Math.max(0, TURNS * arr(s.pos).length
 export function think(s, seat) {
   const i = arr(s.pos)[seat], m = arr(s.money)[seat];
   if (s.ph === 'buy') return { k: m >= TILES[i].price + 25 ? 'yes' : 'no' };
-  if (s.ph === 'build') return { k: m >= buildCost(i) + 40 ? 'yes' : 'no' };
+  if (s.ph === 'build') { const lv = arr(s.lv)[i]; for (let k = 3; k > lv; k--) if (m >= costTo(i, lv, k) + 40) return { k: 'yes', lv: k }; return { k: 'no' }; }   // 돈이 되는 가장 큰 건물
   if (s.ph === 'quiz') return s.qz.why === 'toll' && s.qz.off >= OFF ? { k: 'pay' } : { k: 'ans', ok: Math.random() < 0.6 ? 1 : 0 };
   return { k: 'roll' };
 }
