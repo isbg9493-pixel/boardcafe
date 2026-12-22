@@ -91,7 +91,7 @@ async function join(name) {
   api.on(path('players'), v => { ME.players = v || {}; if (!ME.players[api.uid]) return kicked(); draw(); });
   api.on(path('res'), v => { ME.res = v || {}; draw(); });
   api.on(path('qs'), v => { ME.qs = v || null; });
-  api.on(path('party'), v => { ME.party = v || null; if (v && ME.phase === 'wait') cancelSeek(); draw(); });   // 🎉 다 같이 하는 게임(윷놀이·주제 빙고)   // 선생님이 고른 문제 묶음(세계 한 바퀴의 건물·통행료 문제)
+  api.on(path('party'), v => { ME.party = v || null; if (v && ME.phase === 'wait') cancelSeek(); draw(); });   // 🎉 다 같이 하는 게임(윷놀이·주제 빙고)   // 선생님이 고른 문제 묶음(부루마블의 건물·통행료 문제)
   for (const g of Object.keys(GAMES)) {
     api.on(path('q/' + g + '/m/' + api.uid), tid => { ME.m[g] = tid || ''; if (tid && ME.phase !== 'table') enterTable(tid, g); });
     api.on(path('q/' + g + '/w'), v => { ME.wait[g] = v || {}; if (ME.phase === 'wait' && ME.g === g) trySeek(); draw(); });
@@ -218,7 +218,7 @@ const namesOf = t => Object.values(t.nm || {});
 // 나무 테두리: 위 = 친구 이름표 · 왼쪽 = 판 정보 · 오른쪽 = 시간·내 승점 · 아래 = 내 이름표와 안내
 function buildTable() {
   const t = ME.table, G = GAMES[t.g], names = namesOf(t);
-  ME.view = VIEWS[t.g]({ onMove: mv => { sfx.tick(); play(ME.api, ME.code, ME.tid, t.g, ME.seat, mv).catch(() => toast('다시 눌러 봐요')); }, onLeave: () => { if (ME.phase === 'table' && !ME.ended) leaveTable(false); } });   // onLeave: 판 도중에 나가기(세계 한 바퀴 파산 뒤)
+  ME.view = VIEWS[t.g]({ onMove: mv => { sfx.tick(); play(ME.api, ME.code, ME.tid, t.g, ME.seat, mv).catch(() => toast('다시 눌러 봐요')); }, onLeave: () => { if (ME.phase === 'table' && !ME.ended) leaveTable(false); } });   // onLeave: 판 도중에 나가기(부루마블 파산 뒤)
   const plate = i => { const info = h('small'); return { i, info, el: h('div', { class: 'plate' + (i === ME.seat ? ' me' : ''), style: { '--sc': SEATC[i % SEATC.length] } }, h('i', { class: 'dot' }), h('b', {}, names[i]), i === ME.seat ? h('em', {}, '나') : null, info) }; };
   const stat = (label, val) => { const l = h('small', {}, label), v = h('b', {}, val); return { l, v, el: h('div', { class: 'stat' }, l, v) }; };
   const E = ME.els = {

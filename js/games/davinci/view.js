@@ -1,4 +1,4 @@
-// 🕵️ 숫자 탐정 화면 — 친구들 타일 줄(위) · 추리 기록 · 내 타일 줄(아래). 계산은 rules.js
+// 🕵️ 다빈치 코드 화면 — 친구들 타일 줄(위) · 추리 기록 · 내 타일 줄(아래). 계산은 rules.js
 import { h, clear } from '../../util.js';
 import { numOf, colorOf } from './rules.js';
 import { arr } from '../place.js';

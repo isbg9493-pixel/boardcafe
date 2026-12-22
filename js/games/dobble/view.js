@@ -1,4 +1,4 @@
-// 🎯 딱 하나! 화면 — 가운데 카드와 내 카드. 계산은 rules.js
+// 🎯 도블 화면 — 가운데 카드와 내 카드. 계산은 rules.js
 import { h, clear, sfx } from '../../util.js';
 import { CARDS, SETS } from './rules.js';
 import { arr } from '../place.js';

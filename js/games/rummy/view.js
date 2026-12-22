@@ -1,4 +1,4 @@
-// 🔢 루미 타일 화면 — 판 위 묶음들(위) · 안내 한 줄 · 단추 · 내 타일(아래). 계산은 rules.js
+// 🔢 루미큐브 화면 — 판 위 묶음들(위) · 안내 한 줄 · 단추 · 내 타일(아래). 계산은 rules.js
 // 내 차례에는 "작업 판"(W)을 이 기기에서만 고친다: 타일을 눌러 고르고 → 「새 묶음」이나 묶음의 「＋」를 눌러 옮긴다 → 다 맞으면 「내려놓기」로 한 번에 보낸다
 import { h, clear } from '../../util.js';
 import { check, judge, isJ, numOf, colorOf, OPEN } from './rules.js';

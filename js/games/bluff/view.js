@@ -1,4 +1,4 @@
-// 🪳 뻥이야! 벌레 포커 화면 — 모두의 펼친 카드(위) · 지금 오가는 카드(가운데) · 내 손패(아래)
+// 🪳 바퀴벌레 포커 화면 — 모두의 펼친 카드(위) · 지금 오가는 카드(가운데) · 내 손패(아래)
 import { h, clear } from '../../util.js';
 import { KINDS, LOSE, targets, passTo } from './rules.js';
 import { arr } from '../place.js';

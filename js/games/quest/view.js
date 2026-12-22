@@ -1,4 +1,4 @@
-// ⚔️ 아발론 원정대 화면 — 원정 5칸 · 내 역할 카드 · 지금 할 일(원정대 고르기 / 찬반 / 성공·실패 / 멀린 지목)
+// ⚔️ 아발론 화면 — 원정 5칸 · 내 역할 카드 · 지금 할 일(원정대 고르기 / 찬반 / 성공·실패 / 멀린 지목)
 import { h, clear } from '../../util.js';
 import { ROLE, isEvil, need, failsNeeded } from './rules.js';
 import { arr } from '../place.js';

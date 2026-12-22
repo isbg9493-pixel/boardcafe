@@ -141,7 +141,7 @@ export function mountBingo({ onWord, onCall, onSkip }) {
   return { el, update };
 }
 
-/* ───────── 🃏 아슬아슬 일곱 장 ───────── */
+/* ───────── 🃏 플립 7 ───────── */
 export const SEVEN_GUIDE = ['내 차례가 오면 둘 중 하나를 골라요. 「한 장 더」 아니면 「멈추기」.', '숫자 카드를 받으면 내 앞에 놓여요. 멈추면 내 숫자를 모두 더한 만큼 점수를 받아요.', '조심! 내가 가진 숫자가 또 나오면 꽝이에요. 꽝이면 이번 판은 0점이에요. (⭕ 3, 7, 10 → 5 를 받음: 괜찮아요  ❌ 3, 7, 10 → 7 을 받음: 꽝!)', '큰 숫자는 점수가 크지만 카드가 많아서 또 나오기 쉬워요. 12 는 12장, 3 은 3장, 1 은 1장뿐이에요.', '서로 다른 숫자 7장을 모으면 15점을 더 받고, 그 판은 바로 끝나요.', '점수 카드: +2 ~ +10 은 그만큼 더해요. ×2 는 숫자를 더한 값을 두 배로 만들어요.', '❄️ 얼음: 한 친구를 골라 멈추게 해요(그 친구는 지금 점수를 받고 쉬어요). 🎁 세 장 더: 한 친구를 골라 카드 세 장을 받게 해요. 🛟 구명조끼: 꽝을 한 번 막아 줘요.', '판을 여러 번 해서 목표 점수에 먼저 닿으면 이겨요.'];
 const cardEl = (c, cls) => h('i', { class: 'sv-c ' + (typeof c === 'number' ? 'n n' + c : c === 'x2' ? 'mod x2' : 'mod') + (cls ? ' ' + cls : '') }, typeof c === 'number' ? c : c === 'x2' ? '×2' : c);
 export function mountSeven({ onMove }) {
@@ -156,7 +156,7 @@ export function mountSeven({ onMove }) {
     const P = order.map((_, i) => V.pl(s, i)), tot = A(s.tot), deckN = A(s.deck).length, pm = i => (p.mode === 'team' ? TEAMC[i % TEAMC.length] : null);
     timeEl = h('b', {}, left != null ? left + '초' : '–');
     put(head, h('div', { class: 'bg-topic' }, h('small', {}, '판'), h('b', {}, s.rd || 1)), h('div', {}, h('small', {}, '목표'), h('b', {}, (s.goal || 0) + '점')), h('div', {}, h('small', {}, '남은 카드'), h('b', {}, deckN + '장')), h('div', { class: 'bg-time' }, h('small', {}, '남은 시간'), timeEl),
-      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🃏 아슬아슬 일곱 장 하는 방법', h('ol', { class: 'hp-steps' }, SEVEN_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
+      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🃏 플립 7 하는 방법', h('ol', { class: 'hp-steps' }, SEVEN_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
     // 방금 일어난 일
     const say = e => { const n = name(e.who); return e.t === 'num' ? n + ': ' + e.c + ' 받음' : e.t === 'mod' ? n + ': 점수 카드 ' + (e.c === 'x2' ? '×2' : e.c) : e.t === 'bust' ? '💥 ' + n + ': ' + e.c + ' 가 또 나와서 꽝!' : e.t === 'save' ? '🛟 ' + n + ': ' + e.c + ' 가 또 나왔지만 구명조끼로 살았어요' : e.t === 'stay' ? '✋ ' + n + ': 멈추고 ' + e.v + '점' : e.t === 'sc' ? '🛟 ' + n + ': 구명조끼를 받음' : e.t === 'scx' ? '🛟 구명조끼를 줄 친구가 없어 버렸어요' : e.t === 'act' ? (e.c === 'F' ? '❄️ ' : '🎁 ') + n + ': ' + (e.c === 'F' ? '얼음' : '세 장 더') + ' 카드를 뽑음' : e.t === 'freeze' ? '❄️ ' + n + ': 얼어서 멈춤 (' + e.v + '점)' : e.t === 'three' ? '🎁 ' + n + ': 세 장을 받아요' : e.t === 'f7' ? '🌈 ' + n + ': 일곱 장 완성! +15점' : ''; };
     const evs = A(s.ev).map(say).filter(Boolean), log = evs.length ? h('p', { class: 'sv-log' + (fresh ? ' new' : '') }, evs.slice(-4).map((t, i, a) => h('span', { class: i === a.length - 1 ? 'last' : '' }, t))) : null;
@@ -189,7 +189,7 @@ export function mountSeven({ onMove }) {
   return { el, update };
 }
 
-/* ───────── 🌶 여섯 번째는 매워! ───────── */
+/* ───────── 🌶 젝스님트 ───────── */
 export const SIX_GUIDE = ['모두 동시에 내 카드 가운데 한 장을 골라요. 다른 친구가 뭘 골랐는지는 몰라요.', '다 고르면 작은 수부터 차례로 줄에 붙여요. 내 카드보다 작으면서 가장 가까운 수 옆에 붙어요. (줄 끝이 20, 35, 60 일 때 → 내 카드 40 은 35 옆에)', '조심! 한 줄에 카드는 5장까지예요. 내 카드가 여섯 번째가 되면 그 줄 5장을 내가 다 가져가요. 내 카드는 새 줄의 첫 장이 돼요.', '가져간 카드의 고추(🌶) 수가 벌점이에요. 고추가 많은 카드: 55 는 7개, 11·22·33… 은 5개, 10·20·30… 은 3개, 5·15·25… 는 2개.', '내 카드가 모든 줄 끝보다 작으면, 줄 하나를 골라서 가져가야 해요. 고추가 적은 줄을 골라요.', '카드를 다 쓰면 끝! 벌점(고추)이 가장 적은 사람이 이겨요.'];
 const sixCard = (c, cls) => h('i', { class: 'sx-c h' + X.heads(c) + (cls ? ' ' + cls : '') }, h('b', {}, c), h('small', {}, '🌶'.repeat(Math.min(X.heads(c), 3)) + (X.heads(c) > 3 ? '×' + X.heads(c) : '')));
 export function mountSix({ onPick, onTake }) {
@@ -204,7 +204,7 @@ export function mountSix({ onPick, onTake }) {
     const rows = A(s.rows).map(A), hand = me >= 0 ? X.handOf(s, me) : [], mine = me >= 0 ? picked(me) : null, choosing = s.ph === 'choose', canTake = choosing && (ctx.host || me === s.who), log = A(s.log), q = A(s.q);
     timeEl = h('b', {}, left != null ? left + '초' : '–');
     put(head, h('div', { class: 'bg-topic' }, h('small', {}, '판'), h('b', {}, (s.rd || 1) + ' / ' + (s.rounds || 1))), h('div', {}, h('small', {}, '차례'), h('b', {}, Math.min(s.t || 1, s.hs || 1) + ' / ' + (s.hs || 1))), h('div', { class: 'bg-time' }, h('small', {}, '남은 시간'), timeEl),
-      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🌶 여섯 번째는 매워! 하는 방법', h('ol', { class: 'hp-steps' }, SIX_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
+      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🌶 젝스님트 하는 방법', h('ol', { class: 'hp-steps' }, SIX_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
     const waitN = order.filter((_, i) => X.handOf(s, i).length && picked(i) == null).length;
     tip.className = 'bg-tip' + ((s.ph === 'pick' && me >= 0 && mine == null) || canTake ? ' turn' : '');
     tip.textContent = s.ph === 'end' ? '🎉 끝! ' + name(s.win) + ' 승리 — 고추가 가장 적어요 (🌶 ' + ((s.pen || {})[s.win] || 0) + ')'
@@ -222,7 +222,7 @@ export function mountSix({ onPick, onTake }) {
   return { el, update };
 }
 
-/* ───────── 🎭 보석 탈 주사위 ───────── */
+/* ───────── 🎭 에메랄드 스컬 ───────── */
 export const MASK_GUIDE = ['한 명이 주사위를 굴려요(굴리는 사람). 나머지는 "어떻게 끝날까?"를 예측해요.', '굴리는 사람: 주사위를 굴린 뒤, 같은 눈끼리 골라서 탈의 그 층에 놓아요. 1·2 는 이, 3 은 코, 4 는 눈(2개까지), 5 는 이마 보석(1개)이에요.', '조심! 한 번 놓으면 그보다 아래층에는 못 놓아요. (⭕ 2 를 놓은 뒤 4 를 놓기  ❌ 4 를 놓은 뒤 2 를 놓기)', '🎭 탈 그림(6)은 만능이에요. 아무 층에나 놓을 수 있어요.', '놓은 뒤에는 남은 주사위를 또 굴리거나, 「그만」 하고 점수를 받아요. 굴렸는데 놓을 게 하나도 없으면 꽝! 0점이에요.', '점수: 이·코는 1점, 눈은 3점, 보석은 5점. 보석을 놓으면 바로 끝나요. 주사위를 다 놓으면 점수를 더 받아요.', '예측하는 사람: 굴리기 전에 칩 2개를 걸어요. 꽝 · 그만 · 보석 완성 · 다 놓음 · 완벽 가운데 골라요. 맞으면 점수를 받고, 틀려도 잃지 않아요. 빨리 걸수록 많이 받아요.', '🔄 표를 쓰면 주사위 하나를 더 받아서 다시 굴려요. 「코 파기」는 놓아 둔 3 하나를 빼서 다시 굴리는 거예요(한 차례에 2번).', '모두 돌아가며 굴리고 나면 끝! 점수가 가장 많은 사람이 이겨요.'];
 const OUTN = { bust: ['💥', '꽝', '놓을 게 없음'], stop: ['✋', '그만', '주사위를 남기고 멈춤'], gem: ['💎', '보석 완성', '보석을 놓고 주사위가 남음'], run: ['🎲', '다 놓음', '보석 없이 주사위를 다 놓음'], dbl: ['🌟', '완벽', '주사위를 다 놓고 보석까지'] };
 const TIER = [[5, '💎 이마 보석', '1개 · 5점'], [4, '👀 눈', '2개까지 · 3점'], [3, '👃 코', '1점'], [2, '😁 윗니', '1점'], [1, '😁 아랫니', '1점']];
@@ -242,7 +242,7 @@ export function mountMask({ onMove }) {
     const btn = (t, fn, cls, dis) => h('button', { class: 'btn ' + (cls || ''), type: 'button', disabled: !!dis, onclick: fn }, t);
     timeEl = h('b', {}, left != null ? left + '초' : '–');
     put(head, h('div', { class: 'bg-topic' }, h('small', {}, '바퀴'), h('b', {}, (s.lap || 1) + ' / ' + (s.laps || 1))), h('div', {}, h('small', {}, '굴리는 사람'), h('b', {}, s.ph === 'end' ? '–' : name(T))), h('div', { class: 'bg-time' }, h('small', {}, betting ? '예측 시간' : '남은 시간'), timeEl),
-      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🎭 보석 탈 주사위 하는 방법', h('ol', { class: 'hp-steps' }, MASK_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
+      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🎭 에메랄드 스컬 하는 방법', h('ol', { class: 'hp-steps' }, MASK_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
     // 탈(다섯 층)
     put(board, h('h4', {}, '🎭 ' + (s.ph === 'end' ? '보석 탈' : name(T) + '의 탈')), TIER.map(([v, n, d]) => { const here = placed.filter(x => x.v === v), ok = s.ph === 'place' && mine && M.canPut(s, v, sel), low = s.ph !== 'dice' && s.ph !== 'bet' && v < (s.hi || 0);
       const kids = [h('span', { class: 'mk-tn' }, h('b', {}, v), n, h('small', {}, d)), h('span', { class: 'mk-td' }, here.map(x => die(x.w ? 6 : v, 'on')), v === 4 || v === 5 ? Array.from({ length: Math.max(0, M.CAP[v] - here.length) }, () => h('i', { class: 'mk-d slot' })) : null)];

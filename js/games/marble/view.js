@@ -1,4 +1,4 @@
-// 🌍 세계 한 바퀴 화면(모두의마블풍: 밝은 하늘색 판 · 나라 깃발 칸 · 별장/빌딩/호텔) — three.js 3D 판(칸 24개 · 말 · 집 · 주사위) + 아래 단추. 계산은 rules.js, 여기서는 받은 상태만 그린다
+// 🌍 부루마블 화면(모두의마블풍: 밝은 하늘색 판 · 나라 깃발 칸 · 별장/빌딩/호텔) — three.js 3D 판(칸 24개 · 말 · 집 · 주사위) + 아래 단추. 계산은 rules.js, 여기서는 받은 상태만 그린다
 import { h, clear, sfx } from '../../util.js';
 import { TILES, toll, cost, hasB, BUILD, OFF, REVIVE_Q, REVIVE_MONEY } from './rules.js';
 import { check } from '../../check.js';
@@ -29,7 +29,7 @@ export function mount({ onMove, onLeave }) {
     scene.add(new T.HemisphereLight(0xffffff, 0x8a6a45, 1.15));
     const sun = new T.DirectionalLight(0xfff2d6, 1.6); sun.position.set(5, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); scene.add(sun);
     const base = new T.Mesh(new T.BoxGeometry(N * SZ + 0.9, 0.5, N * SZ + 0.9), new T.MeshStandardMaterial({ color: 0x2f6fd0, roughness: 0.45 })); base.position.y = -0.3; base.receiveShadow = true; scene.add(base);
-    const mid = new T.Mesh(new T.BoxGeometry((N - 2) * SZ - 0.1, 0.12, (N - 2) * SZ - 0.1), new T.MeshStandardMaterial({ roughness: 0.9, map: tex((g, w, hh) => { const gr = g.createLinearGradient(0, 0, w, hh); gr.addColorStop(0, '#bfe9ff'); gr.addColorStop(1, '#6fc3f7'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); g.textAlign = 'center'; g.translate(w / 2, hh / 2); g.rotate(-Math.PI / 4); g.translate(-w / 2, -hh / 2); g.font = '150px sans-serif'; g.globalAlpha = 0.9; g.fillText('🌍', w / 2, hh / 2 + 10); g.globalAlpha = 1; g.lineWidth = 12; g.strokeStyle = '#fff'; g.fillStyle = '#1f4fa8'; g.font = '700 58px Jua, sans-serif'; g.strokeText('세계 한 바퀴', w / 2, 96); g.fillText('세계 한 바퀴', w / 2, 96); }, 512, 512) })); mid.position.y = 0.02; scene.background = null; mid.receiveShadow = true; scene.add(mid);
+    const mid = new T.Mesh(new T.BoxGeometry((N - 2) * SZ - 0.1, 0.12, (N - 2) * SZ - 0.1), new T.MeshStandardMaterial({ roughness: 0.9, map: tex((g, w, hh) => { const gr = g.createLinearGradient(0, 0, w, hh); gr.addColorStop(0, '#bfe9ff'); gr.addColorStop(1, '#6fc3f7'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); g.textAlign = 'center'; g.translate(w / 2, hh / 2); g.rotate(-Math.PI / 4); g.translate(-w / 2, -hh / 2); g.font = '150px sans-serif'; g.globalAlpha = 0.9; g.fillText('🌍', w / 2, hh / 2 + 10); g.globalAlpha = 1; g.lineWidth = 12; g.strokeStyle = '#fff'; g.fillStyle = '#1f4fa8'; g.font = '700 58px Jua, sans-serif'; g.strokeText('부루마블', w / 2, 96); g.fillText('부루마블', w / 2, 96); }, 512, 512) })); mid.position.y = 0.02; scene.background = null; mid.receiveShadow = true; scene.add(mid);
     const ICON = { start: '🚩', key: '🔑', island: '🏝️', bonus: '🏅', ferry: '🚀', tax: '💝' };
     TILES.forEach((t, i) => {
       const [x, z] = xy(i), top = tex((g, w, hh) => {

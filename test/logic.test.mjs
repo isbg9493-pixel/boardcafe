@@ -86,7 +86,7 @@ for (let i = 0; i < 30; i++) { pr = pairUp(['a', 'b', 'c', 'd', 'e', 'f'], null,
 const tb = teamBoard({ r1: { md: 'team', p: ['a', 'b'], w: 0 }, r2: { md: 'free', p: ['a', 'b'], w: 0 }, r3: { md: 'team', p: ['c', 'd'], w: -1 } }, players, 2);
 assert.equal(tb[0].pt, 4); assert.equal(tb[1].pt, 1); assert.equal(tb[0].mem, 3);
 
-// 7. 딱 하나!: 어느 두 카드든 같은 그림은 정확히 하나
+// 7. 도블: 어느 두 카드든 같은 그림은 정확히 하나
 assert.equal(D.CARDS.length, 57); assert.ok(D.CARDS.every(c => c.length === 8 && new Set(c).size === 8)); assert.equal(D.SYMS.length, 57); assert.equal(new Set(D.SYMS).size, 57);
 for (const st of D.SETS) { assert.equal(st.syms.length, 57, st.name + ' 57종'); assert.equal(new Set(st.syms).size, 57, st.name + ' 겹치는 그림 없음'); }
 { const d0 = D.init(2); assert.ok(d0.set >= 0 && d0.set < D.SETS.length); assert.ok(d0.sd > 0); const d1 = D.move(d0, 0, { skip: true, c: d0.c }); assert.equal(d1.set, d0.set); assert.equal(d1.sd, d0.sd, '세트·배치 씨앗은 판 끝까지 그대로'); }
@@ -100,7 +100,7 @@ for (let a = 0; a < 57; a++) for (let b = a + 1; b < 57; b++) assert.equal(D.CAR
   while (d2.win == null) d2 = D.move(d2, 2, { sym: D.common(d2.c, d2.h[2]), c: d2.c });
   assert.equal(d2.n, D.ROUNDS); assert.equal(d2.win, 2); assert.deepEqual(d2.pts, [0, 1, 3]); assert.equal(D.move(d2, 0, { skip: true, c: d2.c }), null); }
 assert.deepEqual(placePts([5, 5]), [1, 1]); assert.deepEqual(placePts([2, 7]), [0, 3]); assert.deepEqual(placePts([4, 9, 4, 1]), [2, 3, 2, 0]);
-// 8. 숫자 탐정
+// 8. 다빈치 코드
 for (const n of [2, 3, 4]) { const v = V.init(n); assert.equal(v.hands.length, n); assert.equal(v.hands[0].length, (n === 4 ? 3 : 4) + 1, '첫 사람은 한 장 뽑고 시작'); assert.equal(v.pool.length, 24 - n * (n === 4 ? 3 : 4) - 1);
   assert.ok(v.hands.every(h => h.every((x, i) => !i || h[i - 1].t < x.t)), '손패는 늘 순서대로'); }
 { let v = V.init(2); const num = (seat, i) => V.numOf(v.hands[seat][i].t);
@@ -135,7 +135,7 @@ gu = groupUp(['a', 'b', 'c', 'd', 'e'], null, GAMES.davinci); assert.deepEqual(g
 gu = groupUp(['a'], null, GAMES.dobble); assert.equal(gu.groups.length, 0); assert.deepEqual(gu.rest, ['a']);
 gu = groupUp(['a', 'b', 'c'], null, GAMES.four); assert.equal(gu.groups.length, 1); assert.equal(gu.rest.length, 1);
 
-// 11. 땅따먹기 블록
+// 11. 블로커스
 assert.equal(B.ORI.length, 21); assert.equal(B.SIZE.reduce((a, b) => a + b), 89);
 { let b = B.init(2); assert.equal(b.sz, 14);
   assert.equal(B.move(b, 0, { p: 0, o: 0, x: 0, y: 0 }), null, '첫 조각은 시작 칸을 덮어야');
@@ -149,7 +149,7 @@ assert.equal(B.ORI.length, 21); assert.equal(B.SIZE.reduce((a, b) => a + b), 89)
   for (let p = 0; p < 21; p++) for (let o = 0; o < B.ORI[p].length; o++) { assert.ok(B.rot(p, o) >= 0 && B.flip(p, o) >= 0); let r = o; for (let k = 0; k < 4; k++) r = B.rot(p, r); assert.equal(r, o, '네 번 돌리면 제자리'); assert.equal(B.flip(p, B.flip(p, o)), o); } }
 for (const n of [2, 3, 4]) { let b = B.init(n), k = 0; while (b.win == null) { const t = B.turn(b); b = B.move(JSON.parse(JSON.stringify(b)), t, B.auto(b, t)); assert.ok(b && ++k < 90); }
   assert.equal(b.pts.length, n); assert.deepEqual(B.scores(b).map(v => v > 20), Array(n).fill(true)); }
-// 12. 아발론 원정대
+// 12. 아발론
 { const mk = (roles, extra) => Object.assign({ roles, ph: 'pick', ld: 0, q: 0, rj: 0, n: 0, ta: 5 }, extra);
   const R5 = ['m', 'g', 'g', 'e', 'a'];
   let q = mk(R5); assert.equal(Q.need(q), 2); assert.equal(Q.turn(q), 0);
@@ -177,7 +177,7 @@ for (const n of [5, 6, 7, 8, 9, 10]) { let q = Q.init(n), k = 0; assert.equal(q.
 assert.equal(GAMES.quest.min, 5); gu = groupUp(['a', 'b', 'c', 'd'], null, GAMES.quest); assert.equal(gu.groups.length, 0); assert.equal(gu.rest.length, 4);
 gu = groupUp('abcdefghijklmnopqr'.split(''), null, GAMES.quest); assert.deepEqual(gu.groups.map(x => x.length), [9, 9]);
 
-// 13. 세계 한 바퀴 (문제 풀어 건물 짓기 · 통행료 할인)
+// 13. 부루마블 (문제 풀어 건물 짓기 · 통행료 할인)
 assert.equal(M.TILES.length, 24); assert.equal(M.TILES.filter(t => t.t === 'land').length, 17); assert.ok(M.TILES.filter(t => t.t === 'land').every(t => t.flag));
 { const base = () => Object.assign(M.init(2), { ta: 1 }); let m = base();
   assert.equal(M.move(m, 1, { k: 'roll' }), null, '차례 아님'); assert.equal(M.move(m, 0, { k: 'yes' }), null, '굴리기 전엔 못 삼');
@@ -234,7 +234,7 @@ assert.ok(Y.okNum('012')); assert.ok(!Y.okNum('112')); assert.ok(!Y.okNum('12'))
   const f = Y.move(Object.assign(Y.init(), { ta: 5 }), 0, { k: 'fill' }); assert.equal(f.ph, 'play'); assert.ok(Y.okNum(f.sec[0]) && Y.okNum(f.sec[1]));
   let z = f, k = 0; while (z.win == null) { z = Y.move(JSON.parse(JSON.stringify(z)), z.turn, Y.auto()); assert.ok(z && ++k <= Y.MAXG * 2); } }
 
-// 15. 뻥이야! 벌레 포커
+// 15. 바퀴벌레 포커
 { const mk = (extra) => Object.assign({ hands: [[0, 1, 2], [3, 4, 5], [6, 7, 0]], up: ['00000000', '00000000', '00000000'], turn: 0, ph: 'start', lastTo: [-1, -1, -1], n: 0 }, extra);
   let f = mk(); assert.equal(F.move(f, 1, { k: 'give', i: 0, to: 2, claim: 0 }), null, '차례 아님'); assert.equal(F.move(f, 0, { k: 'give', i: 0, to: 0, claim: 0 }), null, '나에게는 못 줌'); assert.equal(F.move(f, 0, { k: 'give', i: 5, to: 1, claim: 0 }), null);
   let g = F.move(f, 0, { k: 'give', i: 1, to: 1, claim: 7 }); assert.deepEqual(g.hands[0], [0, 2]); assert.equal(g.p.c, 1); assert.equal(g.turn, 1); assert.equal(g.ph, 'answer'); assert.equal(g.lastTo[0], 1);
@@ -266,7 +266,7 @@ for (const g of Object.keys(GAMES)) { const G = GAMES[g], n = botCount(G) + 1, a
   assert.equal(R.think({ b: put([[5, 0, '2'], [5, 1, '2'], [5, 2, '2'], [4, 0, '1'], [5, 6, '1']]), turn: 0, n: 5 }, 0), 3, '막기'); }
 // 숫자 야구 봇: 지금까지 결과와 어긋나지 않는 수만 던진다
 { const g = Y.think({ log: ['0:123:0:0', '0:456:1:1'], sec: ['789', '465'] }, 0).v; assert.ok(Y.okNum(g) && !/[123]/.test(g)); assert.deepEqual(Y.judge(g, '456'), [1, 1]); }
-// 17. 루미 타일(묶음 판정 · 첫 등록 30 · 판 다시 짜기 · 끝내기 · 봇만으로 끝까지)
+// 17. 루미큐브(묶음 판정 · 첫 등록 30 · 판 다시 짜기 · 끝내기 · 봇만으로 끝까지)
 { const U = await import('../js/games/rummy/rules.js');
 const T = (n, c, copy = 0) => (n - 1) + c * 13 + copy * 52, J = 104;
 assert.equal(U.numOf(T(7, 2)), 7); assert.equal(U.colorOf(T(7, 2, 1)), 2);
@@ -337,7 +337,7 @@ assert.equal(B.call(b1, { k: 'call', w: '사과', by: 'b' }, 2), null, '이미 �
 assert.equal(B.lines(bd, 3, B.calledSet(b1)), 1, '대각선 감·포도·수박? 아니고 사과(0,8)·포도(4) = ↘'); assert.deepEqual(B.callable(['사과', '배', ''], 3, B.calledSet(b1)), ['배']);
 assert.equal(B.skip(b1, 'b', 5).turn, 0); assert.equal(B.ranking({ a: bd, b: [] }, ['a', 'b'], 3, B.calledSet(b1))[0].key, 'a');
 }
-// 19. 다 같이 하는 게임: 아슬아슬 일곱 장(카드 수·점수·꽝·구명조끼·얼음·세 장 더·일곱 장·판 끝·목표 점수)
+// 19. 다 같이 하는 게임: 플립 7(카드 수·점수·꽝·구명조끼·얼음·세 장 더·일곱 장·판 끝·목표 점수)
 { const V = await import('../js/party/seven.js');
 const d = V.newDeck(); assert.equal(d.length, 94); assert.equal(d.filter(c => c === 12).length, 12); assert.equal(d.filter(c => c === 0).length, 1); assert.equal(d.filter(c => typeof c === 'number').length, 79);
 assert.equal(V.score({ st: 'in', nums: [3, 11, 5, 7, 10, 9, 4] }), 64, '일곱 장 +15'); assert.equal(V.score({ st: 'stay', nums: [5, 6], mods: ['x2', '+4'] }), 26, 'x2 는 숫자 합만'); assert.equal(V.score({ st: 'bust', nums: [12], mods: ['+10'] }), 0);
@@ -358,7 +358,7 @@ for (const pHit of [0, 0.5, 0.9]) { let g = V.init(5, 100, 0), k = 0; while (g.p
   assert.equal(g.ph, 'end'); assert.ok(g.tot[g.win] >= 100); assert.ok(g.P.every(p => new Set(p.nums).size === p.nums.length || p.st === 'bust')); }
 assert.ok(V.risk(mk([5, 5, 3, 1], [{ st: 'in', nums: [5] }, { st: 'in' }]), 0) === 0.5);
 }
-// 20. 다 같이 하는 게임: 여섯 번째는 매워!(고추 수·줄 붙이기·여섯 번째·작은 카드는 줄 고르기·판 끝) · 보석 탈 주사위(층 규칙·끝나는 다섯 가지·예측 점수·다시 굴리기)
+// 20. 다 같이 하는 게임: 젝스님트(고추 수·줄 붙이기·여섯 번째·작은 카드는 줄 고르기·판 끝) · 에메랄드 스컬(층 규칙·끝나는 다섯 가지·예측 점수·다시 굴리기)
 { const S = await import('../js/party/six.js'), M = await import('../js/party/mask.js');
 const thin = x => JSON.parse(JSON.stringify(x, (k, v) => (Array.isArray(v) ? (v.length ? Object.assign({}, v) : undefined) : v)));
 assert.deepEqual([55, 44, 30, 15, 7].map(S.heads), [7, 5, 3, 2, 1]); assert.equal(Array.from({ length: 104 }, (_, i) => S.heads(i + 1)).reduce((a, b) => a + b), 171);

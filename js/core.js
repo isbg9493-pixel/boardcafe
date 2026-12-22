@@ -15,13 +15,13 @@ import * as bluff from './games/bluff/rules.js';
 export const GAMES = {
   four: { id: 'four', name: '사목', icon: '🔴', sub: '돌 4개를 먼저 이으면 승리!', min: 2, max: 2, tm: 1, hint: '내 차례! 돌을 넣을 줄을 눌러요 👇', rules: four },
   baseball: { id: 'baseball', name: '숫자 야구', icon: '⚾', sub: '친구의 비밀 숫자 3개를 스트라이크·볼로 추리해요', min: 2, max: 2, tm: 1.5, hint: '숫자판에서 숫자 3개를 골라요', rules: baseball },
-  dobble: { id: 'dobble', name: '딱 하나!', icon: '🎯', sub: '두 카드에 똑같은 그림은 딱 하나. 먼저 찾아 눌러요!', min: 2, max: 6, tm: 1, hint: '내 카드에서 가운데 카드와 같은 그림을 눌러요!', rules: dobble },
-  davinci: { id: 'davinci', name: '숫자 탐정', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
-  blocks: { id: 'blocks', name: '땅따먹기 블록', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },
-  bluff: { id: 'bluff', name: '뻥이야! 벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
-  rummy: { id: 'rummy', name: '루미 타일', icon: '🔢', sub: '숫자 타일로 묶음을 만들어 먼저 다 털어 내요 (루미큐브류)', min: 2, max: 4, tm: 4, hint: '내 차례! 타일을 골라 묶음을 만들거나 한 장 뽑아요', rules: rummy },
-  quest: { id: 'quest', name: '아발론 원정대', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
-  marble: { id: 'marble', name: '세계 한 바퀴', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
+  dobble: { id: 'dobble', name: '도블', icon: '🎯', sub: '두 카드에 똑같은 그림은 딱 하나. 먼저 찾아 눌러요!', min: 2, max: 6, tm: 1, hint: '내 카드에서 가운데 카드와 같은 그림을 눌러요!', rules: dobble },
+  davinci: { id: 'davinci', name: '다빈치 코드', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
+  blocks: { id: 'blocks', name: '블로커스', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },
+  bluff: { id: 'bluff', name: '바퀴벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
+  rummy: { id: 'rummy', name: '루미큐브', icon: '🔢', sub: '숫자 타일로 묶음을 만들어 먼저 다 털어 내요', min: 2, max: 4, tm: 4, hint: '내 차례! 타일을 골라 묶음을 만들거나 한 장 뽑아요', rules: rummy },
+  quest: { id: 'quest', name: '아발론', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
+  marble: { id: 'marble', name: '부루마블', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
 };
 export const SEATC = ['#ff6a4d', '#ffc21a', '#36d99a', '#6f8cff', '#c77dff', '#ff8fc0'];   // 자리 색
 export const secOf = (cafe, g) => Math.round(cfgOf(cafe).sec * (GAMES[g].tm || 1));
