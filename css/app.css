@@ -315,3 +315,23 @@ button.qs-chip { cursor: pointer; touch-action: manipulation; } .qs-chip.on { ba
 .bb-row i { font-style: normal; font-size: .75rem; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; }
 .bb-v { font-family: var(--display); font-size: 1.3rem; letter-spacing: .18em; } .bb-r { color: #c2410c; }
 .g-baseball .gbox-art { background-color: #e8f6d8; }
+
+/* 뻥이야! 벌레 포커 */
+.bl { display: grid; gap: 10px; justify-items: center; width: min(860px, 100%); flex: none; }
+.bl-piles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.bl-pile { background: rgba(255, 248, 232, .94); border: 3px solid var(--ink); border-left: 12px solid var(--sc); border-radius: 12px; padding: 5px 10px; display: grid; gap: 2px; min-width: 120px; } .bl-pile.me { background: #fff3c4; } .bl-pile.lost { background: #ffe1e5; }
+.bl-pile > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 30px; } .bl-pile small { color: var(--sub); }
+.bl-up { font-size: 1.35rem; display: inline-flex; align-items: center; } .bl-up em { font-style: normal; font-size: .85rem; font-weight: 800; } .bl-up.warn em { color: #fff; background: var(--no); border-radius: 999px; padding: 0 6px; }
+.bl-mid { width: 100%; background: linear-gradient(#fffdf6, #f6ead0); border: 4px solid var(--ink); border-radius: 18px; padding: 12px; display: grid; gap: 10px; justify-items: center; text-align: center; box-shadow: 0 6px 0 rgba(38, 35, 58, .45); }
+.bl-mid h3, .bl-mid p { margin: 0; } .bl-mid p { font-weight: 800; }
+.bl-row { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; } .bl-form { display: grid; gap: 8px; justify-items: center; }
+.bl-res { display: flex; gap: 10px; align-items: center; font-weight: 800; background: #fff; border: 2px dashed var(--ink); border-radius: 12px; padding: 4px 12px; } .bl-res .bl-card { width: 44px; height: 58px; } .bl-res .bl-card i { font-size: 1.5rem; } .bl-res .bl-card small { display: none; }
+.bl-card { font: inherit; width: 76px; height: 104px; display: grid; place-content: center; justify-items: center; gap: 2px; background: linear-gradient(160deg, #fff, #f4efe2); border: 3px solid var(--ink); border-radius: 12px; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px rgba(38, 35, 58, .15), 0 4px 0 #b9ae96, 0 8px 8px rgba(0, 0, 0, .3); padding: 0; color: var(--ink); flex: none; }
+.bl-card i { font-style: normal; font-size: 2.4rem; line-height: 1; } .bl-card small { font-weight: 800; font-size: .72rem; }
+.bl-card.back { background: repeating-linear-gradient(45deg, #7a4bb3 0 9px, #6a3fa0 9px 18px); color: #fff; } .bl-card.back i { font-family: var(--display); }
+button.bl-card { cursor: pointer; touch-action: manipulation; } .bl-card.sel { transform: translateY(-12px); outline: 4px solid var(--sun); outline-offset: 2px; }
+.bl-hand { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding-top: 10px; } .bl-lab { color: var(--cream); font-weight: 800; }
+.bl-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bl-kind { font: inherit; font-size: 1.5rem; display: grid; justify-items: center; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 4px 8px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); min-width: 70px; } .bl-kind small { font-size: .72rem; font-weight: 800; } .bl-kind.on { background: var(--sun); }
+.g-bluff .gbox-art { background-color: #efe3ff; }
+@media (max-width: 760px) { .bl-card { width: 58px; height: 80px; } .bl-card i { font-size: 1.8rem; } .bl-kind { min-width: 0; } }

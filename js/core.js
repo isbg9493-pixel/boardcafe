@@ -7,6 +7,7 @@ import * as blocks from './games/blocks/rules.js';
 import * as quest from './games/quest/rules.js';
 import * as marble from './games/marble/rules.js';
 import * as baseball from './games/baseball/rules.js';
+import * as bluff from './games/bluff/rules.js';
 
 // 게임 선반: 새 게임은 여기에 한 줄 + js/games/{id}/rules.js·view.js
 // min~max = 한 테이블 인원 · tm = 한 수 시간 배수 · hint = 내 차례에 보이는 말
@@ -16,6 +17,7 @@ export const GAMES = {
   dobble: { id: 'dobble', name: '딱 하나!', icon: '🎯', sub: '두 카드에 똑같은 그림은 딱 하나. 먼저 찾아 눌러요!', min: 2, max: 6, tm: 1, hint: '내 카드에서 가운데 카드와 같은 그림을 눌러요!', rules: dobble },
   davinci: { id: 'davinci', name: '숫자 탐정', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
   blocks: { id: 'blocks', name: '땅따먹기 블록', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },
+  bluff: { id: 'bluff', name: '뻥이야! 벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
   quest: { id: 'quest', name: '거북선 원정대', icon: '🐢', sub: '수군 속에 숨은 첩자를 찾아라! 역할을 숨기고 겨루는 팀전', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
   marble: { id: 'marble', name: '세계 한 바퀴', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
 };
