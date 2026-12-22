@@ -337,4 +337,25 @@ assert.equal(B.call(b1, { k: 'call', w: '사과', by: 'b' }, 2), null, '이미 �
 assert.equal(B.lines(bd, 3, B.calledSet(b1)), 1, '대각선 감·포도·수박? 아니고 사과(0,8)·포도(4) = ↘'); assert.deepEqual(B.callable(['사과', '배', ''], 3, B.calledSet(b1)), ['배']);
 assert.equal(B.skip(b1, 'b', 5).turn, 0); assert.equal(B.ranking({ a: bd, b: [] }, ['a', 'b'], 3, B.calledSet(b1))[0].key, 'a');
 }
+// 19. 다 같이 하는 게임: 아슬아슬 일곱 장(카드 수·점수·꽝·구명조끼·얼음·세 장 더·일곱 장·판 끝·목표 점수)
+{ const V = await import('../js/party/seven.js');
+const d = V.newDeck(); assert.equal(d.length, 94); assert.equal(d.filter(c => c === 12).length, 12); assert.equal(d.filter(c => c === 0).length, 1); assert.equal(d.filter(c => typeof c === 'number').length, 79);
+assert.equal(V.score({ st: 'in', nums: [3, 11, 5, 7, 10, 9, 4] }), 64, '일곱 장 +15'); assert.equal(V.score({ st: 'stay', nums: [5, 6], mods: ['x2', '+4'] }), 26, 'x2 는 숫자 합만'); assert.equal(V.score({ st: 'bust', nums: [12], mods: ['+10'] }), 0);
+const mk = (deck, P) => ({ n: P.length, goal: 200, rd: 1, first: 0, turn: 0, ph: 'turn', deck, tot: P.map(() => 0), P, cnt: 0 });
+let s = V.move(mk([9, 5], [{ st: 'in', nums: [5] }, { st: 'in' }]), 0, { k: 'hit' }, 1); assert.equal(s.P[0].st, 'bust'); assert.equal(s.turn, 1); assert.equal(V.move(s, 0, { k: 'hit' }, 1), null, '내 차례 아님');
+assert.equal(V.move(mk([1], [{ st: 'in' }, { st: 'in' }]), 0, { k: 'stay' }, 1), null, '카드 없이는 못 멈춤');
+s = V.move(mk([5], [{ st: 'in', nums: [5], sc: 1 }, { st: 'in' }]), 0, { k: 'hit' }, 1); assert.equal(s.P[0].st, 'in'); assert.equal(s.P[0].sc, 0); assert.deepEqual(s.P[0].nums, [5], '구명조끼');
+s = V.move(mk(['F'], [{ st: 'in', nums: [4] }, { st: 'in', nums: [8] }, { st: 'in' }]), 0, { k: 'hit' }, 1); assert.equal(s.ph, 'pick'); assert.equal(V.actor(s), 0); assert.equal(V.move(s, 1, { k: 'give', to: 1 }, 1), null);
+s = V.move(s, 0, { k: 'give', to: 1 }, 1); assert.equal(s.P[1].st, 'froze'); assert.equal(s.ph, 'turn'); assert.equal(s.turn, 2, '얼린 친구는 건너뜀');
+s = V.move(mk([2, 8, 6, 'T'], [{ st: 'in' }, { st: 'in', nums: [8] }, { st: 'in' }]), 0, { k: 'hit' }, 1); s = V.move(s, 0, { k: 'give', to: 1 }, 1); assert.equal(s.P[1].st, 'bust', '세 장 받다가 꽝이면 멈춤'); assert.equal(s.deck.length, 1);
+s = V.move(mk([7], [{ st: 'in', nums: [1, 2, 3, 4, 5, 6] }, { st: 'in', nums: [10] }]), 0, { k: 'hit' }, 1); assert.equal(s.ph, 'rdend'); assert.deepEqual(s.rs, [43, 10], '일곱 장이면 판 끝 · 남은 친구도 점수'); assert.deepEqual(s.tot, [43, 10]);
+s = V.move(s, 1, { k: 'next' }, 2); assert.equal(s.rd, 2); assert.equal(s.turn, 1); assert.equal(s.P[0].nums.length, 0);
+s = V.move(mk(['S'], [{ st: 'in', sc: 1 }, { st: 'in', sc: 1 }, { st: 'in' }]), 0, { k: 'hit' }, 1); assert.equal(s.P[2].sc, 1, '구명조끼는 없는 친구에게');
+s = V.move(mk(['F'], [{ st: 'in', nums: [4] }, { st: 'stay', nums: [8] }]), 0, { k: 'hit' }, 1); assert.equal(s.ph, 'rdend', '줄 사람이 나뿐이면 바로 나에게');
+// RTDB 처럼 빈 배열이 사라지고 배열이 객체로 와도 끝까지 간다 · auto 만으로도, 마구 받아도 끝난다
+const thin = x => JSON.parse(JSON.stringify(x, (k, v) => (Array.isArray(v) ? (v.length ? Object.assign({}, v) : undefined) : v)));
+for (const pHit of [0, 0.5, 0.9]) { let g = V.init(5, 100, 0), k = 0; while (g.ph !== 'end' && k++ < 5000) { const a = V.auto(thin(g)); const mv = g.ph === 'turn' && Math.random() < pHit ? { k: 'hit' } : a.mv; g = V.move(thin(g), a.seat, mv, k) || V.move(thin(g), a.seat, a.mv, k); assert.ok(g, '수가 막힘'); }
+  assert.equal(g.ph, 'end'); assert.ok(g.tot[g.win] >= 100); assert.ok(g.P.every(p => new Set(p.nums).size === p.nums.length || p.st === 'bust')); }
+assert.ok(V.risk(mk([5, 5, 3, 1], [{ st: 'in', nums: [5] }, { st: 'in' }]), 0) === 0.5);
+}
 console.log('✅ logic tests passed');

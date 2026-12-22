@@ -3,6 +3,7 @@
 import { h, clear, modal } from '../util.js';
 import * as Y from './yut.js';
 import * as B from './bingo.js';
+import * as V from './seven.js';
 
 const A = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);
 export const TEAMC = ['#ff6a4d', '#3d8bff', '#36c98a', '#ffb020'];
@@ -134,6 +135,54 @@ export function mountBingo({ onWord, onCall, onSkip }) {
     const can = B.callable(my, n, set);
     put(main, h('p', { class: 'bg-tip' + (myTurn ? ' turn' : '') }, s.ph === 'end' ? '끝! 내 빙고는 ' + mylines + '줄이에요.' : myTurn ? (can.length ? '내 차례! 부를 낱말 칸을 누르고 「부르기」를 눌러요.' : '부를 낱말이 없어요. 「넘기기」를 눌러요.') : name(cur) + '이(가) 낱말을 고르는 중… (내 빙고 ' + mylines + ' / ' + p.goal + '줄)'),
       grid, myTurn && s.ph === 'call' ? h('div', { class: 'row c' }, can.length ? h('button', { class: 'btn gold big', type: 'button', disabled: !pick, onclick: () => { const w = pick; pick = ''; onCall(w); } }, pick ? '📣 「' + pick + '」 부르기' : '📣 부르기') : h('button', { class: 'btn', type: 'button', onclick: onSkip }, '⏭ 넘기기')) : null, wall, score);
+  }
+  return { el, update };
+}
+
+/* ───────── 🃏 아슬아슬 일곱 장 ───────── */
+export const SEVEN_GUIDE = ['내 차례가 오면 둘 중 하나를 골라요. 「한 장 더」 아니면 「멈추기」.', '숫자 카드를 받으면 내 앞에 놓여요. 멈추면 내 숫자를 모두 더한 만큼 점수를 받아요.', '조심! 내가 가진 숫자가 또 나오면 꽝이에요. 꽝이면 이번 판은 0점이에요. (⭕ 3, 7, 10 → 5 를 받음: 괜찮아요  ❌ 3, 7, 10 → 7 을 받음: 꽝!)', '큰 숫자는 점수가 크지만 카드가 많아서 또 나오기 쉬워요. 12 는 12장, 3 은 3장, 1 은 1장뿐이에요.', '서로 다른 숫자 7장을 모으면 15점을 더 받고, 그 판은 바로 끝나요.', '점수 카드: +2 ~ +10 은 그만큼 더해요. ×2 는 숫자를 더한 값을 두 배로 만들어요.', '❄️ 얼음: 한 친구를 골라 멈추게 해요(그 친구는 지금 점수를 받고 쉬어요). 🎁 세 장 더: 한 친구를 골라 카드 세 장을 받게 해요. 🛟 구명조끼: 꽝을 한 번 막아 줘요.', '판을 여러 번 해서 목표 점수에 먼저 닿으면 이겨요.'];
+const cardEl = (c, cls) => h('i', { class: 'sv-c ' + (typeof c === 'number' ? 'n n' + c : c === 'x2' ? 'mod x2' : 'mod') + (cls ? ' ' + cls : '') }, typeof c === 'number' ? c : c === 'x2' ? '×2' : c);
+export function mountSeven({ onMove }) {
+  const head = h('div', { class: 'bg-head' }), act = h('div', { class: 'sv-act' }), grid = h('div', { class: 'sv-grid' }), el = h('div', { class: 'sv' }, head, act, grid);
+  let sig = '', timeEl = null, shown = -1;
+  function update(p, ctx) {
+    const s = p.s || {}, order = orderOf(p), me = order.indexOf(ctx.key), name = i => (p.units[order[i]] || {}).n || (i + 1) + '번', who = V.actor(s), can = (s.ph === 'turn' || s.ph === 'pick') && (ctx.host || me === who);
+    const left = s.ph === 'turn' || s.ph === 'pick' ? Math.max(0, Math.ceil(((s.ta || 0) + (p.sec || 20) * 1000 - ctx.now) / 1000)) : null;
+    const now = JSON.stringify([s, ctx.key, Object.keys(p.units || {})]);
+    if (now === sig) { if (timeEl && left != null) { timeEl.firstChild.textContent = left + '초'; timeEl.parentNode.classList.toggle('hot', left <= 5); } return; }
+    sig = now; const fresh = s.cnt !== shown; shown = s.cnt;
+    const P = order.map((_, i) => V.pl(s, i)), tot = A(s.tot), deckN = A(s.deck).length, pm = i => (p.mode === 'team' ? TEAMC[i % TEAMC.length] : null);
+    timeEl = h('b', {}, left != null ? left + '초' : '–');
+    put(head, h('div', { class: 'bg-topic' }, h('small', {}, '판'), h('b', {}, s.rd || 1)), h('div', {}, h('small', {}, '목표'), h('b', {}, (s.goal || 0) + '점')), h('div', {}, h('small', {}, '남은 카드'), h('b', {}, deckN + '장')), h('div', { class: 'bg-time' }, h('small', {}, '남은 시간'), timeEl),
+      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🃏 아슬아슬 일곱 장 하는 방법', h('ol', { class: 'hp-steps' }, SEVEN_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
+    // 방금 일어난 일
+    const say = e => { const n = name(e.who); return e.t === 'num' ? n + ': ' + e.c + ' 받음' : e.t === 'mod' ? n + ': 점수 카드 ' + (e.c === 'x2' ? '×2' : e.c) : e.t === 'bust' ? '💥 ' + n + ': ' + e.c + ' 가 또 나와서 꽝!' : e.t === 'save' ? '🛟 ' + n + ': ' + e.c + ' 가 또 나왔지만 구명조끼로 살았어요' : e.t === 'stay' ? '✋ ' + n + ': 멈추고 ' + e.v + '점' : e.t === 'sc' ? '🛟 ' + n + ': 구명조끼를 받음' : e.t === 'scx' ? '🛟 구명조끼를 줄 친구가 없어 버렸어요' : e.t === 'act' ? (e.c === 'F' ? '❄️ ' : '🎁 ') + n + ': ' + (e.c === 'F' ? '얼음' : '세 장 더') + ' 카드를 뽑음' : e.t === 'freeze' ? '❄️ ' + n + ': 얼어서 멈춤 (' + e.v + '점)' : e.t === 'three' ? '🎁 ' + n + ': 세 장을 받아요' : e.t === 'f7' ? '🌈 ' + n + ': 일곱 장 완성! +15점' : ''; };
+    const evs = A(s.ev).map(say).filter(Boolean), log = evs.length ? h('p', { class: 'sv-log' + (fresh ? ' new' : '') }, evs.slice(-4).map((t, i, a) => h('span', { class: i === a.length - 1 ? 'last' : '' }, t))) : null;
+    const btn = (t, fn, cls, dis) => h('button', { class: 'btn ' + (cls || ''), type: 'button', disabled: !!dis, onclick: fn }, t);
+    const kids = [];
+    if (s.ph === 'turn') { const q = P[who] || {}, has = q.nums.length || q.mods.length, v = V.score(q), r = Math.round(V.risk(s, who) * 100);
+      kids.push(h('h3', {}, name(who) + ' 차례', me === who ? h('em', {}, p.mode === 'team' ? '우리 팀!' : '내 차례!') : null));
+      if (can) kids.push(h('div', { class: 'sv-btns' }, btn('🃏 한 장 더!', () => onMove({ k: 'hit' }), 'gold big'), btn(has ? '✋ 멈추기 · ' + v + '점 챙기기' : '✋ 멈추기', () => onMove({ k: 'stay' }), 'big', !has)),
+        p.odds && q.nums.length ? h('small', {}, '지금 한 장 더 받으면 꽝일 가능성: 남은 ' + deckN + '장 가운데 ' + Math.round(V.risk(s, who) * deckN) + '장 (약 ' + r + '%)' + (q.sc ? ' · 🛟 구명조끼 있음' : '')) : !has ? h('small', {}, '카드가 없을 때는 한 장을 받아야 해요') : null);
+      else kids.push(h('p', {}, '한 장 더 받을지, 멈출지 고르는 중…')); }
+    else if (s.ph === 'pick') { const q = A(s.pq)[0], F = q.c === 'F';
+      kids.push(h('h3', {}, (F ? '❄️ 얼음 카드! ' : '🎁 세 장 더 카드! ') + name(who) + (F ? ' — 누구를 멈추게 할까요?' : ' — 누가 세 장을 받을까요?')));
+      if (can) kids.push(h('div', { class: 'sv-btns pick' }, V.ins(s).map(i => btn([name(i), i === who ? ' (나)' : '', h('small', {}, ' ' + V.score(P[i]) + '점 · ' + P[i].nums.length + '장')], () => onMove({ k: 'give', to: i }), i === who ? '' : 'gold'))), h('small', {}, F ? '얼음을 받은 친구는 지금 점수를 받고 이번 판을 쉬어요. 나에게 써도 돼요.' : '세 장을 받다가 같은 숫자가 나오면 꽝이에요. 나에게 써도 돼요.'));
+      else kids.push(h('p', {}, '누구에게 줄지 고르는 중…')); }
+    else if (s.ph === 'rdend' || s.ph === 'end') { const rs = A(s.rs), rk = V.ranking(s);
+      kids.push(h('h3', {}, s.ph === 'end' ? '🎉 ' + name(s.win) + ' 승리! (' + tot[s.win] + '점)' : (s.rd || 1) + '번째 판 끝!' + (s.f7 != null ? ' 🌈 ' + name(s.f7) + ' 일곱 장 완성' : '')),
+        h('div', { class: 'sv-rank' }, rk.map((r, k) => h('span', { class: k === 0 ? 'top' : '' }, (k + 1) + '. ' + name(r.i) + ' ', h('b', {}, r.v + '점'), rs[r.i] != null ? h('small', {}, ' (+' + rs[r.i] + ')') : null))));
+      if (s.ph === 'rdend') kids.push(btn('▶ 다음 판', () => onMove({ k: 'next' }), 'gold')); }
+    put(act, log, kids); act.className = 'sv-act' + (can ? ' mine' : '') + (s.ph === 'end' ? ' end' : '');
+    // 모두의 카드(TV 로 다 보인다 — 누가 위험한지, 어떤 숫자가 많이 나왔는지가 정보)
+    grid.style.setProperty('--cols', Math.min(6, Math.ceil(Math.sqrt(order.length * 1.6))));
+    put(grid, order.map((_, i) => { const q = P[i], v = V.score(q), on = (s.ph === 'turn' || s.ph === 'pick') && i === who, lastEv = A(s.ev).filter(e => e.who === i && (e.t === 'num' || e.t === 'mod')).map(e => e.c);
+      const stt = q.st === 'bust' ? ['꽝', 'bust'] : q.st === 'stay' ? ['멈춤 ' + v + '점', 'stay'] : q.st === 'froze' ? ['❄️ 얼음 ' + v + '점', 'stay'] : q.nums.length >= 7 ? ['🌈 일곱 장!', 'f7'] : [v + '점', 'in'];
+      return h('div', { class: 'sv-p ' + q.st + (on ? ' on' : '') + (i === me ? ' me' : '') + (s.f7 === i ? ' f7' : ''), style: pm(i) ? { '--tc': pm(i) } : {} },
+        h('div', { class: 'sv-ph' }, h('b', {}, name(i), i === me ? h('em', {}, p.mode === 'team' ? '우리' : '나') : null), h('span', { class: 'sv-tot' }, (tot[i] || 0) + '점')),
+        h('div', { class: 'sv-cards' }, q.nums.map(c => cardEl(c, fresh && lastEv.includes(c) ? 'new' : '')), q.st === 'bust' && q.dup != null ? cardEl(q.dup, 'dup') : null, q.mods.map(c => cardEl(c, fresh && lastEv.includes(c) ? 'new' : '')), q.sc ? h('i', { class: 'sv-c sc' }, '🛟') : null, !q.nums.length && !q.mods.length && !q.sc ? h('small', { class: 'sv-none' }, '아직 카드 없음') : null),
+        h('div', { class: 'sv-st ' + stt[1] }, stt[0], q.st === 'in' && q.nums.length < 7 ? h('small', {}, ' · 숫자 ' + q.nums.length + '/7') : null)); }));
+    if (!ctx.host && me < 0) grid.append(h('p', { class: 'yt-log' }, '이번 게임은 구경만 할 수 있어요'));
   }
   return { el, update };
 }
