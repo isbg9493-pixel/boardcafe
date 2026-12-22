@@ -381,3 +381,15 @@ body { background: url(../img/pattern.svg) 0 0 / 240px, linear-gradient(#fff3d6,
 .gbox-art em { box-shadow: 0 2px 0 var(--ink); z-index: 1; }
 .g-four .gbox-art { background-color: #dfe6fb; } .g-baseball .gbox-art { background-color: #e3f3dc; } .g-dobble .gbox-art { background-color: #ffe9c7; } .g-davinci .gbox-art { background-color: #dff3e6; }
 .g-blocks .gbox-art { background-color: #e6e0ff; } .g-bluff .gbox-art { background-color: #efe3ff; } .g-quest .gbox-art { background-color: #ffeec2; } .g-marble .gbox-art { background-color: #cfe9ff; }
+
+/* 🦉 게임 도우미: 대기실 「방법 보기」(시뮬레이션) · 판 중 「도우미」 */
+.gbox-sub { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 14px 0; } .gbox .gbox-sub .btn.gbox-bot { margin: 0; } .gbox .gbox-sub + .btn, .gbox .gbox-sub + .gbox-wait { margin-top: 8px; }
+.tbl.sim { z-index: 55; } .tbl.sim .rail.right .btn { width: 100%; margin: 0; } .tbl.sim .rail.right small { text-align: center; color: var(--cream); font-weight: 800; }
+.hp-rail { text-align: left; } .hp-how { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: .86rem; line-height: 1.4; word-break: keep-all; }
+.hp-cap { background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 16px; width: min(100%, 900px); display: grid; gap: 2px; } .hp-cap p { margin: 0; line-height: 1.45; word-break: keep-all; }
+.hp-said { font-weight: 800; } .hp-now { color: #7a4f00; }
+.hp { display: grid; gap: 10px; text-align: left; max-height: 62dvh; overflow: auto; } .hp h4 { margin: 4px 0 0; } .hp .hp-how { font-size: 1rem; }
+.hp-tip { background: #fff3c4; border: 3px solid var(--ink); border-radius: 14px; padding: 10px 14px; } .hp-tip p { margin: 4px 0 0; line-height: 1.5; word-break: keep-all; }
+.hp-faq { display: grid; gap: 6px; } .hp-faq details { border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; background: #fff; } .hp-faq summary { font-weight: 800; cursor: pointer; } .hp-faq p { margin: 6px 0 0; line-height: 1.5; word-break: keep-all; }
+.hp-btn { width: 100%; }
+@media (max-width: 760px) { .gbox-sub { margin: 6px 8px 0; gap: 4px; } .tbl.sim .rail.left { display: none; } .tbl.sim .rail.right .btn { width: auto; flex: 1; font-size: .8rem; padding: 6px 4px; min-height: 38px; } .tbl.sim .rail.right small { display: none; } .hp-cap { padding: 6px 10px; font-size: .86rem; } .hp-btn { width: auto; flex: none !important; } }

@@ -14,6 +14,7 @@ import { mount as baseball } from './games/baseball/view.js';
 import { mount as bluff } from './games/bluff/view.js';
 
 const VIEWS = { four, dobble, davinci, blocks, quest, marble, baseball, bluff };
+import { openGuide, askHelper } from './helper.js';
 const app = $('#app');
 const ME = {
   api: null, code: '', name: '', cafe: { status: 'open', cfg: null }, players: {}, res: {}, wait: {}, m: {},
@@ -113,7 +114,8 @@ function draw() {
     return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
       h('div', { class: 'gbox-art' }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
       h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
-      c.mode === 'free' ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null,   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
+      h('div', { class: 'gbox-sub' }, h('button', { class: 'btn small gbox-bot', onclick: () => openGuide(g.id, VIEWS) }, '🦉 방법 보기'),
+        c.mode === 'free' ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null),   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
       c.mode === 'free' ? h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); seek(g.id); } }, '▶ 상대 찾기' + (n ? ' · ' + n + '명 대기' : ''))
         : h('p', { class: 'gbox-wait' }, now ? '⏳ 라운드 시작을 기다려요' : '이번 라운드 게임이 아니에요'));
   }));
@@ -218,7 +220,8 @@ function buildTable() {
     h('div', { class: 'rail top' }, E.plates.filter(p => p.i !== ME.seat).map(p => p.el)),
     h('div', { class: 'rail left' }, E.game.el, E.mode.el, E.extra.el, E.cafe.el),
     h('div', { class: 'felt' }, ME.view.el),
-    h('div', { class: 'rail right' }, h('div', { class: 'clock' }, h('small', {}, '남은 시간'), E.sec, h('div', { class: 'clock-bar' }, E.bar)), E.score.el),
+    h('div', { class: 'rail right' }, h('div', { class: 'clock' }, h('small', {}, '남은 시간'), E.sec, h('div', { class: 'clock-bar' }, E.bar)), E.score.el,
+      h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉 도우미')),
     h('div', { class: 'rail bottom' }, E.plates[ME.seat].el, E.msg)));
 }
 
