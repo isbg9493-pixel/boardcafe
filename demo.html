@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>☕ 보드게임 카페 · 혼자 체험</title>
+<style>
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; background: #26233a; color: #fff; }
+  p { margin: 0; padding: 8px 12px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 6px 6px; }
+  iframe { width: 100%; border: 0; background: #fff; border-radius: 10px; }
+  .host { grid-column: 1 / -1; height: 520px; } .st { height: 620px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<p>🤖 혼자 체험 — 위는 선생님(TV) 화면, 아래는 학생 4명의 아이패드예요. 이 탭 안에서만 돌고 저장되지 않아요. 위에서 「카페 열기」를 누르면 아래 칸이 그 카페로 들어가요.</p>
+<div class="grid">
+  <iframe class="host" id="host" src="host.html?demo=1" title="선생님 화면"></iframe>
+</div>
+<script>
+  // 선생님 칸이 카페를 열면(가짜 저장소에 번호가 생기면) 학생 칸 4개를 그 번호로 연다
+  const grid = document.querySelector('.grid');
+  const t = setInterval(() => {
+    const code = Object.keys((window.__FAKEDB && window.__FAKEDB.root.cafe) || {})[0];
+    if (!code) return; clearInterval(t);
+    ['a', 'b', 'c', 'd'].forEach(u => { const f = document.createElement('iframe'); f.className = 'st'; f.title = '학생 ' + u; f.src = 'index.html?demo=1&u=' + u + '&c=' + code; grid.append(f); });
+  }, 300);
+</script>
+</body>
+</html>

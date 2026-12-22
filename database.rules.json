@@ -1,0 +1,33 @@
+{
+  "rules": {
+    "cafe": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('cafe/' + $code + '/hostUid').exists()",
+            ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 12)"
+          }
+        },
+        "q": {
+          "$g": {
+            ".write": "auth != null && root.child('cafe/' + $code + '/status').val() === 'open'"
+          }
+        },
+        "tables": {
+          "$tid": {
+            ".write": "auth != null && root.child('cafe/' + $code + '/hostUid').exists() && ((!data.exists() && newData.child('u/' + auth.uid).exists()) || data.child('u/' + auth.uid).exists())",
+            ".validate": "!newData.exists() || (newData.child('g').isString() && newData.child('u').hasChildren() && newData.child('s').hasChildren())"
+          }
+        },
+        "res": {
+          "$tid": {
+            ".write": "auth != null && !data.exists() && root.child('cafe/' + $code + '/tables/' + $tid + '/u/' + auth.uid).exists()",
+            ".validate": "newData.child('p').hasChildren() && newData.child('w').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}

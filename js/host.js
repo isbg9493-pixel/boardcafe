@@ -1,0 +1,168 @@
+// ☕ 보드게임 카페 — 진행(교사·TV) 화면
+// 카페 열기 → QR·번호 → 모드(자유 매칭 / 리그전 / 팀 대 팀) → 진행 중 테이블 중계 · 순위표
+import { connect } from './fb.js';
+import { $, h, clear, store, toast, ask, shuffle, teamColor } from './util.js';
+import { GAMES, MODES, P, cfgOf, newId, openTable, endTable, rank, board, teamBoard, pairUp } from './core.js';
+import { miniBoard } from './games/four/view.js';
+
+const MINI = { four: miniBoard };
+const app = $('#app');
+const H = { api: null, code: '', cafe: null, off: null, sweep: null, busy: false };
+const path = (p = '') => P(H.code, p);
+const cfg = () => cfgOf(H.cafe);
+const players = () => (H.cafe && H.cafe.players) || {};
+const tables = () => (H.cafe && H.cafe.tables) || {};
+const demoQ = () => (/[?&]demo=1/.test(location.search) ? '&demo=1' : '');
+
+start();
+async function start() {
+  clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow' }, h('h2', {}, '☕ 연결하는 중…'))));
+  try { H.api = await connect(); }
+  catch (e) {
+    return void clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' }, h('h2', {}, '아직 연결되지 않았어요'),
+      h('p', { class: 'hint' }, e && e.message === 'NO_CODE' ? 'Firebase 연결 코드가 없어요. 연결 안내를 따라 한 번만 설정해요.' : '연결하지 못했어요. 인터넷을 확인하고 새로 고침해요.'),
+      h('a', { class: 'btn pri', href: 'setup.html' }, '🔧 연결 안내'))));
+  }
+  const saved = store('bc_host');
+  if (saved && (await H.api.get(P(saved, 'hostUid')).catch(() => null)) === H.api.uid) return open(saved);
+  welcome();
+}
+
+function welcome() {
+  clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' },
+    h('div', { class: 'logo' }, '☕🎲'), h('h1', {}, '우리 반 보드게임 카페'),
+    h('p', { class: 'hint' }, '카페를 열면 번호와 QR이 나와요. 학생들은 아이패드로 들어와서 상대를 찾아 게임을 해요.'),
+    h('button', { class: 'btn pri big wide', onclick: create }, '☕ 카페 열기'))));
+}
+
+async function create() {
+  for (let i = 0; i < 8; i++) {
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    if (await H.api.get(P(code, 'hostUid'))) continue;
+    await H.api.set(P(code), { hostUid: H.api.uid, at: H.api.now(), status: 'open', cfg: cfgOf(null) });
+    store('bc_host', code);
+    return open(code);
+  }
+  toast('카페 번호를 만들지 못했어요. 다시 눌러 주세요.');
+}
+
+function open(code) {
+  H.code = code;
+  if (H.off) H.off();
+  H.off = H.api.on(path(), v => { H.cafe = v; if (!v) { store('bc_host', null); return welcome(); } draw(); });
+  clearInterval(H.sweep); H.sweep = setInterval(sweep, 5000);
+}
+
+// 끝난 지 20초 지난 테이블은 치운다(결과는 res 에 남아 있다)
+function sweep() {
+  const now = H.api.now(), up = {};
+  for (const [tid, t] of Object.entries(tables())) { if (t && t.s && t.s.win != null && now - (t.s.ta || t.at) > 20000) up['tables/' + tid] = null; }
+  if (Object.keys(up).length) H.api.update(path(), up).catch(() => { });
+}
+
+/* ---------- 화면 ---------- */
+function draw() {
+  const c = cfg(), isOpen = H.cafe.status === 'open';
+  const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'index.html?c=' + H.code + (H.api.fbParam ? '&fb=' + encodeURIComponent(H.api.fbParam) : '') + demoQ();
+  if (!H.qr || H.qrUrl !== url) {   // QR 은 한 번만 만든다(수가 놓일 때마다 화면을 다시 그리므로)
+    H.qr = h('div', { class: 'qr' }); H.qrUrl = url;
+    try { new window.QRCode(H.qr, { text: url, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) { H.qr.textContent = '번호로 들어와요'; }
+  }
+  const qr = H.qr;
+
+  const side = h('aside', { class: 'h-side' },
+    h('section', { class: 'panel join' }, h('p', { class: 'hint' }, '카페 번호'), h('div', { class: 'bigcode' }, H.code), qr,
+      h('p', { class: 'hint' }, isOpen ? 'QR을 찍거나 번호를 넣고 들어와요' : '🌙 지금은 문을 닫았어요')),
+    h('section', { class: 'panel' }, h('h3', {}, '진행 방식'),
+      h('div', { class: 'chips' }, Object.entries(MODES).map(([k, n]) => h('button', { class: 'chip' + (c.mode === k ? ' on' : ''), onclick: () => setMode(k) }, n))),
+      h('p', { class: 'hint' }, c.mode === 'free' ? '학생이 스스로 상대를 찾고, 한 판이 끝나면 자동으로 다른 상대를 만나요.' : c.mode === 'league' ? '라운드마다 덜 만난 친구끼리 짝을 지어 줘요.' : '팀을 나누고, 라운드마다 다른 팀 친구와 겨뤄요. 팀원이 딴 승점을 더해요.'),
+      c.mode === 'team' ? h('div', { class: 'row' }, h('span', {}, '팀 수'), [2, 3, 4].map(n => h('button', { class: 'chip sm' + (c.teamN === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { teamN: n }) }, n)), h('button', { class: 'btn small', onclick: makeTeams }, '🎲 팀 나누기')) : null,
+      c.mode !== 'free' ? h('button', { class: 'btn gold big wide', disabled: !isOpen, onclick: startRound }, '▶ ' + ((H.cafe.rd || 0) + 1) + '라운드 시작') : null),
+    h('section', { class: 'panel' }, h('h3', {}, '한 수 시간'),
+      h('div', { class: 'chips' }, [10, 20, 30].map(n => h('button', { class: 'chip sm' + (c.sec === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { sec: n }) }, n + '초'))),
+      h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: resetScores }, '🧹 점수 지우기'),
+        h('button', { class: 'btn small', onclick: () => H.api.update(path(), { status: isOpen ? 'closed' : 'open' }) }, isOpen ? '🌙 문 닫기' : '☀️ 문 열기'),
+        h('button', { class: 'btn small', onclick: newCafe }, '새 카페'))));
+
+  const live = Object.entries(tables()).filter(e => e[1] && e[1].s).sort((a, b) => a[1].at - b[1].at);
+  const mid = h('section', { class: 'panel h-live' }, h('h3', {}, '🎮 지금 테이블 ' + live.filter(e => e[1].s.win == null).length + '곳'),
+    live.length ? h('div', { class: 'tgrid' }, live.map(([tid, t]) => tableCard(tid, t))) : h('p', { class: 'hint' }, c.mode === 'free' ? '학생이 「상대 찾기」를 누르면 여기에 테이블이 생겨요.' : '「라운드 시작」을 누르면 테이블이 만들어져요.'));
+
+  clear(app).append(h('main', { class: 'host' }, side, mid, h('aside', { class: 'h-right' }, c.mode === 'team' ? teamPanel() : null, rankPanel(), peoplePanel())));
+}
+
+function tableCard(tid, t) {
+  const s = t.s, over = s.win != null;
+  return h('div', { class: 'tcard2' + (over ? ' over' : '') },
+    h('div', { class: 'tnames' }, [0, 1].map(i => h('span', { class: 'tn' + (!over && s.turn === i ? ' on' : '') + (over && s.win === i ? ' won' : '') }, h('i', { class: 'stone s' + (i + 1) }), t.nm[i]))),
+    (MINI[t.g] || miniBoard)(s),
+    over ? h('small', {}, s.why === 'host' ? '✋ 선생님이 끝냄' : s.win === -1 ? '🤝 비김' : '🏆 ' + t.nm[s.win] + ' 승') : h('button', { class: 'x', title: '이 판 끝내기', onclick: async () => { if (await ask(t.nm.join(' : ') + '\n이 판을 끝낼까요? (점수에 넣지 않아요)')) endTable(H.api, H.code, tid, -1, s.n, 'host'); } }, '✕ 끝내기'));
+}
+
+function rankPanel() {
+  const rows = board(rank(H.cafe.res), players());
+  return h('section', { class: 'panel' }, h('h3', {}, '🏆 순위표'),
+    rows.some(r => r.n) ? h('table', { class: 'rank' }, h('thead', {}, h('tr', {}, ['', '이름', '승', '무', '패', '승점'].map(t => h('th', {}, t)))),
+      h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i + 1), h('td', { class: 'nm' }, r.name), h('td', {}, r.w), h('td', {}, r.d), h('td', {}, r.l), h('td', { class: 'pt' }, r.pt)))))
+      : h('p', { class: 'hint' }, '아직 끝난 판이 없어요. 승 3점 · 무 1점'));
+}
+function teamPanel() {
+  const c = cfg(), rows = teamBoard(H.cafe.res, players(), c.teamN).sort((a, b) => b.pt - a.pt);
+  return h('section', { class: 'panel' }, h('h3', {}, '🚩 팀 점수'), h('div', { class: 'teams' }, rows.map(r => h('div', { class: 'tcard', style: { '--tc': teamColor(r.t, c.teamN) } }, h('b', {}, (r.t + 1) + '팀 (' + r.mem + '명)'), h('span', { class: 'tpt' }, r.pt + '점'), h('small', {}, r.w + '승 ' + r.d + '무 ' + r.l + '패')))));
+}
+function peoplePanel() {
+  const c = cfg(), list = Object.entries(players()).sort((a, b) => String(a[1].n).localeCompare(String(b[1].n), 'ko'));
+  const waiting = new Set(Object.values((H.cafe.q) || {}).flatMap(q => Object.keys((q && q.w) || {})));
+  return h('section', { class: 'panel' }, h('h3', {}, '👋 들어온 학생 ' + list.filter(e => e[1].on).length + '명'),
+    h('div', { class: 'chips' }, list.map(([u, p]) => h('span', { class: 'fchip' + (p.on ? '' : ' off'), style: c.mode === 'team' && p.t != null ? { '--tc': teamColor(p.t, c.teamN) } : null },
+      (p.tb ? '🎮 ' : waiting.has(u) ? '⏳ ' : '') + p.n,
+      h('button', { class: 'x', title: '내보내기', onclick: async () => { if (await ask(p.n + ' 학생을 내보낼까요?')) kick(u); } }, '✕')))),
+    h('p', { class: 'hint' }, '🎮 게임 중 · ⏳ 상대 찾는 중 · 흐린 이름은 접속이 끊긴 학생'));
+}
+
+/* ---------- 진행 ---------- */
+async function setMode(mode) {
+  if (mode === cfg().mode) return;
+  // 모드를 바꾸면 기다리던 줄은 비운다(진행 중인 판은 그대로 끝까지)
+  const up = { 'cfg/mode': mode, rd: null }; for (const g of Object.keys(GAMES)) up['q/' + g + '/w'] = null;
+  await H.api.update(path(), up);
+  if (mode === 'team' && !Object.values(players()).some(p => p.t != null)) makeTeams();
+}
+
+function makeTeams() {
+  const c = cfg(), ids = shuffle(Object.keys(players()).filter(u => players()[u].on)), up = {};
+  for (const u of Object.keys(players())) up['players/' + u + '/t'] = null;
+  ids.forEach((u, i) => { up['players/' + u + '/t'] = i % c.teamN; });
+  H.api.update(path(), up).then(() => toast('🎲 ' + c.teamN + '팀으로 나눴어요'));
+}
+
+// 지금 쉬고 있는(접속 중 · 게임 안 하는) 학생끼리 짝을 지어 테이블을 연다
+async function startRound() {
+  if (H.busy) return; H.busy = true;
+  try {
+    const c = cfg(), ps = players(), g = c.game, team = c.mode === 'team';
+    const ids = Object.keys(ps).filter(u => ps[u].on && !ps[u].tb && (!team || ps[u].t != null));
+    const { pairs, rest } = pairUp(ids, H.cafe.res, team ? u => ps[u].t : null);
+    if (!pairs.length) return toast(team ? '겨룰 다른 팀 친구가 없어요. 팀을 나눴는지 확인해요.' : '짝을 지을 학생이 2명 이상 있어야 해요.');
+    const rd = (H.cafe.rd || 0) + 1, up = { rd };
+    for (const [a, b] of pairs) {
+      const tid = newId();
+      await openTable(H.api, H.code, g, [a, b], [ps[a].n, ps[b].n], { tid, md: c.mode, rd });
+      up['q/' + g + '/m/' + a] = tid; up['q/' + g + '/m/' + b] = tid;
+    }
+    await H.api.update(path(), up);
+    toast(rd + '라운드: ' + pairs.length + '판 시작!' + (rest.length ? ' 이번에 쉬는 친구: ' + rest.map(u => ps[u].n).join(', ') : ''), 5000);
+  } finally { H.busy = false; }
+}
+
+async function resetScores() { if (await ask('순위표의 점수를 모두 지울까요?')) H.api.update(path(), { res: null, rd: null }); }
+function kick(u) {
+  const up = { ['players/' + u]: null }; for (const g of Object.keys(GAMES)) { up['q/' + g + '/w/' + u] = null; up['q/' + g + '/m/' + u] = null; }
+  H.api.update(path(), up);
+}
+async function newCafe() {
+  if (!(await ask('지금 카페를 지우고 새 번호로 열까요?\n학생들은 새 번호로 다시 들어와야 해요.'))) return;
+  if (H.off) { H.off(); H.off = null; }
+  clearInterval(H.sweep);
+  await H.api.remove(path()); store('bc_host', null); welcome();
+}

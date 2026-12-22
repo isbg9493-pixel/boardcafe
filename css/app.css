@@ -1,0 +1,95 @@
+/* ☕ 보드게임 카페 — 학생·진행 화면 (base.css 의 색·단추·패널 위에 얹는다) */
+:root { --s1: #ff6a4d; --s2: #ffd23f; --hole: #eef1f7; --board: #dfe9ff; }
+body { background: linear-gradient(#fff3d6, #fff9ec 45%, #fff); }
+.intro { text-align: center; display: grid; gap: 12px; }
+.intro h1 { font-size: 2rem; margin: 0; } .intro h2 { margin: 0; }
+.logo { font-size: 3.4rem; line-height: 1; }
+.logo.spin { animation: wob 1.2s ease-in-out infinite; }
+@keyframes wob { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+
+/* 위 띠 */
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: #fff; border-bottom: 3px solid var(--ink); position: sticky; top: 0; z-index: 5; }
+.bar-t { font-family: var(--display); font-weight: 400; font-size: 1.25rem; margin-right: auto; }
+.me-pill { font-weight: 800; background: #fff3c4; border: 2px solid var(--ink); border-radius: 999px; padding: 5px 12px; }
+
+/* 대기실 */
+.lobby { max-width: 860px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
+.mode { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 16px; }
+.mode > b { font-family: var(--display); font-weight: 400; font-size: 1.15rem; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 14px; }
+.mode > span { flex: 1 1 240px; line-height: 1.45; }
+.games { display: grid; gap: 14px; }
+.game { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.g-ic { font-size: 2.6rem; width: 72px; height: 72px; display: grid; place-items: center; background: var(--board); border: 3px solid var(--ink); border-radius: 18px; }
+.g-tx { flex: 1 1 180px; } .g-tx h2 { margin: 0; font-size: 1.7rem; } .g-tx p { margin: 2px 0 0; }
+.fchip { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; background: #fff; border: 2px solid var(--ink); border-left: 10px solid var(--tc, var(--ink)); border-radius: 999px; padding: 5px 12px; }
+.fchip.off { opacity: .4; } .fchip.me { background: #fff3c4; }
+.tchip { font-weight: 800; border: 2px solid var(--ink); border-left: 12px solid var(--tc); border-radius: 999px; padding: 4px 12px; background: #fff; }
+.teams { display: flex; gap: 10px; flex-wrap: wrap; }
+.tcard { flex: 1 1 120px; display: grid; gap: 2px; border: 3px solid var(--ink); border-top: 12px solid var(--tc); border-radius: 14px; padding: 8px 12px; background: #fff; }
+.tcard .tpt { font-family: var(--display); font-size: 1.6rem; } .tcard small { color: var(--sub); }
+
+.rank { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rank th { font-size: .85rem; color: var(--sub); font-weight: 700; padding: 4px 6px; text-align: center; }
+.rank td { padding: 7px 6px; text-align: center; border-top: 2px solid var(--line); font-weight: 700; }
+.rank td.nm { text-align: left; } .rank td.pt { font-family: var(--display); font-size: 1.15rem; }
+.rank tr.me td { background: #fff3c4; }
+
+/* 테이블(사목) */
+.table { max-width: 640px; margin: 0 auto; padding: 12px; display: grid; gap: 10px; justify-items: center; }
+.f-top { display: flex; align-items: center; gap: 10px; width: 100%; }
+.pl { flex: 1; display: flex; align-items: center; gap: 8px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; font-size: 1.1rem; opacity: .55; transition: .15s; }
+.pl.p2 { flex-direction: row-reverse; text-align: right; }
+.pl.on { opacity: 1; box-shadow: 0 5px 0 var(--ink); transform: translateY(-2px); }
+.pl b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl small { background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 8px; font-weight: 800; }
+.vs { font-family: var(--display); color: var(--sub); }
+.stone { display: inline-block; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ink); flex: none; }
+.stone.s1, .f-cell.s1 i, .f-mini i.s1 { background: var(--s1); } .stone.s2, .f-cell.s2 i, .f-mini i.s2 { background: var(--s2); }
+.f-msg { font-family: var(--display); font-size: 1.35rem; text-align: center; min-height: 1.6em; }
+.f-msg.mine { color: #c2410c; }
+.f-time { width: 100%; height: 12px; background: #fff; border: 3px solid var(--ink); border-radius: 999px; overflow: hidden; }
+.f-time i { display: block; height: 100%; width: 100%; background: var(--mint); transition: width .25s linear; }
+.f-time i.low { background: var(--no); }
+
+.f-board { --cell: min(12.4vw, 78px, calc((100vh - 250px) / 7)); display: flex; background: var(--board); border: 4px solid var(--ink); border-radius: 20px; padding: 6px; box-shadow: 0 7px 0 rgba(38, 35, 58, .2); overflow: hidden; }
+.f-col { all: unset; display: flex; flex-direction: column; align-items: center; border-radius: 12px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.f-arrow { height: calc(var(--cell) * .5); display: grid; place-items: center; font-size: calc(var(--cell) * .34); color: transparent; }
+.f-col.can { cursor: pointer; } .f-col.can .f-arrow { color: #c2410c; animation: bob .9s ease-in-out infinite; }
+.f-col.can:active { background: rgba(255, 255, 255, .7); }
+@media (hover: hover) { .f-col.can:hover { background: rgba(255, 255, 255, .6); } }
+@keyframes bob { 50% { transform: translateY(4px); } }
+.f-col.shake { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.f-cell { width: var(--cell); height: var(--cell); display: grid; place-items: center; }
+.f-cell i { width: 84%; height: 84%; border-radius: 50%; background: var(--hole); border: 3px solid rgba(38, 35, 58, .18); }
+.f-cell.s1 i, .f-cell.s2 i { border-color: var(--ink); }
+.f-cell.drop i { animation: drop .32s cubic-bezier(.3, 0, .6, 1.3); }
+@keyframes drop { from { transform: translateY(calc(var(--cell) * -1 * (var(--row, 0) + 1))); } }
+.f-cell.last i { box-shadow: 0 0 0 4px #fff; }
+.f-cell.win i { box-shadow: 0 0 0 5px var(--ink), 0 0 0 9px #fff; animation: pop .5s ease-in-out infinite alternate; }
+@keyframes pop { to { transform: scale(1.08); } }
+
+.f-end { text-align: center; width: 100%; animation: up .2s; }
+.f-end h2 { font-size: 1.6rem; margin: 0 0 4px; }
+.f-end.win { background: #e3f8ec; } .f-end.lose { background: #f4f1ea; } .f-end.draw { background: #fff7d6; }
+.f-end p { margin: 0; }
+
+/* 진행(교사·TV) */
+.host { display: grid; grid-template-columns: 300px minmax(0, 1fr) 340px; gap: 14px; padding: 14px; align-items: start; }
+.h-side, .h-right { display: grid; gap: 14px; }
+.join { text-align: center; } .join .hint { margin: 0; }
+.bigcode { font-family: var(--display); font-size: 4.2rem; letter-spacing: .08em; line-height: 1.1; }
+.qr { display: grid; place-items: center; padding: 8px; } .qr img, .qr canvas { max-width: 100%; height: auto; }
+.tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.tcard2 { border: 3px solid var(--ink); border-radius: 16px; padding: 10px; background: #fff; display: grid; gap: 8px; justify-items: center; }
+.tcard2.over { background: #f4f1ea; }
+.tnames { display: flex; justify-content: space-between; gap: 6px; width: 100%; font-weight: 800; }
+.tn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; border-radius: 999px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tn .stone { width: 16px; height: 16px; border-width: 2px; }
+.tn.on { background: #fff3c4; outline: 2px solid var(--ink); } .tn.won { background: #e3f8ec; outline: 2px solid var(--ok); }
+.f-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; background: var(--board); border: 2px solid var(--ink); border-radius: 10px; padding: 5px; width: 100%; max-width: 200px; }
+.f-mini i { aspect-ratio: 1; border-radius: 50%; background: #fff; }
+.f-mini i.win { outline: 2px solid var(--ink); }
+.fchip .x { font-size: .8rem; }
+@media (max-width: 1100px) { .host { grid-template-columns: 280px minmax(0, 1fr); } .h-right { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
+@media (max-width: 700px) { .host { grid-template-columns: 1fr; } .bigcode { font-size: 3rem; } .g-ic { width: 56px; height: 56px; font-size: 2rem; } .game .btn { width: 100%; } }
