@@ -44,3 +44,11 @@ export const turn = s => s.turn;                                   // 지금 둘
 export const auto = s => { const c = validCols(s.b); return c[Math.floor(Math.random() * c.length)]; };   // 시간 초과 때 대신 둘 수
 export const info = () => '';                                      // 이름표 옆 한마디
 export const stat = s => ['놓은 돌', s.n + '개'];                   // 테두리에 보일 값
+
+export function think(s, seat) {
+  const cols = validCols(s.b), wins = (st, who, c) => { const r = move(Object.assign({}, st, { turn: who }), who, c); return r && r.win === who ? r : null; };
+  for (const c of cols) if (wins(s, seat, c)) return c;
+  for (const c of cols) if (wins(s, 1 - seat, c)) return c;
+  const safe = cols.filter(c => { const r = move(s, seat, c); return !validCols(r.b).some(d => wins(r, 1 - seat, d)); }), pool = safe.length ? safe : cols;
+  return pool.sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3) + (Math.random() - 0.5) * 1.5)[0];
+}

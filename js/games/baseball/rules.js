@@ -29,3 +29,10 @@ export const tick = (s, now, sec) => (s.ph === 'set' && now > s.ta + sec * 1000 
 export const auto = () => ({ k: 'g', v: rnd() });
 export const info = (s, seat) => (s.ph === 'set' ? (arr(s.sec)[seat] ? '정함 ✔' : '정하는 중') : arr(s.log).filter(x => x[0] === String(seat)).length + '번 던짐');
 export const stat = s => ['남은 기회', (MAXG - Math.ceil(s.n / 2)) + '번'];
+
+export function think(s, seat) {
+  const mine = arr(s.log).filter(x => x[0] === String(seat)).map(x => x.split(':')), all = [];
+  for (let n = 12; n <= 987; n++) { const v = String(n).padStart(3, '0'); if (okNum(v) && mine.every(([, g, st, b]) => { const j = judge(v, g); return j[0] === +st && j[1] === +b; })) all.push(v); }
+  return { k: 'g', v: all.length ? all[Math.floor(Math.random() * all.length)] : rnd() };
+}
+export function bots(s, list, now) { if (s.ph !== 'set') return undefined; const b = list.find(i => !arr(s.sec)[i]); return b == null || now < s.ta + 1500 ? null : { seat: b, mv: { k: 'set', v: rnd() } }; }

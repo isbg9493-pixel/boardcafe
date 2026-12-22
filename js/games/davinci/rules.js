@@ -49,3 +49,14 @@ export function auto(s, seat) {   // 시간 초과: 맞힌 뒤면 멈추고, 아
 }
 export const info = (s, seat) => (arr(s.out)[seat] ? '탈락' : '숨긴 타일 ' + hand(s, seat).filter(x => !x.r).length);
 export const stat = s => ['남은 더미', arr(s.pool).length + '개'];
+
+export function think(s, seat) {
+  if (s.ph === 'm') return Math.random() < 0.5 ? { k: 'stop' } : think(Object.assign({}, s, { ph: 'g' }), seat);
+  const hands = arr(s.hands).map(h => arr(h)), known = new Set(); hands.forEach((h, i) => h.forEach(x => { if (x.r || i === seat) known.add(x.t); }));
+  let best = null;
+  hands.forEach((h, to) => { if (to === seat || arr(s.out)[to]) return; h.forEach((x, i) => { if (x.r) return;
+    let lo = 0, hi = 23; for (let k = i - 1; k >= 0; k--) if (h[k].r) { lo = h[k].t + 1; break; } for (let k = i + 1; k < h.length; k++) if (h[k].r) { hi = h[k].t - 1; break; }
+    const cand = []; for (let t = lo; t <= hi; t++) if (colorOf(t) === colorOf(x.t) && !known.has(t)) cand.push(numOf(t));
+    if (cand.length && (!best || cand.length < best.cand.length)) best = { to, i, cand }; }); });
+  return best ? { k: 'g', to: best.to, i: best.i, v: best.cand[Math.floor(Math.random() * best.cand.length)] } : auto(s, seat);
+}

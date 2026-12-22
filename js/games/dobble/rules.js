@@ -42,3 +42,5 @@ export const turn = () => -1;
 export const tick = (s, now, sec) => (now > s.ta + sec * 1000 ? { skip: true, c: s.c } : null);   // 아무도 못 찾으면 가운데 카드를 넘긴다
 export const info = (s, seat) => (arr(s.sc)[seat] || 0) + '점';
 export const stat = s => [SETS[s.set || 0].name + ' · 남은 판', Math.max(0, ROUNDS - s.n)];
+
+export function bots(s, list, now) { if (now < s.ta + 3500 + ((s.n * 977 + s.c * 131) % 3500)) return null; const seat = list[(s.n + s.c) % list.length]; return { seat, mv: { sym: common(s.c, arr(s.h)[seat]), c: s.c } }; }

@@ -1,6 +1,7 @@
 // node test/logic.test.mjs — 규칙·큐·테이블·순위·짝짓기 (가짜 저장소 위에서 여러 사람 흉내)
 import assert from 'node:assert/strict';
 import * as R from '../js/games/four/rules.js';
+import { botMove, botCount } from '../js/core.js';
 import { P, GAMES, seekMatch, openTable, play, endTable, saveResult, rank, board, teamBoard, pairUp, groupUp, seatsOf, myPts } from '../js/core.js';
 import * as D from '../js/games/dobble/rules.js';
 import * as V from '../js/games/davinci/rules.js';
@@ -242,4 +243,19 @@ assert.ok(Y.okNum('012')); assert.ok(!Y.okNum('112')); assert.ok(!Y.okNum('12'))
 for (const n of [2, 3, 4, 5, 6]) for (let r = 0; r < 20; r++) { let f = F.init(n), k = 0; assert.ok(f.hands.every(h => h.length === Math.min(F.HAND, Math.floor(64 / n))));
   while (f.win == null) { f = JSON.parse(JSON.stringify(f)); const t = F.turn(f), cp = f.ph === 'answer' && r % 2 ? F.passTo(f, t) : []; f = F.move(f, t, cp.length ? { k: 'pass', to: cp[0], claim: k % 8 } : F.auto(f, t)); assert.ok(f && ++k < 500); }
   assert.equal(f.pts.filter(v => v === 0).length, 1); assert.equal(f.pts.filter(v => v === 2).length, n - 1); }
+
+// 16. 봇전: 봇 자리 테이블 · 순위표 제외 · 봇만으로도 모든 게임이 끝난다
+{ setAt(P(C, 'res'), null); const tb = await openTable(api('a'), C, 'quest', ['a'], ['가'], { tid: 'tb1', md: 'bot', bots: botCount(GAMES.quest) }); const T = getAt(P(C, 'tables/tb1'));
+  assert.equal(T.nm.length, 5); assert.equal(Object.keys(T.u).length, 1); assert.equal(T.bot.length, 4); assert.ok(!T.bot.includes(T.u.a)); assert.equal(T.s.roles.length, 5); assert.ok(T.nm.filter(n => n.startsWith('🤖')).length === 4);
+  T.s.win = -1; T.s.pts = [3, 3, 3, 0, 0]; await saveResult(api('a'), C, 'tb1', T); assert.equal(Object.keys(getAt(P(C, 'res')) || {}).length, 0, '봇 판은 순위표에 안 들어간다');
+  assert.equal(botCount(GAMES.four), 1); assert.equal(botCount(GAMES.dobble), 2); assert.equal(botCount(GAMES.quest), 4); }
+for (const g of Object.keys(GAMES)) { const G = GAMES[g], n = botCount(G) + 1, all = Array.from({ length: n }, (_, i) => i); let s = Object.assign(G.rules.init(n), { ta: 0 }), now = 0, k = 0;
+  while (s.win == null) { now += 4000; s = JSON.parse(JSON.stringify(s)); let b = botMove(g, s, all, now); if (!b || b.mv == null) { const tk = G.rules.tick && G.rules.tick(s, now + 1e7, 1); assert.ok(tk, g + ': 봇이 멈춤'); b = { seat: 0, mv: tk }; }
+    const r = G.rules.move(s, b.seat, b.mv); assert.ok(r, g + ': 봇이 둘 수 없는 수를 냄 ' + JSON.stringify(b)); if (r.ta == null) r.ta = now; s = r; assert.ok(++k < 3000, g + ': 끝나지 않음'); } }
+// 사목 봇: 이길 수 있으면 이기고, 질 자리는 막는다
+{ const put = cells => { const b = Array(42).fill('0'); for (const [r, c, v] of cells) b[r * 7 + c] = v; return b.join(''); };
+  assert.equal(R.think({ b: put([[5, 0, '1'], [5, 1, '1'], [5, 2, '1'], [4, 0, '2'], [4, 1, '2'], [4, 2, '2']]), turn: 0, n: 6 }, 0), 3);
+  assert.equal(R.think({ b: put([[5, 0, '2'], [5, 1, '2'], [5, 2, '2'], [4, 0, '1'], [5, 6, '1']]), turn: 0, n: 5 }, 0), 3, '막기'); }
+// 숫자 야구 봇: 지금까지 결과와 어긋나지 않는 수만 던진다
+{ const g = Y.think({ log: ['0:123:0:0', '0:456:1:1'], sec: ['789', '465'] }, 0).v; assert.ok(Y.okNum(g) && !/[123]/.test(g)); assert.deepEqual(Y.judge(g, '456'), [1, 1]); }
 console.log('✅ logic tests passed');

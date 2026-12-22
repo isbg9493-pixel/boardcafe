@@ -68,3 +68,11 @@ export function auto(s, seat) {
 }
 export const info = (s, seat) => (s.ph === 'end' ? ROLE[arr(s.roles)[seat]] : (s.ld === seat ? '👑' : '') + (arr(s.team).includes(seat) ? '⛵' : ''));
 export const stat = s => ['원정', arr(s.hist).map(x => (x === 's' ? '⭕' : '❌')).join('') + ' ' + Math.min(5, s.q + 1) + '/5'];
+
+export function bots(s, list, now) {
+  if (s.ph !== 'vote' && s.ph !== 'quest') return undefined;
+  if (now < s.ta + 1500) return null;
+  const roles = arr(s.roles), team = arr(s.team);
+  if (s.ph === 'vote') { const b = list.find(i => !has(s.votes, i)); return b == null ? null : { seat: b, mv: { k: 'v', y: team.includes(b) || Math.random() < 0.65 ? 1 : 0 } }; }
+  const b = list.find(i => team.includes(i) && !has(s.qv, i)); return b == null ? null : { seat: b, mv: { k: 'q', ok: isEvil(roles[b]) && Math.random() < 0.7 ? 0 : 1 } };
+}

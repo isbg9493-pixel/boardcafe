@@ -108,3 +108,12 @@ export const turn = s => s.turn;
 export const auto = s => (s.ph === 'roll' ? { k: 'roll' } : s.ph === 'quiz' ? (s.qz && s.qz.why === 'toll' ? { k: 'pay' } : { k: 'ans', ok: 0 }) : { k: 'no' });
 export const info = (s, seat) => (arr(s.out)[seat] ? '파산' : arr(s.money)[seat] + '만');
 export const stat = s => ['남은 차례', Math.max(0, TURNS * arr(s.pos).length - s.n) + '번'];
+
+export function think(s, seat) {
+  const i = arr(s.pos)[seat], m = arr(s.money)[seat];
+  if (s.ph === 'buy') return { k: m >= TILES[i].price + 25 ? 'yes' : 'no' };
+  if (s.ph === 'build') return { k: m >= buildCost(i) + 40 ? 'yes' : 'no' };
+  if (s.ph === 'quiz') return s.qz.why === 'toll' && s.qz.off >= OFF ? { k: 'pay' } : { k: 'ans', ok: Math.random() < 0.6 ? 1 : 0 };
+  return { k: 'roll' };
+}
+export function bots(s, list) { const b = list.find(i => arr(s.out)[i] && arr(s.rv)[i] !== 2); return b == null ? undefined : { seat: b, mv: { k: 'quit' } }; }

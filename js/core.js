@@ -27,6 +27,9 @@ export const peopleText = G => (G.min === G.max ? G.min + '명' : G.min + '~' + 
 export const DEFAULT_CFG = { mode: 'free', game: 'four', sec: 20, teamN: 2 };   // mode: free(자유 매칭) | league(리그전) | team(팀 대 팀)
 export const MODES = { free: '자유 매칭', league: '리그전', team: '팀 대 팀' };
 export const PT = { w: 3, d: 1, l: 0 };
+const BOT_NAMES = ['콩이', '밤이', '솔이', '달이', '별이'];
+// 봇전 인원: 둘이 하는 게임은 봇 1, 여럿이 하는 게임은 모두 3명(원정대는 최소 인원 5명)
+export const botCount = G => Math.max(G.min, Math.min(G.max, 3)) - 1;
 export const READY_MS = 3000;   // 테이블이 열리고 첫 수까지 준비 시간
 export const GRACE_MS = 8000;   // 시간이 지나도 안 두면(끊김·화면 꺼짐) 상대가 이기기까지 기다리는 시간
 
@@ -71,9 +74,11 @@ export const leaveQueue = (api, code, g) => api.remove(P(code, 'q/' + g + '/w/' 
 /* ---------- 테이블 ----------
    tables/{tid} = { g, md(free|league|team), rd?, at, u: { uid: 자리 }, nm: [자리별 이름], s: 게임 상태 + ta(이 차례가 시작된 서버 시각) } */
 export async function openTable(api, code, g, uids, names, extra = {}) {
-  const tid = extra.tid || newId(), order = shuffle(uids.map((u, i) => i)), u = {}, nm = [];
-  order.forEach((i, seat) => { u[uids[i]] = seat; nm[seat] = names[i] || '친구'; });
-  const t = { g, md: extra.md || 'free', at: api.now(), u, nm, s: Object.assign(GAMES[g].rules.init(uids.length), { ta: api.now() + READY_MS }) };
+  const nb = extra.bots || 0, total = uids.length + nb;   // 봇 자리(uid 없음): 그 판의 사람 기기가 대신 둔다
+  const tid = extra.tid || newId(), order = shuffle(Array.from({ length: total }, (_, i) => i)), u = {}, nm = [], bot = [];
+  order.forEach((i, seat) => { if (i < uids.length) { u[uids[i]] = seat; nm[seat] = names[i] || '친구'; } else { bot.push(seat); nm[seat] = '🤖 ' + BOT_NAMES[(i - uids.length) % BOT_NAMES.length]; } });
+  const t = { g, md: extra.md || 'free', at: api.now(), u, nm, s: Object.assign(GAMES[g].rules.init(total), { ta: api.now() + READY_MS }) };
+  if (bot.length) t.bot = bot.sort((a, b) => a - b);
   if (extra.rd) t.rd = extra.rd;
   await api.set(P(code, 'tables/' + tid), t);
   return tid;
@@ -93,7 +98,7 @@ export const endTable = (api, code, tid, win, n, why) => api.tx(P(code, 'tables/
 });
 // 결과 한 줄 — 테이블당 한 번만 써진다(보안 규칙). 두 사람이 다 불러도 된다. 진행자가 중단한 판은 남기지 않는다
 export function saveResult(api, code, tid, t) {
-  if (!t || !t.s || t.s.win == null || t.s.why === 'host') return Promise.resolve();
+  if (!t || !t.s || t.s.win == null || t.s.why === 'host' || t.bot) return Promise.resolve();   // 봇과 한 판은 순위표에 넣지 않는다
   const r = { g: t.g, md: t.md || 'free', p: seatsOf(t), w: t.s.win, at: api.now() };
   if (t.s.pts) r.pt = t.s.pts;   // 여러 명 게임: 자리별 승점
   if (t.rd) r.rd = t.rd;
@@ -154,3 +159,12 @@ export function groupUp(ids, res, G, teamOf) {
 }
 // 이 자리의 이번 판 승점(끝난 상태에서)
 export const myPts = (s, seat) => (s.pts ? Object.values(s.pts)[seat] || 0 : s.win === seat ? PT.w : s.win === -1 ? PT.d : PT.l);
+
+/* ---------- 봇 ---------- */
+// 지금 봇이 둘 수 → { seat, mv } 또는 null. 게임 규칙에 bots(s, 봇 자리들, now) 가 있으면 그것부터(동시 진행·특수 상황), 없거나 undefined 면 차례인 봇이 think(없으면 auto)로 둔다
+export function botMove(g, s, bots, now) {
+  const R = GAMES[g].rules;
+  if (R.bots) { const r = R.bots(s, bots, now); if (r !== undefined) return r; }
+  const t = R.turn(s); if (!bots.includes(t) || now < (s.ta || 0) + 1300) return null;
+  return { seat: t, mv: (R.think || R.auto)(s, t) };
+}

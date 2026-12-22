@@ -3,7 +3,7 @@
 // 테이블 화면 = 나무 테두리(이름표·시간·판 정보) + 가운데 초록 천(게임 판). 게임마다 다른 건 가운데뿐이다
 import { connect } from './fb.js';
 import { $, h, clear, store, sfx, confetti, toast, unlockAudio, teamColor } from './util.js';
-import { GAMES, MODES, SEATC, P, GRACE_MS, cfgOf, secOf, peopleText, seatsOf, seekMatch, leaveQueue, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts } from './core.js';
+import { GAMES, MODES, SEATC, P, GRACE_MS, cfgOf, secOf, peopleText, seatsOf, newId, botCount, botMove, seekMatch, leaveQueue, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts } from './core.js';
 import { mount as four } from './games/four/view.js';
 import { mount as dobble } from './games/dobble/view.js';
 import { mount as davinci } from './games/davinci/view.js';
@@ -113,6 +113,7 @@ function draw() {
     return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
       h('div', { class: 'gbox-art' }, h('span', {}, g.icon), h('em', {}, '👥 ' + peopleText(g))),
       h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
+      c.mode === 'free' ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null,   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
       c.mode === 'free' ? h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); seek(g.id); } }, '▶ 상대 찾기' + (n ? ' · ' + n + '명 대기' : ''))
         : h('p', { class: 'gbox-wait' }, now ? '⏳ 라운드 시작을 기다려요' : '이번 라운드 게임이 아니에요'));
   }));
@@ -170,6 +171,14 @@ function stopSeek() {
 }
 function cancelSeek() { if (ME.phase !== 'wait') return; stopSeek(); ME.phase = 'lobby'; draw(); }
 
+// 🤖 봇전: 나 혼자 + 봇으로 테이블을 연다(순위표에는 안 들어간다). 봇의 수는 내 기기가 대신 둔다
+async function playBots(g) {
+  if (ME.phase !== 'lobby' || ME.cafe.status !== 'open') return;
+  const tid = newId();
+  try { await openTable(ME.api, ME.code, g, [ME.api.uid], [ME.name], { tid, md: 'bot', bots: botCount(GAMES[g]) }); enterTable(tid, null); }
+  catch (e) { console.warn('[bot]', e); toast('봇 판을 열지 못했어요. 다시 눌러 봐요'); }
+}
+
 /* ---------- 테이블 ---------- */
 function enterTable(tid, g) {
   const api = ME.api;
@@ -202,7 +211,7 @@ function buildTable() {
   const stat = (label, val) => { const l = h('small', {}, label), v = h('b', {}, val); return { l, v, el: h('div', { class: 'stat' }, l, v) }; };
   const E = ME.els = {
     plates: names.map((_, i) => plate(i)), msg: h('div', { class: 'tmsg', 'aria-live': 'polite' }),
-    game: stat('게임', G.icon + ' ' + G.name), mode: stat('방식', MODES[t.md || 'free'] + (t.rd ? ' ' + t.rd + 'R' : '')), extra: stat('', ''), cafe: stat('카페', ME.code),
+    game: stat('게임', G.icon + ' ' + G.name), mode: stat('방식', t.md === 'bot' ? '🤖 봇전' : MODES[t.md || 'free'] + (t.rd ? ' ' + t.rd + 'R' : '')), extra: stat('', ''), cafe: stat('카페', ME.code),
     sec: h('b', { class: 'clock-n' }, ''), bar: h('i'), score: stat('오늘 내 승점', myScore() + '점'),
   };
   clear(app).append(h('main', { class: 'tbl g-' + t.g },
@@ -231,6 +240,10 @@ function tickTable() {
   E.bar.style.width = Math.max(0, Math.min(100, left / (sec * 10))) + '%';
   E.bar.classList.toggle('low', left < 5000); E.sec.textContent = Math.max(0, Math.ceil(left / 1000));
   const go = mv => play(ME.api, ME.code, ME.tid, t.g, turn < 0 ? ME.seat : turn, mv);
+  if (t.bot && !ME.botBusy && Date.now() - (ME.botAt || 0) > 800) {   // 봇 차례(또는 봇이 낼 것)가 있으면 내 기기가 대신 둔다
+    const b = botMove(t.g, s, Object.values(t.bot), now);
+    if (b && b.mv != null) { ME.botBusy = true; ME.botAt = Date.now(); play(ME.api, ME.code, ME.tid, t.g, b.seat, b.mv).catch(() => { }).then(() => { ME.botBusy = false; }); }
+  }
   if (turn < 0) {   // 모두 동시에 하는 게임: 시간이 다 되면 누구든 다음으로 넘긴다
     const mv = R.tick && R.tick(s, now, sec); if (mv && ME.autoN !== s.n) { ME.autoN = s.n; go(mv).catch(() => { ME.autoN = -1; }); }
     return;
@@ -261,13 +274,14 @@ function finish() {
   E.bar.style.width = '0%'; E.sec.textContent = '끝'; E.msg.className = 'tmsg';
   E.msg.textContent = flat ? '비겼어요!' : winners.join(', ') + ' 승리!' + (s.why === 'time' ? ' (시간 초과)' : '');
   if (win) { sfx.fanfare(); confetti(); } else if (flat) sfx.ok(); else sfx.no();
-  const free = cfg().mode === 'free' && ME.cafe.status === 'open';
-  let left = 6;
+  const free = cfg().mode === 'free' && ME.cafe.status === 'open' && !t.bot;   // 봇 판 뒤에는 대기실로
+  let left = t.bot ? 8 : 6;
   const cnt = h('p', { class: 'hint' }), tidNow = ME.tid;
   const say = () => { cnt.textContent = free ? left + '초 뒤에 다음 상대를 찾아요' : left + '초 뒤에 대기실로 가요'; };
   const box = h('div', { class: 'tend ' + (win ? 'win' : flat ? 'draw' : 'lose') },
     h('h2', {}, (win ? '🎉 이겼어요!' : flat ? '🤝 비겼어요!' : mine > 0 ? '👏 잘했어요!' : '😢 아쉬워요. 다음 판엔 이겨요!') + (mine ? ' +' + mine + '점' : '')), cnt,
-    h('div', { class: 'row c' }, h('button', { class: 'btn', onclick: () => leaveTable(false) }, '대기실로'), free ? h('button', { class: 'btn gold', onclick: () => leaveTable(true) }, '▶ 바로 다음 상대') : null));
+    t.bot ? h('p', { class: 'hint' }, '🤖 봇과 한 판은 순위표에 들어가지 않아요') : null,
+    h('div', { class: 'row c' }, h('button', { class: 'btn', onclick: () => leaveTable(false) }, '대기실로'), t.bot ? h('button', { class: 'btn gold', onclick: () => { const g = t.g; leaveTable(false); playBots(g); } }, '🤖 한 판 더') : free ? h('button', { class: 'btn gold', onclick: () => leaveTable(true) }, '▶ 바로 다음 상대') : null));
   $('.felt', app).append(box); say();
   const step = () => { if (ME.tid !== tidNow || ME.phase !== 'table') return; left--; if (left <= 0) return leaveTable(free); say(); ME.nextTimer = setTimeout(step, 1000); };
   ME.nextTimer = setTimeout(step, 1000);

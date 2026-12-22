@@ -367,3 +367,7 @@ button.bl-card { cursor: pointer; touch-action: manipulation; } .bl-card.sel { t
   .plate { padding: 2px 8px; font-size: .85rem; } .tmsg { font-size: .9rem; padding: 3px 10px; } .stat, .clock { padding: 4px; } .clock-n { font-size: 1.6rem; }
   .felt { padding: 6px; }
 }
+
+/* 🤖 봇과 하기 단추(게임 상자 안) */
+.gbox .btn.gbox-bot { margin: 10px 14px 0; align-self: flex-start; } .gbox .btn.gbox-bot + .btn { margin-top: 8px; } .gbox .btn.gbox-bot + .gbox-wait { margin-top: 8px; }
+@media (max-width: 760px) { .gbox .btn.gbox-bot { margin: 6px 8px 0; font-size: .78rem; min-height: 34px; padding: 4px 8px; } .gbox .btn.gbox-bot + .btn { margin-top: 6px; } }

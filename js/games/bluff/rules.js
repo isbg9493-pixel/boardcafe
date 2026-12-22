@@ -47,3 +47,9 @@ export function auto(s, seat) {
 }
 export const info = (s, seat) => (s.loser === seat ? '졌어요' : '손에 ' + arr(arr(s.hands)[seat]).length + '장');
 export const stat = () => ['지는 조건', '같은 벌레 ' + LOSE + '장'];
+
+export function think(s, seat) {
+  if (s.ph === 'start') return auto(s, seat);
+  const can = passTo(s, seat); if (can.length && Math.random() < 0.25) return { k: 'pass', to: can[Math.floor(Math.random() * can.length)], claim: Math.random() < 0.5 ? s.p.c : Math.floor(Math.random() * 8) };
+  return { k: 'call', t: Math.random() < 0.55 ? 1 : 0 };
+}
