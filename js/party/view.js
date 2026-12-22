@@ -22,43 +22,70 @@ export const YUT_GUIDE = ['팀끼리 돌아가며 윷을 던져요. 도는 1칸,
 
 export function mountYut({ onMove }) {
   const boardEl = h('div', { class: 'yt-board' }), side = h('div', { class: 'yt-side' }), el = h('div', { class: 'yt' }, boardEl, side);
-  let pi = 0, lastCnt = -1;
+  let pi = 0, lastCnt = -1, sig = '', shownCnt = -1;
+  const MARK = ['●', '▲', '■', '★'];   // 색을 구별하기 어려운 친구도 알아보게 팀마다 무늬
+  // 말 하나(겹친 말은 쌓아 올려 그린다)
+  function token(t, cnt, col, extra) {
+    const g = S('g', { class: 'yt-pc ' + (extra || '') }), k = Math.min(cnt, 4);
+    g.append(S('ellipse', { cx: 0, cy: 12, rx: 22, ry: 9, class: 'yt-sh' }));
+    for (let j = 0; j < k; j++) { const y = -j * 7; g.append(S('ellipse', { cx: 0, cy: y + 5, rx: 21, ry: 13, fill: col, class: 'yt-pe' }), S('ellipse', { cx: 0, cy: y, rx: 21, ry: 13, fill: col, class: 'yt-pb' }), S('ellipse', { cx: -5, cy: y - 4, rx: 10, ry: 4.5, class: 'yt-hl' })); }
+    g.append(S('text', { y: -(k - 1) * 7 + 6, class: 'yt-n' }, MARK[t % 4]));
+    if (cnt > 1) g.append(S('circle', { cx: 19, cy: -(k - 1) * 7 - 13, r: 11, class: 'yt-bd' }), S('text', { x: 19, y: -(k - 1) * 7 - 8, class: 'yt-bn' }, cnt));
+    return g;
+  }
   function update(p, ctx) {
     const s = p.s, order = orderOf(p), n = s.n, me = order.indexOf(ctx.key), can = s.win == null && (ctx.host || me === s.turn), team = s.turn;
     if (s.cnt !== lastCnt) { pi = 0; lastCnt = s.cnt; }
+    const now = JSON.stringify([s, ctx.key, can, pi, Object.keys(p.units || {})]); if (now === sig) return; sig = now;   // 달라진 게 없으면 다시 그리지 않는다(1초마다 불려도 깜박이지 않게)
+    const fresh = s.cnt !== shownCnt; shownCnt = s.cnt;   // 방금 일어난 일만 한 번 움직여 보여 준다
     const pend = A(s.pend), L = can && s.ph === 'move' ? Y.legal(s, team) : []; if (pi >= pend.length) pi = 0;
     const opts = L.filter(m => m.pi === pi), col = t => TEAMC[t % TEAMC.length], name = t => (p.units[order[t]] || {}).n || (t + 1) + '팀';
-    // 판
+    // ── 윷판
     const svg = S('svg', { viewBox: '0 0 600 600', class: 'yt-svg', role: 'img', 'aria-label': '윷판' });
+    svg.append(S('defs', {},
+      S('linearGradient', { id: 'ytw', x1: 0, y1: 0, x2: 1, y2: 1 }, S('stop', { offset: 0, 'stop-color': '#c9995c' }), S('stop', { offset: .5, 'stop-color': '#a8733f' }), S('stop', { offset: 1, 'stop-color': '#8a5a2b' })),
+      S('radialGradient', { id: 'ytm', cx: .5, cy: .42, r: .75 }, S('stop', { offset: 0, 'stop-color': '#fff6dc' }), S('stop', { offset: 1, 'stop-color': '#f1d79c' })),
+      S('radialGradient', { id: 'ytc', cx: .4, cy: .35, r: .8 }, S('stop', { offset: 0, 'stop-color': '#fff3b8' }), S('stop', { offset: 1, 'stop-color': '#ffc83d' }))));
+    svg.append(S('rect', { x: 4, y: 4, width: 592, height: 592, rx: 40, fill: 'url(#ytw)', class: 'yt-frame' }), S('rect', { x: 22, y: 22, width: 556, height: 556, rx: 28, fill: 'url(#ytm)', class: 'yt-mat' }));
     const line = (a, b) => S('line', { x1: XY[a][0], y1: XY[a][1], x2: XY[b][0], y2: XY[b][1], class: 'yt-ln' });
-    svg.append(S('rect', { x: 14, y: 14, width: 572, height: 572, rx: 34, class: 'yt-mat' }), line(0, 5), line(5, 10), line(10, 15), line(15, 0), line(5, 15), line(10, 0));
-    for (let i = 0; i <= 28; i++) svg.append(S('circle', { cx: XY[i][0], cy: XY[i][1], r: BIG.has(i) ? 30 : 19, class: 'yt-nd' + (BIG.has(i) ? ' big' : '') }));
-    svg.append(S('text', { x: XY[0][0] - 8, y: XY[0][1] + 44, class: 'yt-lb' }, '출발·도착'));
+    svg.append(line(0, 5), line(5, 10), line(10, 15), line(15, 0), line(5, 15), line(10, 0));
+    // 가는 방향 화살표(출발 칸에서 위로 · 반시계 방향)
+    svg.append(S('path', { d: 'M572 470 L572 400 M562 414 L572 398 L582 414', class: 'yt-arrow' }), S('path', { d: 'M470 28 L400 28 M414 18 L398 28 L414 38', class: 'yt-arrow' }), S('path', { d: 'M28 130 L28 200 M18 186 L28 202 L38 186', class: 'yt-arrow' }), S('path', { d: 'M130 572 L200 572 M186 562 L202 572 L186 582', class: 'yt-arrow' }));
+    for (let i = 0; i <= 28; i++) { const big = BIG.has(i), [x, y] = XY[i];
+      svg.append(S('circle', { cx: x, cy: y + 3, r: big ? 31 : 19, class: 'yt-nsh' }), S('circle', { cx: x, cy: y, r: big ? 31 : 19, class: 'yt-nd' + (big ? ' big' : ''), fill: big ? 'url(#ytc)' : '#fffdf5' }));
+      if (big) svg.append(S('circle', { cx: x, cy: y, r: 22, class: 'yt-nin' })); }
+    svg.append(S('g', { transform: `translate(${XY[0][0]} ${XY[0][1]})` }, S('text', { y: 5, class: 'yt-go' }, '출발')), S('text', { x: XY[22][0], y: XY[22][1] + 6, class: 'yt-go' }, '★'));
     const lm = s.lm;
-    if (lm && lm.to !== Y.DONE && lm.to >= 0) svg.append(S('circle', { cx: XY[lm.to][0], cy: XY[lm.to][1], r: BIG.has(lm.to) ? 38 : 28, class: 'yt-last' }));
-    for (const m of opts) if (m.to !== Y.DONE) svg.append(S('circle', { cx: XY[m.to][0], cy: XY[m.to][1], r: BIG.has(m.to) ? 36 : 26, class: 'yt-to', style: 'stroke:' + col(team) }));
-    // 말: 칸마다 (팀, 개수)
+    for (const m of opts) if (m.to !== Y.DONE) svg.append(S('circle', { cx: XY[m.to][0], cy: XY[m.to][1], r: BIG.has(m.to) ? 39 : 28, class: 'yt-to', style: 'stroke:' + col(team) }));
+    if (opts.some(m => m.to === Y.DONE)) svg.append(S('g', { class: 'yt-fin', transform: 'translate(540 498)' }, S('rect', { x: -44, y: -16, width: 88, height: 30, rx: 15, fill: col(team) }), S('text', { y: 5 }, '🏁 들어와요')));
     for (let t = 0; t < n; t++) { const by = {}; A(A(s.pos)[t]).forEach((x, i) => { if (x >= 0 && x !== Y.DONE) (by[x] = by[x] || []).push(i); });
-      for (const [node, list] of Object.entries(by)) { const [x, y] = XY[node], m = opts.find(o => t === team && list.includes(o.i)), g = S('g', { class: 'yt-pc' + (m ? ' can' : ''), transform: `translate(${x} ${y})` });
-        g.append(S('circle', { r: 21, cy: 4, class: 'yt-sh' }), S('circle', { r: 21, fill: col(t), class: 'yt-pb' }), S('circle', { r: 12, cy: -4, class: 'yt-hl' }), list.length > 1 ? S('text', { y: 7, class: 'yt-n' }, '×' + list.length) : S('text', { y: 7, class: 'yt-n' }, String(t + 1)));
-        if (m) g.addEventListener('click', () => onMove({ k: 'move', pi: m.pi, i: m.i }));
-        svg.append(g); } }
+      for (const [node, list] of Object.entries(by)) { const [x, y] = XY[node], m = opts.find(o => t === team && list.includes(o.i)), moved = fresh && lm && lm.team === t && lm.to === +node;
+        const g = token(t, list.length, col(t), (m ? 'can ' : '') + (moved ? 'moved' : '')), wrap = S('g', { transform: `translate(${x} ${y - 4})` }, g);
+        if (m) wrap.addEventListener('click', () => onMove({ k: 'move', pi: m.pi, i: m.i }));
+        svg.append(wrap); } }
+    if (fresh && lm && lm.cap) svg.append(S('text', { x: XY[lm.to][0], y: XY[lm.to][1] - 44, class: 'yt-boom' }, '💥 잡았다!'));
     clear(boardEl).append(svg);
-    // 옆: 방금 나온 윷 · 지금 할 일 · 팀 현황
-    const last = s.last, sticks = last ? h('div', { class: 'yt-sticks' }, A(last.st).map((f, i) => h('i', { class: (f ? 'flat' : 'round') + (i === 0 ? ' mark' : '') }, f ? (i === 0 ? '✕·' : '✕✕✕') : '')), h('b', { style: { color: col(last.by) } }, Y.NAME[last.r] + '!')) : h('div', { class: 'yt-sticks' }, h('span', {}, '아직 안 던졌어요'));
-    const act = h('div', { class: 'yt-act' });
+    // ── 옆: 윷가락 · 지금 할 일 · 팀 현황
+    const last = s.last, rolled = fresh && last && !lm;
+    const sticks = h('div', { class: 'yt-sticks' + (rolled ? ' roll' : '') }, last ? [h('div', { class: 'yt-st' }, A(last.st).map((f, i) => h('i', { class: (f ? 'flat' : 'round') + (i === 0 ? ' mark' : ''), style: { '--d': i } }, f ? h('span', {}, i === 0 ? '✕' : '✕✕✕') : null))),
+      h('b', { class: 'yt-res', style: { '--tc': col(last.by) } }, Y.NAME[last.r], h('small', {}, last.r > 0 ? last.r + '칸' : '뒤로 1칸'))] : h('span', { class: 'yt-wait' }, '🎋 윷을 던져 시작해요'));
+    const act = h('div', { class: 'yt-act', style: { '--tc': col(s.win != null ? s.win : team) } });
     const add = (...k) => act.append(...k.flat().filter(x => x != null && x !== false));
     if (s.win != null) add(h('h3', {}, '🎉 ' + name(s.win) + ' 승리!'));
-    else { add(h('h3', { style: { '--tc': col(team) } }, h('i', { class: 'yt-dot' }), name(team) + ' 차례'));
-      if (s.ph === 'throw') add(can ? h('button', { class: 'btn gold big', type: 'button', onclick: () => onMove({ k: 'throw' }) }, '🎋 윷 던지기') : h('p', {}, '윷을 던지는 중…'), s.bonus ? h('small', {}, '잡아서 한 번 더! (남은 더 던지기 ' + s.bonus + ')') : null, pend.length ? h('small', {}, '모아 둔 것: ' + pend.map(r => Y.NAME[r]).join(' · ') + ' — 한 번 더 던져요') : null);
-      else { add(h('div', { class: 'yt-pend' }, pend.map((r, i) => h('button', { class: 'chip' + (i === pi ? ' on' : ''), type: 'button', disabled: !can, onclick: () => { pi = i; update(p, ctx); } }, Y.NAME[r] + (r > 0 ? ' ' + r + '칸' : ' 뒤로 1칸')))),
-        can ? h('p', {}, pend.length > 1 ? '쓸 것을 고르고, 움직일 말을 눌러요' : '움직일 말을 눌러요 (점선 동그라미 = 가는 곳)') : h('p', {}, '어느 말을 움직일지 고르는 중…'));
-        const fresh = opts.find(o => A(s.pos[team])[o.i] === Y.HOME), fin = opts.filter(o => o.to === Y.DONE);
-        if (can && fresh) add(h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'move', pi: fresh.pi, i: fresh.i }) }, '🏠 새 말 내보내기 (' + Y.homeCount(s, team) + '개 남음)'));
-        if (can && fin.length) add(h('small', {}, '🏁 판 위의 말을 누르면 들어올 수 있는 말이 있어요!')); } }
-    const lmTxt = lm ? name(lm.team) + ': ' + Y.NAME[lm.r] + (lm.n > 1 ? ' (말 ' + lm.n + '개 같이)' : '') + (lm.to === Y.DONE ? ' → 🏁 들어왔어요!' : '') + (lm.cap ? ' → 💥 상대 말 ' + lm.cap + '개를 잡았어요!' : '') : '';
-    const teams = h('div', { class: 'yt-teams' }, order.map((k, t) => h('div', { class: 'yt-team' + (t === s.turn && s.win == null ? ' on' : '') + (t === me ? ' me' : ''), style: { '--tc': col(t) } }, h('b', {}, h('i', { class: 'yt-dot' }), name(t), t === me ? h('em', {}, '우리 팀') : null),
-      h('span', {}, '집 ' + '●'.repeat(Y.homeCount(s, t)) + '○'.repeat(0)), h('span', {}, '🏁 ' + Y.doneCount(s, t) + ' / ' + s.k))));
+    else { add(h('h3', {}, h('i', { class: 'yt-dot' }), name(team) + ' 차례', me === team ? h('em', {}, '우리 팀!') : null));
+      if (s.ph === 'throw') add(can ? h('button', { class: 'btn gold big yt-throw', type: 'button', onclick: () => onMove({ k: 'throw' }) }, '🎋 윷 던지기') : h('p', {}, '윷을 던지는 중…'), s.bonus ? h('small', {}, '💥 잡아서 한 번 더 던져요!') : null, pend.length ? h('small', {}, '모아 둔 것: ' + pend.map(r => Y.NAME[r]).join(' · ') + ' → 한 번 더!') : null);
+      else { add(h('div', { class: 'yt-pend' }, pend.map((r, i) => h('button', { class: 'yt-chip' + (i === pi ? ' on' : ''), type: 'button', disabled: !can, onclick: () => { pi = i; update(p, ctx); } }, h('b', {}, Y.NAME[r]), h('small', {}, r > 0 ? r + '칸' : '뒤로')))),
+        can ? h('p', {}, pend.length > 1 ? '① 쓸 것을 고르고 ② 반짝이는 말을 눌러요' : '반짝이는 말을 눌러요. 점선 동그라미가 도착하는 곳!') : h('p', {}, '어느 말을 움직일지 고르는 중…'));
+        const fr = opts.find(o => A(s.pos[team])[o.i] === Y.HOME);
+        if (can && fr) add(h('button', { class: 'btn yt-new', type: 'button', onclick: () => onMove({ k: 'move', pi: fr.pi, i: fr.i }) }, '🏠 새 말 내보내기', h('small', {}, fr.to === Y.DONE ? '' : ' → ' + Y.NAME[pend[pi]] + ' 자리')));
+        if (can && !opts.length) add(h('small', {}, '이것으로는 움직일 말이 없어요. 다른 것을 골라요.')); } }
+    const lmTxt = lm ? name(lm.team) + ' · ' + Y.NAME[lm.r] + (lm.n > 1 ? ' (말 ' + lm.n + '개 업고)' : '') + (lm.to === Y.DONE ? ' → 🏁 들어왔어요!' : '') + (lm.cap ? ' → 💥 상대 말 ' + lm.cap + '개를 잡았어요!' : '') : '';
+    const mini = (t, kind) => h('i', { class: 'yt-mini ' + kind, style: { '--tc': col(t) } }, kind === 'done' ? '🏁' : MARK[t % 4]);
+    const teams = h('div', { class: 'yt-teams' }, order.map((k, t) => { const hc = Y.homeCount(s, t), dc = Y.doneCount(s, t), on = s.k - hc - dc;
+      return h('div', { class: 'yt-team' + (t === s.turn && s.win == null ? ' on' : '') + (t === me ? ' me' : '') + (s.win === t ? ' win' : ''), style: { '--tc': col(t) } },
+        h('b', {}, mini(t, 'home'), name(t), t === me ? h('em', {}, '우리 팀') : null),
+        h('div', { class: 'yt-row' }, h('small', {}, '집'), h('span', {}, Array.from({ length: hc }, () => mini(t, 'home'))), h('small', {}, '판 위 ' + on), h('small', {}, '들어옴'), h('span', {}, Array.from({ length: dc }, () => mini(t, 'done')), Array.from({ length: s.k - dc }, () => h('i', { class: 'yt-mini slot' })))));
+    }));
     put(side, sticks, act, lmTxt ? h('p', { class: 'yt-log' }, lmTxt) : null, teams, !ctx.host && me < 0 ? h('p', { class: 'yt-log' }, '팀이 정해지지 않아 구경만 할 수 있어요') : null,
       h('button', { class: 'btn small', type: 'button', onclick: () => modal('🎋 윷놀이 하는 방법', h('ol', { class: 'hp-steps' }, YUT_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
   }
@@ -67,6 +94,8 @@ export function mountYut({ onMove }) {
 
 /* ───────── 🔤 주제 빙고 ───────── */
 export const BINGO_GUIDE = ['선생님이 주제를 알려 줘요. 예: 과일', '시간 안에 내 빙고판 칸마다 주제에 맞는 낱말을 하나씩 적어요. 같은 낱말을 두 번 적으면 손해예요.', '시간이 끝나면 한 명씩 돌아가며 자기 판의 낱말 하나를 불러요.', '누가 부른 낱말이 내 판에도 있으면 그 칸에 색이 칠해져요.', '가로, 세로, 대각선으로 한 줄이 다 칠해지면 1줄 빙고!', '정해진 줄 수를 먼저 만든 사람(팀)이 이겨요. 친구들이 많이 적었을 것 같은 낱말을 적는 게 요령이에요.'];
+// 낱말 길이(한글 1 · 영문/숫자 0.6) → 칸 너비에 한 줄로 들어가는 글자 크기를 CSS 가 계산한다(--len)
+const wlen = w => Math.max(2, [...String(w || '')].reduce((a, c) => a + (c.charCodeAt(0) < 128 ? 0.62 : 1), 0));
 export function mountBingo({ onWord, onCall, onSkip }) {
   const head = h('div', { class: 'bg-head' }), main = h('div', { class: 'bg-main' }), el = h('div', { class: 'bg' }, head, main);
   let inputs = [], shownKey = '', pick = '';
@@ -83,10 +112,10 @@ export function mountBingo({ onWord, onCall, onSkip }) {
     const key = s.ph + ':' + mine + ':' + (ctx.host ? 'h' : 's') + ':' + n;
     // 내 빙고판(학생) — 채우는 동안은 입력 칸을 다시 만들지 않는다(글자를 치는 중에 지워지지 않게)
     if (!ctx.host && mine && s.ph === 'fill') {
-      if (key !== shownKey) { shownKey = key; inputs = Array.from({ length: n * n }, (_, i) => { const inp = h('input', { class: 'bg-in', maxlength: '12', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': (i + 1) + '번 칸' }); inp.addEventListener('change', () => onWord(i, inp.value.trim())); inp.addEventListener('blur', () => onWord(i, inp.value.trim())); return inp; });
-        clear(main).append(h('p', { class: 'bg-tip' }), h('div', { class: 'bg-grid', style: { '--n': n } }, inputs)); }
+      if (key !== shownKey) { shownKey = key; inputs = Array.from({ length: n * n }, (_, i) => { const inp = h('input', { class: 'bg-in', maxlength: '12', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': (i + 1) + '번 칸' }); inp.addEventListener('input', () => inp.parentNode && inp.parentNode.style.setProperty('--len', wlen(inp.value))); inp.addEventListener('change', () => onWord(i, inp.value.trim())); inp.addEventListener('blur', () => onWord(i, inp.value.trim())); return inp; });
+        clear(main).append(h('p', { class: 'bg-tip' }), h('div', { class: 'bg-grid', style: { '--n': n } }, inputs.map(inp => h('div', { class: 'bg-w' }, inp)))); }
       const cells = B.cellsOf(my, n), dup = B.dupes(my, n);
-      inputs.forEach((inp, i) => { if (document.activeElement !== inp && inp.value !== cells[i]) inp.value = cells[i]; inp.classList.toggle('dup', dup.has(i)); });
+      inputs.forEach((inp, i) => { if (document.activeElement !== inp && inp.value !== cells[i]) inp.value = cells[i]; inp.classList.toggle('dup', dup.has(i)); inp.parentNode.style.setProperty('--len', wlen(inp.value)); });
       main.querySelector('.bg-tip').textContent = '「' + p.topic + '」에 맞는 낱말을 칸마다 하나씩 적어요. ' + B.filled(my, n) + ' / ' + n * n + '칸' + (dup.size ? ' · 빨간 칸은 같은 낱말이에요(한 번만 칠해져요)' : '');
       return;
     }
@@ -101,7 +130,7 @@ export function mountBingo({ onWord, onCall, onSkip }) {
     }
     const cells = B.cellsOf(my, n), mk = B.marks(my, n, set), mylines = B.lines(my, n, set);
     if (!cells.includes(pick) || set.has(B.norm(pick))) pick = '';
-    const grid = h('div', { class: 'bg-grid show', style: { '--n': n } }, cells.map((w, i) => h('button', { class: 'bg-c' + (mk[i] ? ' hit' : '') + (!w ? ' empty' : '') + (pick && w === pick ? ' pick' : ''), type: 'button', disabled: !myTurn || mk[i] || !w || s.ph !== 'call', onclick: () => { pick = w; update(p, ctx); } }, w || '·')));
+    const grid = h('div', { class: 'bg-grid show', style: { '--n': n } }, cells.map((w, i) => h('div', { class: 'bg-w', style: { '--len': wlen(w) } }, h('button', { class: 'bg-c' + (mk[i] ? ' hit' : '') + (!w ? ' empty' : '') + (pick && w === pick ? ' pick' : ''), type: 'button', disabled: !myTurn || mk[i] || !w || s.ph !== 'call', onclick: () => { pick = w; update(p, ctx); } }, w || '·'))));
     const can = B.callable(my, n, set);
     put(main, h('p', { class: 'bg-tip' + (myTurn ? ' turn' : '') }, s.ph === 'end' ? '끝! 내 빙고는 ' + mylines + '줄이에요.' : myTurn ? (can.length ? '내 차례! 부를 낱말 칸을 누르고 「부르기」를 눌러요.' : '부를 낱말이 없어요. 「넘기기」를 눌러요.') : name(cur) + '이(가) 낱말을 고르는 중… (내 빙고 ' + mylines + ' / ' + p.goal + '줄)'),
       grid, myTurn && s.ph === 'call' ? h('div', { class: 'row c' }, can.length ? h('button', { class: 'btn gold big', type: 'button', disabled: !pick, onclick: () => { const w = pick; pick = ''; onCall(w); } }, pick ? '📣 「' + pick + '」 부르기' : '📣 부르기') : h('button', { class: 'btn', type: 'button', onclick: onSkip }, '⏭ 넘기기')) : null, wall, score);
