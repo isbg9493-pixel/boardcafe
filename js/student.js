@@ -2,7 +2,7 @@
 // 들어가기(카페 번호 → 이름) → 대기실(게임 선반) → 상대 찾기(큐) → 테이블(게임) → 결과 → 자동으로 다음 상대
 // 테이블 화면 = 나무 테두리(이름표·시간·판 정보) + 가운데 초록 천(게임 판). 게임마다 다른 건 가운데뿐이다
 import { connect } from './fb.js';
-import { $, h, clear, store, sfx, confetti, toast, unlockAudio, teamColor } from './util.js';
+import { $, h, clear, store, sfx, confetti, toast, ask, unlockAudio, teamColor } from './util.js';
 import { GAMES, MODES, SEATC, P, GRACE_MS, cfgOf, secOf, peopleText, seatsOf, newId, botCount, botMove, seekMatch, leaveQueue, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts } from './core.js';
 import { mount as four } from './games/four/view.js';
 import { mount as dobble } from './games/dobble/view.js';
@@ -222,7 +222,8 @@ function buildTable() {
     h('div', { class: 'rail left' }, E.game.el, E.mode.el, E.extra.el, E.cafe.el),
     h('div', { class: 'felt' }, ME.view.el),
     h('div', { class: 'rail right' }, h('div', { class: 'clock' }, h('small', {}, '남은 시간'), E.sec, h('div', { class: 'clock-bar' }, E.bar)), E.score.el,
-      h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉 도우미')),
+      h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉 도우미'),
+      t.md === 'bot' ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: quitBot }, '🚪 나가기') : null),
     h('div', { class: 'rail bottom' }, E.plates[ME.seat].el, E.msg)));
 }
 
@@ -291,6 +292,15 @@ function finish() {
   ME.nextTimer = setTimeout(step, 1000);
 }
 
+// 🤖 봇전에서 나가기: 혼자 하는 판이라 언제든 그만둘 수 있다. 판은 지운다(순위표와 상관없다)
+async function quitBot() {
+  const tid = ME.tid, t = ME.table;
+  if (!tid || !t || t.md !== 'bot') return;
+  if (!ME.ended && !(await ask('봇과 하던 판을 그만두고 대기실로 갈까요?'))) return;
+  if (ME.tid !== tid) return;
+  leaveTable(false);
+  ME.api.remove(path('tables/' + tid)).catch(() => { });
+}
 function leaveTable(again) {
   clearTimeout(ME.nextTimer); clearInterval(ME.tick);
   if (ME.tableOff) { ME.tableOff(); ME.tableOff = null; }
