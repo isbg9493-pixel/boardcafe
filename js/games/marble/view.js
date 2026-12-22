@@ -1,6 +1,6 @@
 // 🌍 세계 한 바퀴 화면(모두의마블풍: 밝은 하늘색 판 · 나라 깃발 칸 · 별장/빌딩/호텔) — three.js 3D 판(칸 24개 · 말 · 집 · 주사위) + 아래 단추. 계산은 rules.js, 여기서는 받은 상태만 그린다
 import { h, clear, sfx } from '../../util.js';
-import { TILES, toll, buildCost, costTo, BUILD, OFF, REVIVE_Q, REVIVE_MONEY } from './rules.js';
+import { TILES, toll, cost, hasB, BUILD, OFF, REVIVE_Q, REVIVE_MONEY } from './rules.js';
 import { check } from '../../check.js';
 
 // 문제 묶음(선생님이 고른 범위)이 없을 때 쓰는 기본 문제: 두 자리 × 한 자리
@@ -104,16 +104,20 @@ export function mount({ onMove, onLeave }) {
     lastN = s.n;
     arr(s.own).forEach((o, i) => {   // 주인 표시(깃발 판) + 집
       const lv = o >= 0 ? arr(s.lv)[i] : 0, [x, z] = xy(i), key = o + ':' + lv; if (g.marks[i] && g.marks[i].key === key) return;
+      const had = g.marks[i] && g.marks[i].o === o ? g.marks[i].lv : 0;   // 전에 서 있던 건물(새로 선 것만 솟아오르게)
       if (g.marks[i]) { g.scene.remove(g.marks[i].m); g.houses[i].forEach(m => g.scene.remove(m)); g.houses[i] = []; g.marks[i] = null; }
       if (o < 0) return;
       const mat = new T.MeshStandardMaterial({ color: new T.Color(c.colors[o]), roughness: 0.4 }), dir = [Math.sign(x) * (Math.abs(x) > Math.abs(z) - 0.01 ? 1 : 0), Math.sign(z) * (Math.abs(z) >= Math.abs(x) - 0.01 ? 1 : 0)];
-      const bar = new T.Mesh(new T.BoxGeometry(SZ - 0.2, 0.08, 0.16), mat); bar.position.set(x + (dir[0] && !dir[1] ? dir[0] * 0.6 : 0), 0.2, z + (dir[1] ? dir[1] * 0.6 : 0)); if (dir[0] && !dir[1]) bar.rotation.y = Math.PI / 2; g.scene.add(bar); g.marks[i] = { m: bar, key };
-      if (lv > 0) {   // 1 별장(작은 집) · 2 빌딩(높은 건물) · 3 호텔(넓고 빨간 지붕)
-        const hs = new T.Group(), dim = [[0.34, 0.26, 0.34], [0.36, 0.7, 0.36], [0.62, 0.5, 0.44]][lv - 1], wall = new T.Mesh(new T.BoxGeometry(...dim), lv === 2 ? new T.MeshStandardMaterial({ color: 0xf4f7ff, roughness: 0.3 }) : mat);
-        const roof = lv === 2 ? new T.Mesh(new T.BoxGeometry(dim[0] + 0.06, 0.07, dim[2] + 0.06), mat) : new T.Mesh(new T.ConeGeometry(dim[0] * 0.85, 0.24, 4), new T.MeshStandardMaterial({ color: lv === 3 ? 0xe2492b : 0x26233a }));
-        wall.position.y = dim[1] / 2; roof.position.y = dim[1] + (lv === 2 ? 0.035 : 0.12); if (lv !== 2) { roof.rotation.y = Math.PI / 4; if (lv === 3) roof.scale.set(1.25, 1, 0.9); }
-        wall.castShadow = roof.castShadow = true; hs.add(wall, roof); hs.position.set(x - 0.3, 0.16, z - 0.3); g.scene.add(hs); g.houses[i].push(hs); if (g.money) { g.pop(hs); if (o === c.seat) sfx.done(); }
-      }
+      const bar = new T.Mesh(new T.BoxGeometry(SZ - 0.2, 0.08, 0.16), mat); bar.position.set(x + (dir[0] && !dir[1] ? dir[0] * 0.6 : 0), 0.2, z + (dir[1] ? dir[1] * 0.6 : 0)); if (dir[0] && !dir[1]) bar.rotation.y = Math.PI / 2; g.scene.add(bar); g.marks[i] = { m: bar, key, o, lv };
+      const side = dir[0] && !dir[1];   // 옆 변의 칸은 건물을 세로로 늘어놓는다
+      [1, 2, 3].filter(k => hasB(lv, k)).forEach(k => {   // 1 별장(작은 집) · 2 빌딩(높은 건물) · 3 호텔(넓고 빨간 지붕) — 한 칸에 종류별로 하나씩 나란히
+        const hs = new T.Group(), dim = [[0.36, 0.28, 0.36], [0.36, 0.8, 0.36], [0.5, 0.5, 0.4]][k - 1], wall = new T.Mesh(new T.BoxGeometry(...dim), k === 3 ? mat : new T.MeshStandardMaterial({ color: k === 2 ? 0xf4f7ff : 0xfff3d6, roughness: 0.3 }));
+        const roof = k === 2 ? new T.Mesh(new T.BoxGeometry(dim[0] + 0.06, 0.07, dim[2] + 0.06), mat) : new T.Mesh(new T.ConeGeometry(dim[0] * 0.85, 0.22, 4), k === 3 ? new T.MeshStandardMaterial({ color: 0xe2492b }) : mat);
+        wall.position.y = dim[1] / 2; roof.position.y = dim[1] + (k === 2 ? 0.035 : 0.11); if (k !== 2) { roof.rotation.y = Math.PI / 4; if (k === 3) roof.scale.set(1.2, 1, 0.9); }
+        const off = (k - 2) * 0.46, IN = 1.02;   // 칸 글자를 가리지 않게 칸 바로 안쪽(판 가운데 가장자리)에 세운다
+        wall.castShadow = roof.castShadow = true; hs.add(wall, roof); hs.position.set(side ? x - dir[0] * IN : x + off, 0.16, side ? z + off : z - dir[1] * IN); g.scene.add(hs); g.houses[i].push(hs);
+        if (g.money && !hasB(had, k)) { g.pop(hs); if (o === c.seat) sfx.done(); }
+      });
     });
   }
   function update(s, ctx) {
@@ -152,9 +156,9 @@ export function mount({ onMove, onLeave }) {
     if (s.ph === 'roll') ctl.append(h('button', { class: 'btn gold big', type: 'button', onclick: () => onMove({ k: 'roll' }) }, arr(s.isl)[me] > 0 ? '🏝️ 무인도에서 쉬기' : '🎲 주사위 굴리기'));
     else if (s.ph === 'buy') ctl.append(h('span', { class: 'mb-q' }, t.flag + ' ' + t.name + ' · 값 ' + t.price + '만 · 통행료 ' + toll(i, 0) + '만'),
       h('button', { class: 'btn gold', type: 'button', onclick: () => onMove({ k: 'yes' }) }, '🏠 살래요'), h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'no' }) }, '그냥 지나가기'));
-    else { const lv = arr(s.lv)[i], money = arr(s.money)[me], free = arr(s.miss)[me] >= 3;   // 별장·빌딩·호텔 가운데 골라 짓는다(이미 지은 값은 빼고 낸다)
-      ctl.append(h('span', { class: 'mb-q' }, t.flag + ' ' + t.name + (lv ? ' · 지금 ' + BUILD[lv] : '') + ' · ' + (free ? '🔨 이번엔 문제 없이 지어요' : '📝 문제를 맞히면 지어요')),
-        h('div', { class: 'mb-builds' }, [1, 2, 3].filter(k => k > lv).map(k => { const c = costTo(i, lv, k); return h('button', { class: 'btn gold mb-build', type: 'button', disabled: money < c, onclick: () => onMove({ k: 'yes', lv: k }) }, h('b', {}, ['', '🏠', '🏢', '🏨'][k] + ' ' + BUILD[k]), h('small', {}, c + '만 · 통행료 ' + toll(i, k) + '만')); })),
+    else { const lv = arr(s.lv)[i], money = arr(s.money)[me], free = arr(s.miss)[me] >= 3, have = [1, 2, 3].filter(k => hasB(lv, k)).map(k => BUILD[k]).join('·');   // 별장·빌딩·호텔 — 한 땅에 종류별로 하나씩, 올 때마다 하나
+      ctl.append(h('span', { class: 'mb-q' }, t.flag + ' ' + t.name + (have ? ' · 지은 것: ' + have : '') + ' · ' + (free ? '🔨 이번엔 문제 없이 지어요' : '📝 문제를 맞히면 지어요')),
+        h('div', { class: 'mb-builds' }, [1, 2, 3].map(k => { const c = cost(i, k), done = hasB(lv, k); return h('button', { class: 'btn gold mb-build', type: 'button', disabled: done || money < c, onclick: () => onMove({ k: 'yes', lv: k }) }, h('b', {}, ['', '🏠', '🏢', '🏨'][k] + ' ' + BUILD[k]), h('small', {}, done ? '지었어요 ✔' : c + '만 · 통행료 +' + (toll(i, lv | (1 << (k - 1))) - toll(i, lv)) + '만')); })),
         h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'no' }) }, '안 지을래요')); }
   }
   return { el, update };

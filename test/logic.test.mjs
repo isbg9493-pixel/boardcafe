@@ -183,8 +183,12 @@ assert.equal(M.TILES.length, 24); assert.equal(M.TILES.filter(t => t.t === 'land
   assert.equal(M.move(m, 1, { k: 'roll' }), null, '차례 아님'); assert.equal(M.move(m, 0, { k: 'yes' }), null, '굴리기 전엔 못 삼');
   m = Object.assign(base(), { pos: [1, 0], ph: 'buy' }); let b = M.move(m, 0, { k: 'yes' }); assert.equal(b.own[1], 0); assert.equal(b.money[0], 130); assert.equal(b.turn, 0); assert.equal(b.ph, 'build', '산 자리에서 바로 건물을 고른다');
   assert.equal(M.move(b, 0, { k: 'no' }).turn, 1); assert.equal(M.move(b, 0, { k: 'yes', lv: 4 }), null); assert.equal(M.move(b, 0, { k: 'yes', lv: 0 }), null);
-  { let z = M.move(b, 0, { k: 'yes', lv: 3 }); assert.equal(z.ph, 'quiz'); assert.equal(z.qz.to, 3); z = M.move(z, 0, { k: 'ans', ok: 1 }); assert.equal(z.lv[1], 3, '호텔을 바로'); assert.equal(z.money[0], 130 - M.costTo(1, 0, 3)); assert.equal(M.costTo(1, 0, 3), M.buildCost(1) * 3);
-    const up = Object.assign(base(), { pos: [1, 0], ph: 'build', miss: [3, 0] }); up.own[1] = 0; up.lv[1] = 1; const u2 = M.move(up, 0, { k: 'yes', lv: 3 }); assert.equal(u2.lv[1], 3); assert.equal(u2.money[0], 150 - M.buildCost(1) * 2, '올려 지을 때는 차이만'); assert.equal(M.move(up, 0, { k: 'yes', lv: 1 }), null, '같은 건물은 못 지음');
+  { let z = M.move(b, 0, { k: 'yes', lv: 3 }); assert.equal(z.ph, 'quiz'); assert.equal(z.qz.to, 3); z = M.move(z, 0, { k: 'ans', ok: 1 }); assert.equal(z.lv[1], 4, '호텔만(비트 4)'); assert.equal(z.money[0], 130 - M.cost(1, 3)); assert.equal(M.cost(1, 3), M.buildCost(1) * 3);
+    // 한 땅에 종류별로 하나씩: 별장이 있어도 호텔을 더 짓고, 같은 건물은 또 못 짓는다. 통행료는 지은 것만큼 더해진다
+    const up = Object.assign(base(), { pos: [1, 0], ph: 'build', miss: [3, 0] }); up.own[1] = 0; up.lv[1] = 1; const u2 = M.move(up, 0, { k: 'yes', lv: 3 }); assert.equal(u2.lv[1], 5); assert.equal(u2.money[0], 150 - M.cost(1, 3)); assert.equal(M.move(up, 0, { k: 'yes', lv: 1 }), null, '같은 건물은 못 지음');
+    assert.ok(M.hasB(5, 1) && !M.hasB(5, 2) && M.hasB(5, 3)); assert.ok(M.toll(1, 0) < M.toll(1, 1) && M.toll(1, 1) < M.toll(1, 5) && M.toll(1, 5) < M.toll(1, 7)); assert.equal(M.toll(1, 7), Math.round(M.TILES[1].price * 3.5));
+    assert.equal(M.assets(Object.assign(base(), { own: base().own.map((o, i) => (i === 1 ? 0 : o)), lv: base().lv.map((v, i) => (i === 1 ? 7 : v)) }), 0), 150 + M.TILES[1].price + M.buildCost(1) * 6);
+    const full = Object.assign(base(), { pos: [23, 0], n: 0 }); full.own[1] = 0; full.lv[1] = 7; assert.equal(M.move(Object.assign(full, { ph: 'build', pos: [1, 0] }), 0, { k: 'yes' }), null, '다 지은 땅');
     const poor = Object.assign(base(), { pos: [1, 0], ph: 'build', money: [M.buildCost(1), 150] }); poor.own[1] = 0; assert.equal(M.move(poor, 0, { k: 'yes', lv: 2 }), null, '돈이 모자라면 못 지음'); assert.ok(M.move(poor, 0, { k: 'yes', lv: 1 })); }
   // 건물: 문제를 맞혀야 짓는다
   m = Object.assign(base(), { pos: [1, 0], ph: 'build' }); m.own[1] = 0; let q = M.move(m, 0, { k: 'yes' }); assert.equal(q.ph, 'quiz'); assert.equal(q.qz.why, 'build'); assert.equal(q.turn, 0); assert.equal(q.lv[1], 0);
