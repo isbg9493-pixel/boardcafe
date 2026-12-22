@@ -22,18 +22,21 @@ export function mount({ onMove }) {
   function build() {
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 0.1, 100), rd = new T.WebGLRenderer({ antialias: true, alpha: true });
     rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rd.shadowMap.enabled = true; stage.append(rd.domElement);
-    cam.position.set(0, 13.5, 10.5); cam.lookAt(0, 0, 0.6);
+    cam.position.set(8.8, 12.8, 8.8); cam.lookAt(0, 0, 0);
     scene.add(new T.HemisphereLight(0xffffff, 0x8a6a45, 1.15));
     const sun = new T.DirectionalLight(0xfff2d6, 1.6); sun.position.set(5, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); scene.add(sun);
     const base = new T.Mesh(new T.BoxGeometry(N * SZ + 0.9, 0.5, N * SZ + 0.9), new T.MeshStandardMaterial({ color: 0x2f6fd0, roughness: 0.45 })); base.position.y = -0.3; base.receiveShadow = true; scene.add(base);
-    const mid = new T.Mesh(new T.BoxGeometry((N - 2) * SZ - 0.1, 0.12, (N - 2) * SZ - 0.1), new T.MeshStandardMaterial({ roughness: 0.9, map: tex((g, w, hh) => { const gr = g.createLinearGradient(0, 0, w, hh); gr.addColorStop(0, '#bfe9ff'); gr.addColorStop(1, '#6fc3f7'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); g.textAlign = 'center'; g.font = '150px sans-serif'; g.globalAlpha = 0.9; g.fillText('🌍', w / 2, hh / 2 + 10); g.globalAlpha = 1; g.lineWidth = 12; g.strokeStyle = '#fff'; g.fillStyle = '#1f4fa8'; g.font = '700 58px Jua, sans-serif'; g.strokeText('세계 한 바퀴', w / 2, 96); g.fillText('세계 한 바퀴', w / 2, 96); }, 512, 512) })); mid.position.y = 0.02; scene.background = null; mid.receiveShadow = true; scene.add(mid);
+    const mid = new T.Mesh(new T.BoxGeometry((N - 2) * SZ - 0.1, 0.12, (N - 2) * SZ - 0.1), new T.MeshStandardMaterial({ roughness: 0.9, map: tex((g, w, hh) => { const gr = g.createLinearGradient(0, 0, w, hh); gr.addColorStop(0, '#bfe9ff'); gr.addColorStop(1, '#6fc3f7'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); g.textAlign = 'center'; g.translate(w / 2, hh / 2); g.rotate(-Math.PI / 4); g.translate(-w / 2, -hh / 2); g.font = '150px sans-serif'; g.globalAlpha = 0.9; g.fillText('🌍', w / 2, hh / 2 + 10); g.globalAlpha = 1; g.lineWidth = 12; g.strokeStyle = '#fff'; g.fillStyle = '#1f4fa8'; g.font = '700 58px Jua, sans-serif'; g.strokeText('세계 한 바퀴', w / 2, 96); g.fillText('세계 한 바퀴', w / 2, 96); }, 512, 512) })); mid.position.y = 0.02; scene.background = null; mid.receiveShadow = true; scene.add(mid);
     const ICON = { start: '🚩', key: '🔑', island: '🏝️', bonus: '🏅', ferry: '🚀', tax: '💝' };
     TILES.forEach((t, i) => {
       const [x, z] = xy(i), top = tex((g, w, hh) => {
-        g.fillStyle = '#fffdf6'; g.fillRect(0, 0, w, hh); g.fillStyle = t.t === 'land' ? GC[t.g] : '#e9e2d0'; g.fillRect(0, 0, w, 78);
-        g.strokeStyle = '#26233a'; g.lineWidth = 10; g.strokeRect(0, 0, w, hh); g.fillStyle = '#26233a'; g.textAlign = 'center';
-        g.font = '700 ' + (t.name.length > 4 ? 42 : 52) + 'px Jua, sans-serif'; g.fillText(t.name, w / 2, t.t === 'land' ? 158 : 140);
-        if (t.t === 'land') { g.font = '700 40px sans-serif'; g.fillText(t.price + '만', w / 2, 232); g.font = '58px sans-serif'; g.fillText(t.flag, w / 2, 58); g.font = '700 ' + (t.name.length > 4 ? 40 : 50) + 'px Jua, sans-serif'; } else { g.font = '84px sans-serif'; g.fillText(ICON[t.t], w / 2, 228); }
+        g.fillStyle = '#fffdf6'; g.fillRect(0, 0, w, hh);
+        g.fillStyle = t.t === 'land' ? GC[t.g] : '#e9e2d0'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w * 0.7, 0); g.lineTo(0, hh * 0.7); g.fill();
+        g.strokeStyle = '#26233a'; g.lineWidth = 10; g.strokeRect(0, 0, w, hh);
+        g.translate(w / 2, hh / 2); g.rotate(-Math.PI / 4); g.fillStyle = '#26233a'; g.textAlign = 'center';   // 여기부터 화면 기준 가로 글
+        g.font = '64px sans-serif'; g.fillText(t.t === 'land' ? t.flag : ICON[t.t], 0, -52);
+        g.font = '700 ' + (t.name.length > 4 ? 40 : t.name.length > 3 ? 48 : 56) + 'px Jua, sans-serif'; g.fillText(t.name, 0, 14);
+        if (t.t === 'land') { g.font = '700 38px sans-serif'; g.fillText(t.price + '만', 0, 62); }
       });
       const side = new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 0.7 }), mesh = new T.Mesh(new T.BoxGeometry(SZ - 0.06, 0.22, SZ - 0.06), [side, side, new T.MeshStandardMaterial({ map: top, roughness: 0.6 }), side, side, side]);
       mesh.position.set(x, 0.05, z); mesh.receiveShadow = true; mesh.castShadow = true; scene.add(mesh);
@@ -41,10 +44,10 @@ export function mount({ onMove }) {
     const pawns = [], houses = TILES.map(() => []), marks = TILES.map(() => null), dice = [0, 1].map(k => {
       const face = n => new T.MeshStandardMaterial({ roughness: 0.35, map: tex((g, w, hh) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, hh); g.fillStyle = n === 1 ? '#e2492b' : '#26233a'; const P = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.28, .28], [.72, .28], [.5, .5], [.28, .72], [.72, .72]], 6: [[.28, .25], [.72, .25], [.28, .5], [.72, .5], [.28, .75], [.72, .75]] }[n]; for (const [a, b] of P) { g.beginPath(); g.arc(a * w, b * hh, n === 1 ? 34 : 24, 0, 7); g.fill(); } }, 128, 128) });
       const d = new T.Mesh(new T.BoxGeometry(0.8, 0.8, 0.8), [face(3), face(4), face(1), face(6), face(2), face(5)]);   // +x 3 · −x 4 · +y 1 · −y 6 · +z 2 · −z 5
-      d.position.set(k ? 0.75 : -0.75, 0.55, 2.7); d.castShadow = true; scene.add(d); return d; });
+      d.position.set(k ? 2.3 : 1.2, 0.55, k ? 1.2 : 2.3); d.castShadow = true; scene.add(d); return d; });
     const TOP = { 1: [0, 0, 0], 2: [-Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 5: [Math.PI / 2, 0, 0], 6: [Math.PI, 0, 0] };   // 그 눈이 위로 오는 회전
     const g = { scene, cam, rd, pawns, houses, marks, dice, TOP, roll: 0, shown: [], alive: true };
-    const fit = () => { const w = stage.clientWidth || 600, hh = stage.clientHeight || 420; rd.setSize(w, hh); cam.aspect = w / hh; cam.position.set(0, w / hh < 1.05 ? 17.5 : 13.5, w / hh < 1.05 ? 13.5 : 10.5); cam.lookAt(0, 0, 0.6); cam.updateProjectionMatrix(); };
+    const fit = () => { const w = stage.clientWidth || 600, hh = stage.clientHeight || 420; rd.setSize(w, hh); cam.aspect = w / hh; const far = w / hh < 1.05 ? 1.45 : w / hh < 1.4 ? 1.15 : 1; cam.position.set(8.8 * far, 12.8 * far, 8.8 * far); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); };
     fit(); new ResizeObserver(fit).observe(stage);
     const clock = new T.Clock();
     (function loop() {
@@ -81,7 +84,7 @@ export function mount({ onMove }) {
         const hs = new T.Group(), dim = [[0.34, 0.26, 0.34], [0.36, 0.7, 0.36], [0.62, 0.5, 0.44]][lv - 1], wall = new T.Mesh(new T.BoxGeometry(...dim), lv === 2 ? new T.MeshStandardMaterial({ color: 0xf4f7ff, roughness: 0.3 }) : mat);
         const roof = lv === 2 ? new T.Mesh(new T.BoxGeometry(dim[0] + 0.06, 0.07, dim[2] + 0.06), mat) : new T.Mesh(new T.ConeGeometry(dim[0] * 0.85, 0.24, 4), new T.MeshStandardMaterial({ color: lv === 3 ? 0xe2492b : 0x26233a }));
         wall.position.y = dim[1] / 2; roof.position.y = dim[1] + (lv === 2 ? 0.035 : 0.12); if (lv !== 2) { roof.rotation.y = Math.PI / 4; if (lv === 3) roof.scale.set(1.25, 1, 0.9); }
-        wall.castShadow = roof.castShadow = true; hs.add(wall, roof); hs.position.set(x, 0.16, z - 0.38); g.scene.add(hs); g.houses[i].push(hs);
+        wall.castShadow = roof.castShadow = true; hs.add(wall, roof); hs.position.set(x - 0.3, 0.16, z - 0.3); g.scene.add(hs); g.houses[i].push(hs);
       }
     });
   }

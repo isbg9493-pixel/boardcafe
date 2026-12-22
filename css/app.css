@@ -274,7 +274,7 @@ button.qs-chip { cursor: pointer; touch-action: manipulation; } .qs-chip.on { ba
 
 /* 통영 한 바퀴 (3D 판) */
 .mb { display: grid; gap: 8px; justify-items: center; width: 100%; flex: none; }
-.mb-stage { width: min(100%, 860px); height: min(calc(100dvh - 330px), 520px); min-height: 260px; color: var(--cream); display: grid; place-items: center; text-align: center; }
+.mb-stage { width: min(100%, 860px); height: min(calc(100dvh - 300px), 580px); min-height: 260px; color: var(--cream); display: grid; place-items: center; text-align: center; }
 .mb-stage canvas { display: block; width: 100% !important; height: 100% !important; }
 .mb-log { background: var(--cream); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; font-weight: 800; text-align: center; min-height: 2.2em; max-width: 100%; box-shadow: 0 4px 0 rgba(38, 35, 58, .35); } .mb-log:empty { visibility: hidden; }
 .mb-ctl { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 60px; }
