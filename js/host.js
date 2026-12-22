@@ -5,7 +5,9 @@ import { $, h, clear, store, toast, ask, modal, shuffle, teamColor } from './uti
 import { GAMES, MODES, SEATC, P, cfgOf, newId, peopleText, openTable, endTable, rank, board, teamBoard, groupUp, myPts } from './core.js';
 import { miniBoard } from './games/four/view.js';
 import { SUBJECTS, listUnits, build as buildQs } from './bank.js';
-import { mountYut, mountBingo, mountSeven, orderOf } from './party/view.js';
+import { mountYut, mountBingo, mountSeven, mountSix, mountMask, orderOf } from './party/view.js';
+import * as X from './party/six.js';
+import * as M from './party/mask.js';
 import * as V from './party/seven.js';
 import * as Y from './party/yut.js';
 import * as B from './party/bingo.js';
@@ -146,7 +148,7 @@ function draw() {
       c.mode !== 'free' ? h('div', { class: 'gpick' }, Object.values(GAMES).map(g => h('button', { class: 'gpick-b g-' + g.id + (c.game === g.id ? ' on' : ''), type: 'button', onclick: () => H.api.update(path('cfg'), { game: g.id }) }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '' }), h('span', {}, g.name)))) : null,
       c.mode !== 'free' ? h('button', { class: 'btn gold big wide', disabled: !isOpen, onclick: startRound }, '▶ ' + ((H.cafe.rd || 0) + 1) + '라운드 시작 (' + GAMES[c.game].name + ')') : null),
     h('section', { class: 'panel' }, h('h3', {}, '🎉 다 같이 하기'), h('p', { class: 'hint' }, '반 전체가 이 화면(TV)을 보며 하는 게임이에요. 이 화면에서도, 자기 아이패드에서도 조작할 수 있어요.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupYut }, '🎋 윷놀이'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupBingo }, '🔤 주제 빙고'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupSeven }, '🃏 일곱 장'))),
+      h('div', { class: 'row' }, h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupYut }, '🎋 윷놀이'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupBingo }, '🔤 주제 빙고'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupSeven }, '🃏 일곱 장'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupSix }, '🌶 여섯 번째'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupMask }, '🎭 보석 탈'))),
     h('section', { class: 'panel' }, h('h3', {}, '📝 문제 범위'), h('p', { class: 'hint' }, '세계 한 바퀴에서 건물을 짓거나 통행료를 깎을 때 푸는 문제예요.'),
       h('p', {}, h('b', {}, H.cafe.qlabel || '기본 문제(두 자리 × 한 자리)'), H.cafe.qs ? ' · ' + Object.keys(H.cafe.qs).length + '문제' : ''),
       h('button', { class: 'btn small', onclick: pickQs }, '문제 고르기')),
@@ -274,7 +276,7 @@ function pickQs() {
 }
 
 
-/* ---------- 🎉 다 같이 하는 게임(윷놀이 · 주제 빙고 · 아슬아슬 일곱 장) — cafe/{code}/party. 이 화면(TV)이 공용 판이자 심판이다 ---------- */
+/* ---------- 🎉 다 같이 하는 게임(윷놀이 · 주제 빙고 · 아슬아슬 일곱 장 · 여섯 번째는 매워! · 보석 탈 주사위) — cafe/{code}/party. 이 화면(TV)이 공용 판이자 심판이다 ---------- */
 const onIds = () => Object.keys(players()).filter(u => players()[u].on).sort((a, b) => String(players()[a].n).localeCompare(String(players()[b].n), 'ko'));
 // 팀 나누기(아직 안 나눴거나 팀 수가 다르면 새로) → { 업데이트할 값, 팀별 인원 }
 function teamUp(n, fresh) {
@@ -321,6 +323,30 @@ function setupSeven() {
       H.api.update(path(), Object.assign(up, { party: { g: 'seven', at: now, sec: o.sec, mode: o.mode, odds: o.odds, units, s: V.init(n, o.goal, now) } })).catch(() => toast('시작하지 못했어요 — 보안 규칙을 새로 게시했는지 확인해요'));
     } }, { label: '취소' }]);
 }
+// 참가 단위 만들기(한 사람씩 또는 팀) → { up, units, n }
+function unitsFor(o) { let up = {}, units = {}; if (o.mode === 'team') { const t = teamUp(o.teams, false); up = t.up; units = t.units; } else shuffle(onIds()).forEach((u, i) => { units[u] = { n: players()[u].n, i }; }); return { up, units, n: Object.keys(units).length }; }
+const startParty = (up, party) => H.api.update(path(), Object.assign(up, { party })).catch(() => toast('시작하지 못했어요 — 보안 규칙을 새로 게시했는지 확인해요'));
+function setupSix() {
+  const o = { rounds: 1, sec: 30, mode: 'solo', teams: Math.min(4, Math.max(2, cfg().teamN || 2)) };
+  modal('🌶 여섯 번째는 매워! 시작하기', h('div', { class: 'hp' }, h('p', {}, '모두 동시에 카드 한 장을 골라요. 작은 수부터 줄에 붙이고, 여섯 번째가 되면 그 줄을 가져가요(벌점). 10명이 넘으면 줄 수를 늘려서 해요.'),
+    pick('참가', [['solo', '한 사람씩'], ['team', '팀으로']], () => o.mode, v => { o.mode = v; }), pick('팀 수(팀으로 할 때)', [[2, '2팀'], [3, '3팀'], [4, '4팀']], () => o.teams, v => { o.teams = v; }),
+    pick('판 수', [[1, '1판'], [2, '2판'], [3, '3판']], () => o.rounds, v => { o.rounds = v; }), pick('고르는 시간', [[20, '20초'], [30, '30초'], [45, '45초']], () => o.sec, v => { o.sec = v; })),
+    [{ label: '🌶 시작', kind: 'gold', fn: () => { const u = unitsFor(o); if (u.n < 2) return toast('두 명(두 팀)부터 할 수 있어요'); const now = H.api.now(); startParty(u.up, { g: 'six', at: now, sec: o.sec, mode: o.mode, units: u.units, s: X.init(u.n, o.rounds, now) }); } }, { label: '취소' }]);
+}
+function setupMask() {
+  const o = { laps: 1, sec: 30, bs: 15, mode: 'solo', teams: Math.min(4, Math.max(2, cfg().teamN || 2)) };
+  modal('🎭 보석 탈 주사위 시작하기', h('div', { class: 'hp' }, h('p', {}, '한 명이 주사위를 굴려 탈을 채우고, 나머지는 굴리기 전에 "어떻게 끝날지" 예측해요. 틀려도 점수를 잃지 않아요.'),
+    pick('참가', [['solo', '한 사람씩'], ['team', '팀으로']], () => o.mode, v => { o.mode = v; }), pick('팀 수(팀으로 할 때)', [[2, '2팀'], [3, '3팀'], [4, '4팀']], () => o.teams, v => { o.teams = v; }),
+    pick('바퀴 수(모두 몇 번씩 굴릴까)', [[1, '1번'], [2, '2번'], [3, '3번']], () => o.laps, v => { o.laps = v; }), pick('예측 시간', [[10, '10초'], [15, '15초'], [20, '20초']], () => o.bs, v => { o.bs = v; }), pick('굴리는 사람 시간', [[20, '20초'], [30, '30초'], [45, '45초']], () => o.sec, v => { o.sec = v; })),
+    [{ label: '🎭 시작', kind: 'gold', fn: () => { const u = unitsFor(o); if (u.n < 2) return toast('두 명(두 팀)부터 할 수 있어요'); const now = H.api.now(); startParty(u.up, { g: 'mask', at: now, sec: o.sec, mode: o.mode, units: u.units, s: M.init(u.n, o.laps, o.bs, now) }); } }, { label: '취소' }]);
+}
+const maskAuto = () => ptx(x => { const a = M.auto(x); return a ? M.move(x, a.seat, a.mv, H.api.now()) : null; });
+const sixAuto = () => ptx(x => { const a = X.auto(x); return a ? X.move(x, a.seat, a.mv, H.api.now()) : null; });
+function sixReveal() {   // 고른 카드를 모아 한꺼번에 공개한다(안 고른 친구는 가장 작은 카드)
+  const p = H.cafe.party, s = p && p.s; if (!s || s.ph !== 'pick') return;
+  const t = s.cnt || 0, picks = {}; orderOf(p).forEach((k, i) => { const x = (p.pk || {})[k]; if (x && x.t === t) picks[i] = x.c; });
+  ptx(x => X.reveal(x, picks, t, H.api.now())).then(() => H.api.remove(path('party/pk')).catch(() => { }));
+}
 const sevenAuto = () => ptx(x => { const a = V.auto(x); return a ? V.move(x, a.seat, a.mv, H.api.now()) : null; });
 const ptx = fn => H.api.tx(path('party/s'), s => (s == null ? null : (fn(s) ?? undefined))).catch(() => { });
 async function endParty() { if (await ask('다 같이 하는 게임을 끝내고 카페 화면으로 돌아갈까요?')) H.api.remove(path('party')); }
@@ -351,23 +377,36 @@ function partyTick() {
     const s = p.s || {}, now = H.api.now(), wait = s.ph === 'rdend' ? 8000 : s.ph === 'turn' || s.ph === 'pick' ? p.sec * 1000 + 1500 : 0;
     if (wait && now > (s.ta || 0) + wait && now - (H.lastAuto || 0) > 2500) { H.lastAuto = now; sevenAuto(); }
   }
+  if (p.g === 'six') {   // 모두 골랐거나 시간이 지나면 공개 · 줄 고르기 시간이 지나면 대신 고른다
+    const s = p.s || {}, now = H.api.now(), ok = now - (H.lastAuto || 0) > 2500, late = now > (s.ta || 0) + p.sec * 1000 + 1500;
+    if (s.ph === 'pick') { const all = orderOf(p).every((k, i) => !X.handOf(s, i).length || ((p.pk || {})[k] || {}).t === (s.cnt || 0)); if ((all || late) && ok) { H.lastAuto = now; sixReveal(); } }
+    else if (s.ph === 'choose' && late && ok) { H.lastAuto = now; sixAuto(); }
+  }
+  if (p.g === 'mask') {   // 예측 시간이 끝나면(모두 걸었으면) 굴리고, 굴리는 사람이 가만있으면 대신 두고, 결과는 7초 뒤 다음 사람
+    const s = p.s || {}, now = H.api.now(), ok = now - (H.lastAuto || 0) > 2500, el = now - (s.ta || 0);
+    const go = s.ph === 'bet' ? el > s.bs * 1000 + 1000 || (M.allBet(s) && el > 1500) : s.ph === 'out' ? el > 7000 : s.ph !== 'end' && el > p.sec * 1000 + 1500;
+    if (go && ok) { H.lastAuto = now; maskAuto(); }
+  }
   if (H.pv) H.pv.update(H.cafe.party, { key: '', host: true, now: H.api.now() });
 }
 function drawParty() {
-  const p = H.cafe.party, G = p.g === 'yut' ? '🎋 윷놀이' : p.g === 'seven' ? '🃏 아슬아슬 일곱 장' : '🔤 주제 빙고', s = p.s || {};
+  const p = H.cafe.party, G = p.g === 'yut' ? '🎋 윷놀이' : p.g === 'seven' ? '🃏 아슬아슬 일곱 장' : p.g === 'six' ? '🌶 여섯 번째는 매워!' : p.g === 'mask' ? '🎭 보석 탈 주사위' : '🔤 주제 빙고', s = p.s || {};
   if (!H.pv || H.pvAt !== p.at) {   // 판 화면은 한 번만 만든다(1초마다 다시 그리니까)
     H.pvAt = p.at;
-    H.pv = p.g === 'yut' ? mountYut({ onMove: mv => ptx(x => Y.move(x, x.turn, mv)) }) : p.g === 'seven' ? mountSeven({ onMove: mv => ptx(x => V.move(x, mv.k === 'next' ? 0 : V.actor(x), mv, H.api.now())) }) : mountBingo({});
+    H.pv = p.g === 'yut' ? mountYut({ onMove: mv => ptx(x => Y.move(x, x.turn, mv)) }) : p.g === 'seven' ? mountSeven({ onMove: mv => ptx(x => V.move(x, mv.k === 'next' ? 0 : V.actor(x), mv, H.api.now())) })
+      : p.g === 'six' ? mountSix({ onPick: () => { }, onTake: r => ptx(x => X.move(x, x.who, { k: 'take', r }, H.api.now())) }) : p.g === 'mask' ? mountMask({ onMove: mv => ptx(x => M.move(x, x.turn, mv, H.api.now())) }) : mountBingo({});
     H.pbar = h('div', { class: 'pt-ctl' });
     const top = h('header', { class: 'bar hbar' }, h('h1', { class: 'bar-t' }, G, h('small', {}, ' 다 같이')), h('span', { class: 'hstat' }, '👋 ', h('b', {}, onIds().length), '명'), h('span', { class: 'bar-code' }, h('small', {}, '카페'), H.code));
     clear(app).append(top, h('main', { class: 'pt-host pt-' + p.g }, H.pv.el, H.pbar));
     clearInterval(H.ptick); H.ptick = setInterval(partyTick, 1000);
   }
   H.pv.update(p, { key: '', host: true, now: H.api.now() });
-  const btn = (t, fn, cls) => h('button', { class: 'btn ' + (cls || ''), type: 'button', onclick: fn }, t), again = () => (p.g === 'yut' ? setupYut() : p.g === 'seven' ? setupSeven() : setupBingo());
+  const btn = (t, fn, cls) => h('button', { class: 'btn ' + (cls || ''), type: 'button', onclick: fn }, t), again = () => (p.g === 'yut' ? setupYut() : p.g === 'seven' ? setupSeven() : p.g === 'six' ? setupSix() : p.g === 'mask' ? setupMask() : setupBingo());
   clear(H.pbar).append(...(p.g === 'yut'
     ? [s.win == null ? btn('🤖 이 차례 대신 두기', () => ptx(x => { const mv = Y.auto(x, x.turn); return mv ? Y.move(x, x.turn, mv) : null; })) : btn('🎋 한 판 더', again, 'gold')]
     : p.g === 'seven' ? [s.ph === 'end' ? btn('🃏 한 판 더', again, 'gold') : btn(s.ph === 'rdend' ? '▶ 다음 판' : '🤖 이 차례 대신 하기', sevenAuto)]
+    : p.g === 'six' ? [s.ph === 'end' ? btn('🌶 한 판 더', again, 'gold') : s.ph === 'pick' ? btn('📣 지금 공개하기', sixReveal) : btn('🤖 대신 줄 고르기', sixAuto)]
+    : p.g === 'mask' ? [s.ph === 'end' ? btn('🎭 한 판 더', again, 'gold') : btn(s.ph === 'bet' ? '🎲 예측 마감하고 굴리기' : s.ph === 'out' ? '▶ 다음 사람' : '🤖 이 차례 대신 하기', maskAuto)]
     : [s.ph === 'fill' ? btn('⏱ 30초 더', () => H.api.update(path('party'), { endAt: Math.max(p.endAt, H.api.now()) + 30000 })) : null, s.ph === 'fill' ? btn('📣 지금 부르기 시작', bingoStartCall, 'gold') : null,
       s.ph === 'call' ? btn('🤖 이 차례 대신 부르기', () => bingoCall()) : null,
       s.ph === 'call' ? btn('✍️ 낱말 직접 부르기', async () => { const { askText } = await import('./util.js'); const w = await askText('지금 차례 친구가 말한 낱말을 적어요'); if (w) bingoCall(String(w).trim()); }) : null,

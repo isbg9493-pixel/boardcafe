@@ -358,4 +358,39 @@ for (const pHit of [0, 0.5, 0.9]) { let g = V.init(5, 100, 0), k = 0; while (g.p
   assert.equal(g.ph, 'end'); assert.ok(g.tot[g.win] >= 100); assert.ok(g.P.every(p => new Set(p.nums).size === p.nums.length || p.st === 'bust')); }
 assert.ok(V.risk(mk([5, 5, 3, 1], [{ st: 'in', nums: [5] }, { st: 'in' }]), 0) === 0.5);
 }
+// 20. 다 같이 하는 게임: 여섯 번째는 매워!(고추 수·줄 붙이기·여섯 번째·작은 카드는 줄 고르기·판 끝) · 보석 탈 주사위(층 규칙·끝나는 다섯 가지·예측 점수·다시 굴리기)
+{ const S = await import('../js/party/six.js'), M = await import('../js/party/mask.js');
+const thin = x => JSON.parse(JSON.stringify(x, (k, v) => (Array.isArray(v) ? (v.length ? Object.assign({}, v) : undefined) : v)));
+assert.deepEqual([55, 44, 30, 15, 7].map(S.heads), [7, 5, 3, 2, 1]); assert.equal(Array.from({ length: 104 }, (_, i) => S.heads(i + 1)).reduce((a, b) => a + b), 171);
+let s = S.init(4, 1, 0); assert.equal(s.rows.length, 4); assert.equal(s.hand[0].length, 10); assert.equal(S.init(18, 1, 0).R, 8); assert.equal(S.init(18, 1, 0).hs, 5);
+const mk = (rows, hand) => ({ n: hand.length, R: rows.length, hs: 10, rd: 1, rounds: 1, t: 1, ph: 'pick', rows, hand, pen: hand.map(() => 0), cnt: 0 });
+s = S.reveal(mk([[10], [20, 21, 22, 23, 24], [50]], [[25, 90], [12, 91], [51, 92]]), { 0: 25, 1: 12, 2: 51 }, 0, 1);
+assert.deepEqual(s.rows, [[10, 12], [25], [50, 51]]); assert.equal(s.pen[0], S.rowHeads([20, 21, 22, 23, 24]), '여섯 번째 → 줄을 가져감'); assert.equal(s.ph, 'pick'); assert.equal(s.t, 2); assert.deepEqual(s.hand[0], [90]);
+assert.equal(S.reveal(mk([[10]], [[25, 90]]), { 0: 25 }, 5, 1), null, '늦게 온 공개는 무시');
+s = S.reveal(mk([[10], [30, 40]], [[5, 90], [35, 91]]), { 0: 5, 1: 35 }, 0, 1); assert.equal(s.ph, 'choose'); assert.equal(s.who, 0); assert.equal(S.move(s, 1, { k: 'take', r: 0 }, 2), null);
+assert.deepEqual(S.auto(s).mv, { k: 'take', r: 0 }); s = S.move(thin(s), 0, { k: 'take', r: 1 }, 2); assert.deepEqual(s.rows, [[10, 35], [5]], '줄을 가져간 뒤 나머지 카드가 이어서 놓임'); assert.equal(s.pen[0], 6);
+s = S.reveal(mk([[10]], [[12], [11, 13]]), {}, 0, 1); assert.deepEqual(s.rows, [[10, 11, 12]], '안 고르면 가장 작은 카드'); assert.equal(s.ph, 'pick');
+for (const n of [2, 5, 10, 18]) { let g = S.init(n, 2, 0), k = 0; while (g.ph !== 'end' && k++ < 3000) { g = thin(g); if (g.ph === 'pick') { const pk = {}; for (let i = 0; i < n; i++) { const h = S.handOf(g, i); if (h.length) pk[i] = h[Math.floor(Math.random() * h.length)]; } g = S.reveal(g, pk, g.cnt || 0, k); } else { const a = S.auto(g); g = S.move(g, a.seat, a.mv, k); } assert.ok(g); }
+  assert.equal(g.ph, 'end'); assert.equal(g.pen[g.win], Math.min(...g.pen)); }
+// 보석 탈
+const seq = arr => { let i = 0; return () => (arr[i++ % arr.length] - 1) / 6 + 0.01; };   // 주사위 눈을 정해 준다
+let m = M.init(3, 1, 15, 0); assert.equal(M.move(m, 1, { k: 'dice', n: 3 }, 0), null); assert.equal(M.move(m, 0, { k: 'dice', n: 7 }, 0).pts[0], 1, '주사위 7개는 4점'); 
+m = M.move(m, 0, { k: 'dice', n: 3 }, 0); assert.equal(m.ph, 'bet'); assert.equal(M.move(m, 0, { k: 'bet', o: 'bust' }, 1), null, '굴리는 사람은 예측 못 함'); assert.equal(M.move(m, 0, { k: 'roll' }, 1), null, '예측 시간이 안 끝남');
+m = M.move(thin(m), 1, { k: 'bet', o: 'stop' }, 1); m = M.move(thin(m), 2, { k: 'bet', o: 'stop' }, 1); m = M.move(thin(m), 1, { k: 'bet', o: 'bust' }, 1); assert.equal(M.move(thin(m), 1, { k: 'bet', o: 'gem' }, 1), null, '칩은 2개');
+m = M.move(thin(m), 2, { k: 'bet', o: 'dbl' }, 1); assert.ok(M.allBet(m)); m = M.move(thin(m), 0, { k: 'roll' }, 2, seq([2, 2, 4])); assert.equal(m.ph, 'place'); assert.deepEqual(m.roll, [2, 2, 4]);
+assert.ok(M.canPut(m, 2, [0, 1])); assert.ok(!M.canPut(m, 2, [0, 2])); assert.ok(!M.canPut(m, 3, [0]));
+m = M.move(thin(m), 0, { k: 'put', v: 2, idx: [0, 1] }, 3); assert.equal(m.ph, 'roll'); assert.equal(m.free, 1); assert.equal(m.hi, 2);
+m = M.move(thin(m), 0, { k: 'stop' }, 4); assert.equal(m.out, 'stop'); assert.equal(m.gain, 2); assert.deepEqual(m.pts, [7, 7, 6], '그만: 먼저 건 친구 2점 · 다음 친구 1점'); m = M.move(thin(m), 2, { k: 'next' }, 5); assert.equal(m.turn, 1); assert.equal(m.ph, 'dice');
+const st = (o) => Object.assign({ n: 2, laps: 1, lap: 1, turn: 0, bs: 15, pts: [5, 5], rr: [0, 0], cnt: 0, hi: 0, nose: 0, bets: [], put: [], roll: [], free: 3, nd: 3 }, o);
+m = M.move(st({ ph: 'roll', hi: 4, put: [{ v: 4, w: false }], free: 2 }), 0, { k: 'roll' }, 1, seq([1, 3])); assert.equal(m.out, 'bust', '아래층만 나오면 꽝'); assert.equal(m.gain, 0);
+m = M.move(st({ ph: 'roll', hi: 4, put: [{ v: 4, w: false }], free: 2, rr: [1, 0] }), 0, { k: 'roll' }, 1, seq([1, 3])); assert.equal(m.ph, 'place', '🔄 표가 있으면 기회'); m = M.move(thin(m), 0, { k: 'again' }, 2, seq([5, 5, 1])); assert.equal(m.free, 3); assert.equal(m.rr[0], 0);
+assert.ok(!M.canPut(m, 5, [0, 1]), '보석은 하나만'); m = M.move(thin(m), 0, { k: 'put', v: 5, idx: [0] }, 3); assert.equal(m.out, 'gem'); assert.equal(m.gain, 8);
+m = M.move(st({ ph: 'place', roll: [6, 6, 6] }), 0, { k: 'put', v: 5, idx: [1] }, 1); assert.equal(m.jack, undefined); assert.equal(m.gain, 5);
+m = M.move(st({ ph: 'place', roll: [6, 2], free: 2, hi: 4, put: [{ v: 4, w: true }] }), 0, { k: 'put', v: 5, idx: [0] }, 1); assert.equal(m.jack, 'mad'); assert.equal(m.gain, 10, '만능만으로 보석: 한 개에 5점');
+m = M.move(st({ ph: 'place', roll: [1, 1, 1] }), 0, { k: 'put', v: 1, idx: [0, 1, 2] }, 1); assert.equal(m.out, 'run'); assert.equal(m.gain, 16, '이만 가득: 3 + 3 + 10');
+m = M.move(st({ ph: 'place', roll: [5], free: 1, hi: 4, put: [{ v: 1 }, { v: 2 }, { v: 2 }, { v: 3 }, { v: 4 }, { v: 4, w: true }] }), 0, { k: 'put', v: 5, idx: [0] }, 1); assert.equal(m.out, 'dbl'); assert.equal(m.jack, 'full'); assert.equal(m.gain, 3 + 1 + 6 + 5 + 5 + 20); assert.equal(m.rr[0], 1, '코를 놓으면 🔄 표');
+m = M.move(st({ ph: 'place', roll: [1, 1], free: 2, hi: 3, put: [{ v: 3, w: false }] }), 0, { k: 'nose' }, 1, seq([3, 3, 4])); assert.equal(m.free, 3); assert.equal(m.put.length, 0); assert.equal(m.nose, 1);
+for (const n of [2, 6, 18]) { let g = M.init(n, 2, 15, 0), k = 0; while (g.ph !== 'end' && k++ < 6000) { g = thin(g); if (g.ph === 'bet' && Math.random() < 0.7) { const b = M.move(g, 1 + Math.floor(Math.random() * (n - 1)), { k: 'bet', o: M.OUTS[Math.floor(Math.random() * 5)] }, k); if (b) { g = b; continue; } } const a = M.auto(g); g = M.move(g, a.seat, a.mv, k); assert.ok(g, '수가 막힘'); }
+  assert.equal(g.ph, 'end'); assert.equal(g.pts[g.win], Math.max(...g.pts)); }
+}
 console.log('✅ logic tests passed');

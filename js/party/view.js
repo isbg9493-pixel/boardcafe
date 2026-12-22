@@ -4,11 +4,13 @@ import { h, clear, modal } from '../util.js';
 import * as Y from './yut.js';
 import * as B from './bingo.js';
 import * as V from './seven.js';
+import * as X from './six.js';
+import * as M from './mask.js';
 
 const A = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);
 export const TEAMC = ['#ff6a4d', '#3d8bff', '#36c98a', '#ffb020'];
 export const orderOf = p => Object.keys((p && p.units) || {}).sort((a, b) => (p.units[a].i || 0) - (p.units[b].i || 0));
-const put = (el, ...kids) => { clear(el).append(...kids.flat().filter(k => k != null && k !== false)); return el; };   // null 은 빼고 붙인다
+const put = (el, ...kids) => { clear(el).append(...kids.flat(Infinity).filter(k => k != null && k !== false)); return el; };   // null 은 빼고 붙인다
 const S = (tag, attrs, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) e.setAttribute(k, v); for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); return e; };
 
 /* ───────── 🎋 윷놀이 ───────── */
@@ -183,6 +185,91 @@ export function mountSeven({ onMove }) {
         h('div', { class: 'sv-cards' }, q.nums.map(c => cardEl(c, fresh && lastEv.includes(c) ? 'new' : '')), q.st === 'bust' && q.dup != null ? cardEl(q.dup, 'dup') : null, q.mods.map(c => cardEl(c, fresh && lastEv.includes(c) ? 'new' : '')), q.sc ? h('i', { class: 'sv-c sc' }, '🛟') : null, !q.nums.length && !q.mods.length && !q.sc ? h('small', { class: 'sv-none' }, '아직 카드 없음') : null),
         h('div', { class: 'sv-st ' + stt[1] }, stt[0], q.st === 'in' && q.nums.length < 7 ? h('small', {}, ' · 숫자 ' + q.nums.length + '/7') : null)); }));
     if (!ctx.host && me < 0) grid.append(h('p', { class: 'yt-log' }, '이번 게임은 구경만 할 수 있어요'));
+  }
+  return { el, update };
+}
+
+/* ───────── 🌶 여섯 번째는 매워! ───────── */
+export const SIX_GUIDE = ['모두 동시에 내 카드 가운데 한 장을 골라요. 다른 친구가 뭘 골랐는지는 몰라요.', '다 고르면 작은 수부터 차례로 줄에 붙여요. 내 카드보다 작으면서 가장 가까운 수 옆에 붙어요. (줄 끝이 20, 35, 60 일 때 → 내 카드 40 은 35 옆에)', '조심! 한 줄에 카드는 5장까지예요. 내 카드가 여섯 번째가 되면 그 줄 5장을 내가 다 가져가요. 내 카드는 새 줄의 첫 장이 돼요.', '가져간 카드의 고추(🌶) 수가 벌점이에요. 고추가 많은 카드: 55 는 7개, 11·22·33… 은 5개, 10·20·30… 은 3개, 5·15·25… 는 2개.', '내 카드가 모든 줄 끝보다 작으면, 줄 하나를 골라서 가져가야 해요. 고추가 적은 줄을 골라요.', '카드를 다 쓰면 끝! 벌점(고추)이 가장 적은 사람이 이겨요.'];
+const sixCard = (c, cls) => h('i', { class: 'sx-c h' + X.heads(c) + (cls ? ' ' + cls : '') }, h('b', {}, c), h('small', {}, '🌶'.repeat(Math.min(X.heads(c), 3)) + (X.heads(c) > 3 ? '×' + X.heads(c) : '')));
+export function mountSix({ onPick, onTake }) {
+  const head = h('div', { class: 'bg-head' }), tip = h('p', { class: 'bg-tip' }), rowsEl = h('div', { class: 'sx-rows' }), logEl = h('div', { class: 'sx-log' }), handEl = h('div', { class: 'sx-hand' }), score = h('div', { class: 'sx-score' }), el = h('div', { class: 'sx' }, head, tip, rowsEl, logEl, handEl, score);
+  let sig = '', timeEl = null, shown = -1;
+  function update(p, ctx) {
+    const s = p.s || {}, order = orderOf(p), me = order.indexOf(ctx.key), name = i => (p.units[order[i]] || {}).n || (i + 1) + '번', pk = p.pk || {}, picked = i => { const x = pk[order[i]]; return x && x.t === (s.cnt || 0) ? x.c : null; };
+    const left = s.ph === 'pick' || s.ph === 'choose' ? Math.max(0, Math.ceil(((s.ta || 0) + (p.sec || 30) * 1000 - ctx.now) / 1000)) : null;
+    const now = JSON.stringify([s, ctx.key, pk, Object.keys(p.units || {})]);
+    if (now === sig) { if (timeEl && left != null) { timeEl.textContent = left + '초'; timeEl.parentNode.classList.toggle('hot', left <= 5); } return; }
+    sig = now; const fresh = s.cnt !== shown; shown = s.cnt;
+    const rows = A(s.rows).map(A), hand = me >= 0 ? X.handOf(s, me) : [], mine = me >= 0 ? picked(me) : null, choosing = s.ph === 'choose', canTake = choosing && (ctx.host || me === s.who), log = A(s.log), q = A(s.q);
+    timeEl = h('b', {}, left != null ? left + '초' : '–');
+    put(head, h('div', { class: 'bg-topic' }, h('small', {}, '판'), h('b', {}, (s.rd || 1) + ' / ' + (s.rounds || 1))), h('div', {}, h('small', {}, '차례'), h('b', {}, Math.min(s.t || 1, s.hs || 1) + ' / ' + (s.hs || 1))), h('div', { class: 'bg-time' }, h('small', {}, '남은 시간'), timeEl),
+      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🌶 여섯 번째는 매워! 하는 방법', h('ol', { class: 'hp-steps' }, SIX_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
+    const waitN = order.filter((_, i) => X.handOf(s, i).length && picked(i) == null).length;
+    tip.className = 'bg-tip' + ((s.ph === 'pick' && me >= 0 && mine == null) || canTake ? ' turn' : '');
+    tip.textContent = s.ph === 'end' ? '🎉 끝! ' + name(s.win) + ' 승리 — 고추가 가장 적어요 (🌶 ' + ((s.pen || {})[s.win] || 0) + ')'
+      : choosing ? '⚠️ ' + name(s.who) + '의 카드 ' + (q[0] || {}).c + ' 는 모든 줄보다 작아요. ' + (canTake ? '가져갈 줄을 눌러요!' : '가져갈 줄을 고르는 중…')
+        : me >= 0 && mine == null ? '낼 카드 한 장을 골라요. 다 고르면 한꺼번에 공개돼요.' : me >= 0 ? '골랐어요! (' + mine + ') 바꾸고 싶으면 다른 카드를 눌러요. 아직 ' + waitN + '명이 고르는 중…' : '카드를 고르는 중… 아직 ' + waitN + '명';
+    put(rowsEl, rows.map((row, r) => { const hs = X.rowHeads(row), newC = fresh ? log.filter(e => e.r === r).map(e => e.c) : [];
+      const kids = [h('span', { class: 'sx-rn' }, (r + 1) + '번 줄'), row.map(c => sixCard(c, newC.includes(c) ? 'new' : '')), Array.from({ length: 5 - row.length }, () => h('i', { class: 'sx-c slot' })), h('i', { class: 'sx-c boom' }, '💥', h('small', {}, '여섯 번째')), h('span', { class: 'sx-rh' + (row.length >= 5 ? ' full' : '') }, '🌶 ' + hs)];
+      return canTake ? h('button', { class: 'sx-row take', type: 'button', onclick: () => onTake(r) }, kids, h('em', {}, '이 줄 가져가기')) : h('div', { class: 'sx-row' + (row.length >= 5 ? ' full' : '') }, kids); }));
+    put(logEl, log.length ? [h('small', {}, '방금:'), log.map(e => h('span', { class: e.took ? 'took' : '' }, name(e.by) + ' ' + e.c + (e.took ? ' → 💥 ' + (e.r + 1) + '번 줄 가져감 (🌶 ' + e.took + ')' : ' → ' + (e.r + 1) + '번 줄'))), q.length ? h('span', { class: 'wait' }, '기다리는 카드: ' + q.map(x => x.c).join(', ')) : null] : null);
+    put(handEl, me >= 0 && s.ph !== 'end' ? [h('small', {}, hand.length ? '내 카드' : '카드를 다 썼어요'), h('div', {}, hand.map(c => { const b = h('button', { class: 'sx-hb' + (mine === c ? ' on' : ''), type: 'button', disabled: s.ph !== 'pick', onclick: () => onPick(c, s.cnt || 0) }, sixCard(c)); return b; }))] : null);
+    const rk = X.ranking(s);
+    put(score, rk.map((r, k) => h('span', { class: 'sx-u' + (r.i === me ? ' me' : '') + (s.ph === 'end' && k === 0 ? ' top' : '') + (choosing && r.i === s.who ? ' on' : ''), style: p.mode === 'team' ? { '--tc': TEAMC[r.i % TEAMC.length] } : {} }, h('b', {}, name(r.i)), ' 🌶 ' + r.v, s.ph === 'pick' && X.handOf(s, r.i).length ? h('i', { class: picked(r.i) != null ? 'ok' : '' }, picked(r.i) != null ? '✔' : '…') : null)));
+    if (!ctx.host && me < 0) score.append(h('p', { class: 'yt-log' }, '이번 게임은 구경만 할 수 있어요'));
+  }
+  return { el, update };
+}
+
+/* ───────── 🎭 보석 탈 주사위 ───────── */
+export const MASK_GUIDE = ['한 명이 주사위를 굴려요(굴리는 사람). 나머지는 "어떻게 끝날까?"를 예측해요.', '굴리는 사람: 주사위를 굴린 뒤, 같은 눈끼리 골라서 탈의 그 층에 놓아요. 1·2 는 이, 3 은 코, 4 는 눈(2개까지), 5 는 이마 보석(1개)이에요.', '조심! 한 번 놓으면 그보다 아래층에는 못 놓아요. (⭕ 2 를 놓은 뒤 4 를 놓기  ❌ 4 를 놓은 뒤 2 를 놓기)', '🎭 탈 그림(6)은 만능이에요. 아무 층에나 놓을 수 있어요.', '놓은 뒤에는 남은 주사위를 또 굴리거나, 「그만」 하고 점수를 받아요. 굴렸는데 놓을 게 하나도 없으면 꽝! 0점이에요.', '점수: 이·코는 1점, 눈은 3점, 보석은 5점. 보석을 놓으면 바로 끝나요. 주사위를 다 놓으면 점수를 더 받아요.', '예측하는 사람: 굴리기 전에 칩 2개를 걸어요. 꽝 · 그만 · 보석 완성 · 다 놓음 · 완벽 가운데 골라요. 맞으면 점수를 받고, 틀려도 잃지 않아요. 빨리 걸수록 많이 받아요.', '🔄 표를 쓰면 주사위 하나를 더 받아서 다시 굴려요. 「코 파기」는 놓아 둔 3 하나를 빼서 다시 굴리는 거예요(한 차례에 2번).', '모두 돌아가며 굴리고 나면 끝! 점수가 가장 많은 사람이 이겨요.'];
+const OUTN = { bust: ['💥', '꽝', '놓을 게 없음'], stop: ['✋', '그만', '주사위를 남기고 멈춤'], gem: ['💎', '보석 완성', '보석을 놓고 주사위가 남음'], run: ['🎲', '다 놓음', '보석 없이 주사위를 다 놓음'], dbl: ['🌟', '완벽', '주사위를 다 놓고 보석까지'] };
+const TIER = [[5, '💎 이마 보석', '1개 · 5점'], [4, '👀 눈', '2개까지 · 3점'], [3, '👃 코', '1점'], [2, '😁 윗니', '1점'], [1, '😁 아랫니', '1점']];
+const iga = n => { const c = String(n).charCodeAt(String(n).length - 1); return n + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'); };   // 받침에 맞는 이/가
+const die = (d, cls) => h('i', { class: 'mk-d' + (d === 6 ? ' w' : '') + (cls ? ' ' + cls : '') }, d === 6 ? '🎭' : d);
+export function mountMask({ onMove }) {
+  const head = h('div', { class: 'bg-head' }), board = h('div', { class: 'mk-board' }), act = h('div', { class: 'mk-act' }), bets = h('div', { class: 'mk-bets' }), score = h('div', { class: 'sx-score' }), el = h('div', { class: 'mk' }, head, h('div', { class: 'mk-main' }, board, act, bets), score);
+  let sig = '', timeEl = null, shown = -1, sel = [], selCnt = -1;
+  function update(p, ctx) {
+    const s = p.s || {}, order = orderOf(p), me = order.indexOf(ctx.key), name = i => (p.units[order[i]] || {}).n || (i + 1) + '번', T = s.turn || 0, mine = ctx.host || me === T, betting = s.ph === 'bet';
+    const lim = betting ? s.bs : s.ph === 'out' ? 7 : p.sec || 30, left = s.ph !== 'end' ? Math.max(0, Math.ceil(((s.ta || 0) + lim * 1000 - ctx.now) / 1000)) : null;
+    if (selCnt !== s.cnt) { sel = []; selCnt = s.cnt; }
+    const now = JSON.stringify([s, ctx.key, sel, betting && left === 0, Object.keys(p.units || {})]);
+    if (now === sig) { if (timeEl && left != null) { timeEl.textContent = left + '초'; timeEl.parentNode.classList.toggle('hot', left <= 5 && s.ph !== 'out'); } return; }
+    sig = now; const fresh = s.cnt !== shown; shown = s.cnt;
+    const roll = A(s.roll), placed = A(s.put), bl = A(s.bets), pts = i => (s.pts && s.pts[i]) || 0, rr = i => (s.rr && s.rr[i]) || 0;
+    const btn = (t, fn, cls, dis) => h('button', { class: 'btn ' + (cls || ''), type: 'button', disabled: !!dis, onclick: fn }, t);
+    timeEl = h('b', {}, left != null ? left + '초' : '–');
+    put(head, h('div', { class: 'bg-topic' }, h('small', {}, '바퀴'), h('b', {}, (s.lap || 1) + ' / ' + (s.laps || 1))), h('div', {}, h('small', {}, '굴리는 사람'), h('b', {}, s.ph === 'end' ? '–' : name(T))), h('div', { class: 'bg-time' }, h('small', {}, betting ? '예측 시간' : '남은 시간'), timeEl),
+      h('button', { class: 'btn small', type: 'button', onclick: () => modal('🎭 보석 탈 주사위 하는 방법', h('ol', { class: 'hp-steps' }, MASK_GUIDE.map(t => h('li', {}, h('p', {}, t))))) }, '📖 방법'));
+    // 탈(다섯 층)
+    put(board, h('h4', {}, '🎭 ' + (s.ph === 'end' ? '보석 탈' : name(T) + '의 탈')), TIER.map(([v, n, d]) => { const here = placed.filter(x => x.v === v), ok = s.ph === 'place' && mine && M.canPut(s, v, sel), low = s.ph !== 'dice' && s.ph !== 'bet' && v < (s.hi || 0);
+      const kids = [h('span', { class: 'mk-tn' }, h('b', {}, v), n, h('small', {}, d)), h('span', { class: 'mk-td' }, here.map(x => die(x.w ? 6 : v, 'on')), v === 4 || v === 5 ? Array.from({ length: Math.max(0, M.CAP[v] - here.length) }, () => h('i', { class: 'mk-d slot' })) : null)];
+      return ok ? h('button', { class: 'mk-tier go', type: 'button', onclick: () => onMove({ k: 'put', v, idx: sel.slice() }) }, kids, h('em', {}, '여기에 놓기')) : h('div', { class: 'mk-tier' + (low ? ' low' : '') }, kids); }));
+    // 가운데: 지금 할 일
+    const kids = [];
+    if (s.ph === 'dice') { kids.push(h('h3', {}, name(T) + ' — 주사위를 몇 개 굴릴까요?')); if (mine) kids.push(h('div', { class: 'sv-btns' }, [3, 5, 7].map(n => btn(['🎲 ' + n + '개', h('small', {}, M.COST[n] ? ' (' + M.COST[n] + '점 내기)' : ' (공짜)')], () => onMove({ k: 'dice', n }), n === 3 ? 'gold' : '', pts(T) < M.COST[n]))), h('small', {}, '많이 굴리면 많이 놓을 수 있지만, 점수를 먼저 내야 해요.')); else kids.push(h('p', {}, '고르는 중…')); }
+    else if (betting) { const ready = M.allBet(s) || left === 0; kids.push(h('h3', {}, '🔮 예측 시간! 주사위 ' + s.nd + '개'), h('p', {}, iga(name(T)) + ' 어떻게 끝날까요? 칩을 걸어요.')); if (mine) kids.push(btn('🎲 굴리기', () => onMove({ k: 'roll', force: ctx.host }), 'gold big', !ready && !ctx.host), !ready ? h('small', {}, '친구들이 예측할 시간을 줘요') : null); }
+    else if (s.ph === 'place') { const any = M.canPlace(s);
+      kids.push(h('h3', {}, mine ? (any ? '① 같은 눈 주사위를 누르고 ② 놓을 층을 눌러요' : '놓을 수 있는 주사위가 없어요!') : iga(name(T)) + ' 고르는 중…'),
+        h('div', { class: 'mk-roll' + (fresh ? ' new' : '') }, roll.map((d, i) => { const e = die(d, sel.includes(i) ? 'sel' : ''); if (!mine) return e; const b = h('button', { class: 'mk-db', type: 'button', onclick: () => { sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel.filter(x => roll[x] === 6 || d === 6 || roll[x] === d), i]; update(p, ctx); } }, e); return b; })));
+      if (mine) kids.push(h('div', { class: 'sv-btns' }, M.canAgain(s) ? btn('🔄 표 쓰고 다시 굴리기 (' + rr(T) + '장)', () => onMove({ k: 'again' })) : null, M.canNose(s) ? btn('👃 코 파기 — 3 하나 빼고 다시', () => onMove({ k: 'nose' })) : null, !any ? btn('💥 꽝 받아들이기', () => onMove({ k: 'bust' }), 'red') : null), any && (s.hi || 0) > 1 ? h('small', {}, (s.hi) + '층보다 아래에는 이제 못 놓아요') : null); }
+    else if (s.ph === 'roll') { const g = placed.filter(x => !x.w).reduce((a, x) => a + M.PAY[x.v], 0);
+      kids.push(h('h3', {}, mine ? '또 굴릴까요, 그만할까요?' : iga(name(T)) + ' 고민하는 중…'), h('p', {}, '남은 주사위 ' + s.free + '개'));
+      if (mine) kids.push(h('div', { class: 'sv-btns' }, btn('🎲 남은 ' + s.free + '개 굴리기', () => onMove({ k: 'roll' }), 'gold big'), btn('✋ 그만 · ' + g + '점 받기', () => onMove({ k: 'stop' }), 'big'))); }
+    else if (s.ph === 'out') { const o = OUTN[s.out] || ['', '', ''], pay = A(s.pay), J = { mad: '🎭 만능만으로 보석 완성! 대박', grin: '😁 이만 가득! +10', full: '🌟 탈을 완벽하게 채움! +20' };
+      kids.push(h('h3', { class: 'mk-out ' + s.out }, o[0] + ' ' + o[1] + '!'), h('p', {}, name(T) + ' +' + (s.gain || 0) + '점' + (s.jack ? ' · ' + J[s.jack] : '')), h('p', {}, pay.length ? '예측 성공: ' + pay.map(x => name(x.by) + ' +' + x.v).join(' · ') : '예측을 맞힌 친구가 없어요'), btn('▶ 다음 사람', () => onMove({ k: 'next' }), 'gold')); }
+    else if (s.ph === 'end') { const rk = M.ranking(s); kids.push(h('h3', {}, '🎉 ' + name(s.win) + ' 승리! (' + pts(s.win) + '점)'), h('div', { class: 'sv-rank' }, rk.map((r, k) => h('span', { class: k === 0 ? 'top' : '' }, (k + 1) + '. ' + name(r.i) + ' ', h('b', {}, r.v + '점'))))); }
+    put(act, kids); act.className = 'mk-act' + (mine && s.ph !== 'out' && s.ph !== 'end' ? ' mine' : '') + (s.ph === 'out' ? ' out' : '');
+    // 예측판
+    const myBets = me >= 0 ? M.betsOf(s, me) : 2, canBet = betting && !ctx.host && me >= 0 && me !== T && myBets < 2;
+    put(bets, s.ph === 'dice' || s.ph === 'end' ? null : [h('h4', {}, '🔮 예측판', betting && me >= 0 && me !== T ? h('small', {}, ' 내 칩 ' + (2 - myBets) + '개 남음') : null), M.OUTS.map(o => { const list = bl.filter(b => b.o === o), n = OUTN[o], hit = s.ph === 'out' && s.out === o;
+      const kids2 = [h('span', { class: 'mk-bn' }, n[0] + ' ', h('b', {}, n[1]), h('small', {}, n[2])), betting ? h('span', { class: 'mk-bp' }, '지금 걸면 +' + M.betPay(o, list.length)) : h('span', { class: 'mk-bp' }, hit ? '⭕ 맞음' : ''), h('span', { class: 'mk-chips' }, list.map((b, k) => h('i', { class: b.by === me ? 'me' : '', title: name(b.by) }, name(b.by).slice(0, 3), h('small', {}, '+' + M.betPay(o, k)))))];
+      return canBet ? h('button', { class: 'mk-bet go', type: 'button', onclick: () => onMove({ k: 'bet', o }) }, kids2) : h('div', { class: 'mk-bet' + (hit ? ' hit' : s.ph === 'out' ? ' miss' : '') }, kids2); })]);
+    const rk = M.ranking(s);
+    put(score, rk.map(r => h('span', { class: 'sx-u' + (r.i === me ? ' me' : '') + (s.ph !== 'end' && r.i === T ? ' on' : '') + (s.ph === 'end' && r.i === s.win ? ' top' : ''), style: p.mode === 'team' ? { '--tc': TEAMC[r.i % TEAMC.length] } : {} }, h('b', {}, name(r.i)), ' ' + r.v + '점', rr(r.i) ? h('i', {}, '🔄' + rr(r.i)) : null)));
+    if (!ctx.host && me < 0) score.append(h('p', { class: 'yt-log' }, '이번 게임은 구경만 할 수 있어요'));
   }
   return { el, update };
 }

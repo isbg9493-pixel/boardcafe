@@ -16,7 +16,9 @@ import { mount as rummy } from './games/rummy/view.js';
 
 const VIEWS = { four, dobble, davinci, blocks, quest, marble, baseball, bluff, rummy };
 import { openGuide, askHelper } from './helper.js';
-import { mountYut, mountBingo, mountSeven, orderOf } from './party/view.js';
+import { mountYut, mountBingo, mountSeven, mountSix, mountMask, orderOf } from './party/view.js';
+import * as X from './party/six.js';
+import * as M from './party/mask.js';
 import * as V from './party/seven.js';
 import * as Y from './party/yut.js';
 import * as B from './party/bingo.js';
@@ -308,6 +310,9 @@ function drawParty(top, me) {
     ME.pvAt = p.at;
     ME.pv = p.g === 'yut' ? mountYut({ onMove: mv => { sfx.tick(); const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => Y.move(s, orderOf(ME.party).indexOf(k), mv)); } })
       : p.g === 'seven' ? mountSeven({ onMove: mv => { sfx.tick(); const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => V.move(s, mv.k === 'next' ? 0 : orderOf(ME.party).indexOf(k), mv, ME.api.now())); } })
+      : p.g === 'six' ? mountSix({ onPick: (c, t) => { sfx.tick(); const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); if (k) ME.api.set(path('party/pk/' + k), { c, t }).catch(() => toast('다시 눌러 봐요')); },
+        onTake: r => { const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => X.move(s, orderOf(ME.party).indexOf(k), { k: 'take', r }, ME.api.now())); } })
+      : p.g === 'mask' ? mountMask({ onMove: mv => { sfx.tick(); const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => M.move(s, orderOf(ME.party).indexOf(k), mv, ME.api.now())); } })
       : mountBingo({ onWord: (i, w) => { const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); if (k) ME.api.set(path('party/b/' + k + '/' + i), w || null).catch(() => { }); },
         onCall: w => { const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => B.call(s, { k: 'call', w, by: k }, ME.api.now())); }, onSkip: () => { const k = partyKey(ME.party, ME.players[ME.api.uid] || {}); stx(s => B.skip(s, k, ME.api.now())); } });
     clear(app).append(top, h('main', { class: 'pt-stu pt-' + p.g }, ME.pv.el));
