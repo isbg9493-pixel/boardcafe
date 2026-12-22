@@ -481,3 +481,8 @@ button.rm-t { cursor: pointer; } .rm-t.c0 { color: #e2362c; } .rm-t.c1 { color: 
 .hp .hp-faq p, .hp-tip p { font-size: 1.04rem; line-height: 1.7; }
 @media (max-width: 760px) { .hp-guide { font-size: .98rem; } .hp-words dl { grid-template-columns: 1fr; gap: 0; } .hp-words dd { margin-bottom: 6px; } }
 .hp-steps p, .hp .hp-faq p { font-weight: 600; } .hp-ex span { font-weight: 600; } .hp-words dd { font-weight: 500; }
+
+/* 땅따먹기 블록: 조각 그림자가 포인터를 따라다닌다(aim = 조각을 고른 동안 · float = 아직 고정 전) */
+.bk-board.aim { touch-action: none; cursor: grab; } .bk-board.aim.float { cursor: none; } .bk-board i { pointer-events: none; }
+.bk-board.float i.g.ok { opacity: .78; }
+.bk-board:not(.float) i.g.ok { animation: bkpin .9s ease-in-out infinite; } @keyframes bkpin { 50% { filter: brightness(1.18); } }
