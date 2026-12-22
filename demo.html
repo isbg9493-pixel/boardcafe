@@ -24,7 +24,8 @@
   const t = setInterval(() => {
     const code = Object.keys((window.__FAKEDB && window.__FAKEDB.root.cafe) || {})[0];
     if (!code) return; clearInterval(t);
-    ['a', 'b', 'c', 'd'].forEach(u => { const f = document.createElement('iframe'); f.className = 'st'; f.title = '학생 ' + u; f.src = 'index.html?demo=1&u=' + u + '&c=' + code; grid.append(f); });
+    const n = Math.max(2, Math.min(10, Number(new URLSearchParams(location.search).get('n')) || 4));   // demo.html?n=6 → 학생 6칸(거북선 원정대는 5명부터)
+    'abcdefghij'.slice(0, n).split('').forEach(u => { const f = document.createElement('iframe'); f.className = 'st'; f.title = '학생 ' + u; f.src = 'index.html?demo=1&u=' + u + '&c=' + code; grid.append(f); });
   }, 300);
 </script>
 </body>

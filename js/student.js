@@ -7,8 +7,10 @@ import { GAMES, MODES, SEATC, P, GRACE_MS, cfgOf, secOf, peopleText, seatsOf, se
 import { mount as four } from './games/four/view.js';
 import { mount as dobble } from './games/dobble/view.js';
 import { mount as davinci } from './games/davinci/view.js';
+import { mount as blocks } from './games/blocks/view.js';
+import { mount as quest } from './games/quest/view.js';
 
-const VIEWS = { four, dobble, davinci };
+const VIEWS = { four, dobble, davinci, blocks, quest };
 const app = $('#app');
 const ME = {
   api: null, code: '', name: '', cafe: { status: 'open', cfg: null }, players: {}, res: {}, wait: {}, m: {},
