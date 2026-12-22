@@ -5,6 +5,7 @@ import * as dobble from './games/dobble/rules.js';
 import * as davinci from './games/davinci/rules.js';
 import * as blocks from './games/blocks/rules.js';
 import * as quest from './games/quest/rules.js';
+import * as rummy from './games/rummy/rules.js';
 import * as marble from './games/marble/rules.js';
 import * as baseball from './games/baseball/rules.js';
 import * as bluff from './games/bluff/rules.js';
@@ -18,6 +19,7 @@ export const GAMES = {
   davinci: { id: 'davinci', name: '숫자 탐정', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
   blocks: { id: 'blocks', name: '땅따먹기 블록', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },
   bluff: { id: 'bluff', name: '뻥이야! 벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
+  rummy: { id: 'rummy', name: '루미 타일', icon: '🔢', sub: '숫자 타일로 묶음을 만들어 먼저 다 털어 내요 (루미큐브류)', min: 2, max: 4, tm: 4, hint: '내 차례! 타일을 골라 묶음을 만들거나 한 장 뽑아요', rules: rummy },
   quest: { id: 'quest', name: '아발론 원정대', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
   marble: { id: 'marble', name: '세계 한 바퀴', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
 };

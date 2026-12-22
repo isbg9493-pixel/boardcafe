@@ -12,8 +12,9 @@ import { mount as quest } from './games/quest/view.js';
 import { mount as marble } from './games/marble/view.js';
 import { mount as baseball } from './games/baseball/view.js';
 import { mount as bluff } from './games/bluff/view.js';
+import { mount as rummy } from './games/rummy/view.js';
 
-const VIEWS = { four, dobble, davinci, blocks, quest, marble, baseball, bluff };
+const VIEWS = { four, dobble, davinci, blocks, quest, marble, baseball, bluff, rummy };
 import { openGuide, askHelper } from './helper.js';
 const app = $('#app');
 const ME = {

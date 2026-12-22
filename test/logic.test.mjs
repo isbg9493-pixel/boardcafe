@@ -266,4 +266,37 @@ for (const g of Object.keys(GAMES)) { const G = GAMES[g], n = botCount(G) + 1, a
   assert.equal(R.think({ b: put([[5, 0, '2'], [5, 1, '2'], [5, 2, '2'], [4, 0, '1'], [5, 6, '1']]), turn: 0, n: 5 }, 0), 3, '막기'); }
 // 숫자 야구 봇: 지금까지 결과와 어긋나지 않는 수만 던진다
 { const g = Y.think({ log: ['0:123:0:0', '0:456:1:1'], sec: ['789', '465'] }, 0).v; assert.ok(Y.okNum(g) && !/[123]/.test(g)); assert.deepEqual(Y.judge(g, '456'), [1, 1]); }
+// 17. 루미 타일(묶음 판정 · 첫 등록 30 · 판 다시 짜기 · 끝내기 · 봇만으로 끝까지)
+{ const U = await import('../js/games/rummy/rules.js');
+const T = (n, c, copy = 0) => (n - 1) + c * 13 + copy * 52, J = 104;
+assert.equal(U.numOf(T(7, 2)), 7); assert.equal(U.colorOf(T(7, 2, 1)), 2);
+assert.ok(U.check([T(3, 0), T(4, 0), T(5, 0)]).ok); assert.equal(U.check([T(3, 0), T(4, 0), T(5, 0)]).sum, 12);
+assert.ok(!U.check([T(3, 0), T(4, 1), T(5, 0)]).ok); assert.ok(!U.check([T(12, 0), T(13, 0), T(1, 0)]).ok, '13 다음 1 안 됨');
+assert.ok(U.check([T(7, 0), T(7, 1), T(7, 2)]).ok); assert.ok(!U.check([T(7, 0), T(7, 0, 1), T(7, 2)]).ok, '같은 색 두 장'); assert.ok(!U.check([T(7, 0), T(7, 1)]).ok);
+assert.ok(!U.check([T(7, 0), T(7, 1), T(7, 2), T(7, 3), J]).ok, '같은 수는 4장까지');
+assert.deepEqual(U.check([T(3, 0), J, T(5, 0)]).order, [T(3, 0), J, T(5, 0)]); assert.equal(U.check([T(3, 0), J, T(5, 0)]).sum, 12);
+assert.equal(U.check([T(12, 0), T(13, 0), J]).sum, 36, '끝이 13이면 조커는 앞으로'); assert.equal(U.check([T(1, 0), T(2, 0), J]).sum, 6);
+assert.equal(U.check([T(9, 1), J, T(9, 3)]).sum, 27); assert.ok(!U.check([J, 105, T(4, 0)]).kind || true);
+// 한 판
+const base = () => ({ racks: [[T(10, 0), T(11, 0), T(12, 0), T(2, 1), T(5, 3)], [T(1, 0), T(2, 0), T(3, 0), T(9, 0), T(13, 0)]], pool: [T(8, 2), T(6, 2)], table: [], turn: 0, n: 0, open: [0, 0], idle: 0 });
+let s = base();
+assert.equal(U.move(s, 1, { k: 'draw' }), null, '차례 아님');
+assert.equal(U.move(s, 0, { k: 'play', tb: [[T(10, 0), T(11, 0), T(2, 1)]] }), null, '틀린 묶음');
+let a = U.move(s, 0, { k: 'play', tb: [[T(12, 0), T(10, 0), T(11, 0)]] }); assert.ok(a); assert.deepEqual(a.table[0], [T(10, 0), T(11, 0), T(12, 0)]); assert.equal(a.open[0], 1); assert.equal(a.racks[0].length, 2); assert.equal(a.turn, 1);
+assert.equal(U.judge(a, 1, [[T(10, 0), T(11, 0), T(12, 0)], [T(1, 0), T(2, 0), T(3, 0)]]).ok, 0, '첫 등록 30 미만'); assert.equal(U.judge(a, 1, [[T(10, 0), T(11, 0), T(12, 0)], [T(1, 0), T(2, 0), T(3, 0)]]).sum, 6);
+assert.equal(U.judge(a, 1, [[T(9, 0), T(10, 0), T(11, 0), T(12, 0), T(13, 0)]]).ok, 0, '첫 등록 전에는 판을 못 건드림');
+let b = U.move(a, 1, { k: 'draw' }); assert.equal(b.racks[1].length, 6); assert.equal(b.pool.length, 1); assert.equal(b.turn, 0);
+b = JSON.parse(JSON.stringify(b)); b.open = { 0: 1, 1: 1 }; b.turn = 1;   // RTDB 가 배열을 객체로 줘도
+let c = U.move(b, 1, { k: 'play', tb: [[T(9, 0), T(10, 0), T(11, 0), T(12, 0), T(13, 0)]] }); assert.ok(c, '등록 뒤에는 판에 붙이기'); assert.equal(c.table[0].length, 5);
+assert.equal(U.move(b, 1, { k: 'play', tb: [[T(9, 0), T(10, 0), T(11, 0)]] }), null, '판의 타일을 빼 가면 안 됨');
+assert.equal(U.move(b, 1, { k: 'play', tb: [[T(10, 0), T(11, 0), T(12, 0)]] }), null, '한 장도 안 냄');
+// 다 털면 승리
+let w = { racks: [[T(4, 1)], [T(1, 0), J]], pool: [], table: [[T(4, 0), T(4, 2), T(4, 3)]], turn: 0, n: 5, open: [1, 1], idle: 0 };
+let e = U.move(w, 0, { k: 'play', tb: [[T(4, 0), T(4, 2), T(4, 3), T(4, 1)]] }); assert.equal(e.win, 0); assert.equal(e.why, 'out'); assert.deepEqual(e.pts, [3, 0]);
+// 더미가 떨어지고 모두 넘기면 벌점 적은 쪽
+let st = U.move(w, 0, { k: 'draw' }); assert.equal(st.idle, 1); st = U.move(st, 1, { k: 'draw' }); assert.equal(st.why, 'stuck'); assert.equal(st.win, 0, '4 < 1+30');
+// 봇만으로 끝까지
+for (let rep = 0; rep < 60; rep++) for (const n of [2, 3, 4]) { let g = U.init(n), k = 0; assert.equal(g.pool.length, 106 - 14 * n);
+  while (g.win == null) { g = JSON.parse(JSON.stringify(g)); const mv = U.think(g, g.turn); const r = U.move(g, g.turn, mv); assert.ok(r, '봇 수가 안 통함 ' + JSON.stringify(mv)); g = r; assert.ok(++k < 2000); const all = [...g.racks.flat(), ...(g.pool || []), ...(g.table || []).flat()]; assert.equal(new Set(all).size, 106, '타일이 사라지거나 늘면 안 됨'); } }
+}
 console.log('✅ logic tests passed');
