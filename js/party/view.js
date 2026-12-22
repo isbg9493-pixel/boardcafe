@@ -164,7 +164,8 @@ export function mountSeven({ onMove }) {
     const kids = [];
     if (s.ph === 'turn') { const q = P[who] || {}, has = q.nums.length || q.mods.length, v = V.score(q), r = Math.round(V.risk(s, who) * 100);
       kids.push(h('h3', {}, name(who) + ' 차례', me === who ? h('em', {}, p.mode === 'team' ? '우리 팀!' : '내 차례!') : null));
-      if (can) kids.push(h('div', { class: 'sv-btns' }, btn('🃏 한 장 더!', () => onMove({ k: 'hit' }), 'gold big'), btn(has ? '✋ 멈추기 · ' + v + '점 챙기기' : '✋ 멈추기', () => onMove({ k: 'stay' }), 'big', !has)),
+      if (can) kids.push(h('div', { class: 'sv-btns' }, btn('🃏 한 장 더!', () => onMove({ k: 'hit' }), 'pri big sv-hit'), btn(has ? '✋ 멈추기 · ' + v + '점 챙기기' : '✋ 멈추기', () => onMove({ k: 'stay' }), 'gold big sv-stay', !has)),
+        p.odds && q.nums.length ? h('div', { class: 'sv-risk', role: 'img', 'aria-label': '꽝 가능성 ' + r + '%' }, h('i', { style: { width: Math.max(3, r) + '%' } })) : null,
         p.odds && q.nums.length ? h('small', {}, '지금 한 장 더 받으면 꽝일 가능성: 남은 ' + deckN + '장 가운데 ' + Math.round(V.risk(s, who) * deckN) + '장 (약 ' + r + '%)' + (q.sc ? ' · 🛟 구명조끼 있음' : '')) : !has ? h('small', {}, '카드가 없을 때는 한 장을 받아야 해요') : null);
       else kids.push(h('p', {}, '한 장 더 받을지, 멈출지 고르는 중…')); }
     else if (s.ph === 'pick') { const q = A(s.pq)[0], F = q.c === 'F';
@@ -210,6 +211,7 @@ export function mountSix({ onPick, onTake }) {
     tip.textContent = s.ph === 'end' ? '🎉 끝! ' + name(s.win) + ' 승리 — 고추가 가장 적어요 (🌶 ' + ((s.pen || {})[s.win] || 0) + ')'
       : choosing ? '⚠️ ' + name(s.who) + '의 카드 ' + (q[0] || {}).c + ' 는 모든 줄보다 작아요. ' + (canTake ? '가져갈 줄을 눌러요!' : '가져갈 줄을 고르는 중…')
         : me >= 0 && mine == null ? '낼 카드 한 장을 골라요. 다 고르면 한꺼번에 공개돼요.' : me >= 0 ? '골랐어요! (' + mine + ') 바꾸고 싶으면 다른 카드를 눌러요. 아직 ' + waitN + '명이 고르는 중…' : '카드를 고르는 중… 아직 ' + waitN + '명';
+    rowsEl.style.setProperty('--R', rows.length);
     put(rowsEl, rows.map((row, r) => { const hs = X.rowHeads(row), newC = fresh ? log.filter(e => e.r === r).map(e => e.c) : [];
       const kids = [h('span', { class: 'sx-rn' }, (r + 1) + '번 줄'), row.map(c => sixCard(c, newC.includes(c) ? 'new' : '')), Array.from({ length: 5 - row.length }, () => h('i', { class: 'sx-c slot' })), h('i', { class: 'sx-c boom' }, '💥', h('small', {}, '여섯 번째')), h('span', { class: 'sx-rh' + (row.length >= 5 ? ' full' : '') }, '🌶 ' + hs)];
       return canTake ? h('button', { class: 'sx-row take', type: 'button', onclick: () => onTake(r) }, kids, h('em', {}, '이 줄 가져가기')) : h('div', { class: 'sx-row' + (row.length >= 5 ? ' full' : '') }, kids); }));

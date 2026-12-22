@@ -109,7 +109,7 @@ function kicked() { store('bc_me_' + ME.code, null); location.href = 'index.html
 function draw() {
   if (ME.phase === 'table') return;
   const c = cfg(), open = ME.cafe.status === 'open', me = ME.players[ME.api.uid] || {};
-  const top = h('header', { class: 'bar' }, h('b', { class: 'bar-t' }, '☕ 보드게임 카페'), h('span', { class: 'code-pill' }, '카페 ', h('b', {}, ME.code)), h('span', { class: 'me-pill' }, '🙂 ' + ME.name + ' · ' + myScore() + '점'));
+  const top = h('header', { class: 'bar' }, h('b', { class: 'bar-t' }, '☕ ', h('span', {}, '보드게임 카페')), h('span', { class: 'code-pill' }, '카페 ', h('b', {}, ME.code)), h('span', { class: 'me-pill' }, '🙂 ' + ME.name + ' · ' + myScore() + '점'));
   if (open && ME.party && ME.phase === 'lobby') return drawParty(top, me);
   ME.pv = null; clearInterval(ME.ptick); ME.ptick = 0;
   if (!open) return void clear(app).append(top, h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' }, h('div', { class: 'logo' }, '🌙'), h('h2', {}, '오늘 카페는 문을 닫았어요'), h('p', { class: 'hint' }, '선생님이 다시 열면 들어올 수 있어요.'))));
@@ -129,7 +129,12 @@ function draw() {
       c.mode === 'free' ? h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); seek(g.id); } }, '▶ 상대 찾기' + (n ? ' · ' + n + '명 대기' : ''))
         : h('p', { class: 'gbox-wait' }, now ? '⏳ 라운드 시작을 기다려요' : '이번 라운드 게임이 아니에요'));
   }));
-  clear(app).append(top, h('main', { class: 'lobby' }, banner, shelf, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
+  // 다 같이 하는 게임: 선생님이 TV(진행 화면)에서 시작하면 모두 그 게임으로 들어간다 — 여기서는 어떤 게임이 있는지만 보여 준다
+  const PARTY = [['yut', '🎋', '윷놀이', '팀으로 윷을 던져 말을 먼저 들여보내요'], ['bingo', '🔤', '주제 빙고', '주제에 맞는 낱말을 채우고 돌아가며 불러요'], ['seven', '🃏', '플립 7', '한 장 더? 멈춰? 같은 숫자가 나오면 꽝!'], ['six', '🌶', '젝스님트', '여섯 번째 카드가 되면 줄을 가져가요'], ['mask', '🎭', '에메랄드 스컬', '주사위로 탑을 쌓고, 결과를 예측해요']];
+  const pshelf = h('div', { class: 'pshelf' }, PARTY.map(([id, ic, nm, sub]) => h('div', { class: 'pbox p-' + id }, h('div', { class: 'pbox-art' }, h('i', {}, ic), h('em', {}, '📺 TV · 반 전체')), h('div', { class: 'pbox-tx' }, h('h3', {}, nm), h('p', {}, sub)))));
+  const sec = (t, sub) => h('h2', { class: 'lobby-h' }, t, h('small', {}, sub));
+  clear(app).append(top, h('main', { class: 'lobby' }, banner, sec('테이블 게임 (' + Object.keys(GAMES).length + '종)', ' — 상대를 찾거나 봇과 겨뤄요'), shelf,
+    sec('다 같이 하는 게임 (' + PARTY.length + '종)', ' — 선생님이 TV에서 시작하면 모두 함께 해요'), pshelf, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
 }
 
 function waitBox() {
@@ -226,14 +231,18 @@ function buildTable() {
     game: stat('게임', G.icon + ' ' + G.name), mode: stat('방식', t.md === 'bot' ? '🤖 봇전' : MODES[t.md || 'free'] + (t.rd ? ' ' + t.rd + 'R' : '')), extra: stat('', ''), cafe: stat('카페', ME.code),
     sec: h('b', { class: 'clock-n' }, ''), bar: h('i'), score: stat('오늘 내 승점', myScore() + '점'),
   };
-  clear(app).append(h('main', { class: 'tbl g-' + t.g },
-    h('div', { class: 'rail top' }, E.plates.filter(p => p.i !== ME.seat).map(p => p.el)),
-    h('div', { class: 'rail left' }, E.game.el, E.mode.el, E.extra.el, E.cafe.el),
+  // 위 띠 = 게임·방식·인원 + 안내 + 시간 / 양옆 = 이름표(나부터, 인원수에 따라 반씩 나눈다 — 7명부터는 작게) / 가운데 = 천
+  const n = names.length, order = [ME.seat, ...names.map((_, i) => i).filter(i => i !== ME.seat)], half = Math.ceil(n / 2);
+  clear(app).append(h('main', { class: 'tbl g-' + t.g + ' n' + n + (n >= 7 ? ' many' : '') },
+    h('header', { class: 'tbar' }, h('b', { class: 'tbar-t' }, '☕ ', h('span', {}, '보드게임 카페')),
+      h('span', { class: 'tbar-g' }, G.icon + ' ' + G.name, h('small', {}, ' · ' + E.mode.v.textContent + ' · ' + n + '명')),
+      E.msg,
+      h('div', { class: 'tclock' }, '⏱ ', E.sec, h('div', { class: 'clock-bar' }, E.bar)),
+      h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉', h('span', {}, ' 도우미')),
+      t.md === 'bot' ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: quitBot }, '🚪', h('span', {}, ' 나가기')) : null),
+    h('div', { class: 'rail left' }, order.slice(0, half).map(i => E.plates[i].el), E.extra.el),
     h('div', { class: 'felt' }, ME.view.el),
-    h('div', { class: 'rail right' }, h('div', { class: 'clock' }, h('small', {}, '남은 시간'), E.sec, h('div', { class: 'clock-bar' }, E.bar)), E.score.el,
-      h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉 도우미'),
-      t.md === 'bot' ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: quitBot }, '🚪 나가기') : null),
-    h('div', { class: 'rail bottom' }, E.plates[ME.seat].el, E.msg)));
+    h('div', { class: 'rail right' }, order.slice(half).map(i => E.plates[i].el), E.score.el)));
 }
 
 function paintTable() {
