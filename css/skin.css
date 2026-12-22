@@ -232,3 +232,21 @@ body { background: var(--grain); background-attachment: fixed; }
 .host .fchip { box-shadow: 0 2px 0 #b99b6b; } .host .tcard { box-shadow: 0 3px 0 #b99b6b; } .rank tr.top1 td { background: #ffeaa6; } .h-wel-art { border-bottom: 2px solid #d5c197; } .h-lock { border: 1.5px solid #b99b6b; } .g-ico { border: 1.5px solid #9a7a48; }
 .pt-ctl { background: rgba(20, 50, 33, .5); border: 1.5px solid rgba(255, 255, 255, .22); border-radius: 14px; padding: 8px 12px; }
 @media (max-width: 760px) { .sx-row { overflow: hidden; } .sx-row.take em { display: none; } .sx-row.take .sx-rh::after { content: ' 👆'; } .sx-rh { padding-left: 4px; background: inherit; } }
+
+/* 📖 방법 창의 「잘하는 요령」 */
+.hp-tips-h { margin: 14px 0 6px; font-family: var(--title); font-weight: 400; font-size: 1.15rem; } .hp-tips { margin: 0; padding: 10px 14px 10px 30px; background: #fff3c9; border: 1.5px solid #e2c877; border-radius: 12px; display: grid; gap: 6px; line-height: 1.5; word-break: keep-all; font-weight: 600; }
+/* 🎋 윷놀이: 팀 현황은 말판 바로 아래(팀 수만큼 가로로) — 오른쪽은 윷가락·할 일만 */
+.yt-left { display: grid; gap: 10px; justify-items: center; flex: none; } .yt-under { width: 100%; } .yt-under .yt-teams { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; }
+.yt-board { width: min(calc(100dvh - 290px), calc(100vw - 420px), 760px); } .pt-host .yt-board { width: min(calc(100dvh - 300px), calc(100vw - 460px), 860px); } .yt-left { width: min-content; } .yt-under .yt-row { flex-wrap: nowrap; overflow: hidden; } .yt-under .yt-team > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) { .yt-board { width: min(100%, calc(100dvh - 420px)); } .yt-left { width: 100%; } .yt-under .yt-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .yt-under .yt-row small { display: none; } }
+/* 🔺 에메랄드 스컬 3D: 피라미드는 3D 로, 층은 아래 단추 다섯 개로 */
+.mk-3d { width: 100%; height: clamp(250px, calc(100dvh - 470px), 460px); } .mk-3d canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
+.mk-tiers { display: grid; gap: 0; justify-items: center; width: 100%; } .mk-board.three { filter: none; } .mk-board.three h4::after { display: none; }
+.mk-board.three .mk-tiers { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; direction: rtl; } .mk-board.three .mk-tier { direction: ltr; width: 100% !important; min-height: 0; padding: 5px 6px; border-radius: 10px; display: grid; gap: 2px; justify-items: center; text-align: center; background: var(--pn); color: var(--cream); box-shadow: none; border: 1.5px solid var(--pn-line); filter: none; }
+.mk-board.three .mk-tier.low { opacity: .4; } .mk-board.three .mk-tier.go { background: linear-gradient(#ffdf6e, #f3ae22); color: var(--ink); border-color: var(--gold-d); box-shadow: 0 0 0 3px rgba(255, 255, 255, .7), 0 0 16px rgba(246, 196, 69, .9); }
+.mk-board.three .mk-tn { grid-template-columns: 1fr; justify-items: center; font-size: .72rem; line-height: 1.2; } .mk-board.three .mk-tn b { grid-row: auto; font-size: 1.15rem; width: auto; } .mk-board.three .mk-tn small { color: #e9c98a; font-size: .62rem; } .mk-board.three .mk-tier.go .mk-tn small { color: #6b4a12; }
+.mk-board.three .mk-td { display: none; } .mk-board.three .mk-tier em { margin: 0; font-size: .7rem; }
+.pt-host .mk-3d { height: clamp(300px, calc(100dvh - 430px), 560px); } .pt-host .mk-board.three .mk-tn { font-size: .9rem; }
+@media (max-width: 900px) { .mk-3d { height: clamp(200px, 38dvh, 320px); } }
+@media (min-width: 901px) { .mk-main:has(.three) { grid-template-columns: minmax(320px, 1.5fr) minmax(280px, 1.05fr) minmax(230px, .9fr); } }
+.yt-under .yt-row small { white-space: nowrap; } .yt-under .yt-row { gap: 4px; }
