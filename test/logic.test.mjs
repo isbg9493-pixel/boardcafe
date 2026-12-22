@@ -85,6 +85,8 @@ assert.equal(tb[0].pt, 4); assert.equal(tb[1].pt, 1); assert.equal(tb[0].mem, 3)
 
 // 7. 딱 하나!: 어느 두 카드든 같은 그림은 정확히 하나
 assert.equal(D.CARDS.length, 57); assert.ok(D.CARDS.every(c => c.length === 8 && new Set(c).size === 8)); assert.equal(D.SYMS.length, 57); assert.equal(new Set(D.SYMS).size, 57);
+for (const st of D.SETS) { assert.equal(st.syms.length, 57, st.name + ' 57종'); assert.equal(new Set(st.syms).size, 57, st.name + ' 겹치는 그림 없음'); }
+{ const d0 = D.init(2); assert.ok(d0.set >= 0 && d0.set < D.SETS.length); assert.ok(d0.sd > 0); const d1 = D.move(d0, 0, { skip: true, c: d0.c }); assert.equal(d1.set, d0.set); assert.equal(d1.sd, d0.sd, '세트·배치 씨앗은 판 끝까지 그대로'); }
 for (let a = 0; a < 57; a++) for (let b = a + 1; b < 57; b++) assert.equal(D.CARDS[a].filter(x => D.CARDS[b].includes(x)).length, 1);
 { let d = D.init(3); assert.equal(d.h.length, 3);
   assert.equal(D.move(d, 0, { sym: D.common(d.c, d.h[0]), c: -5 }), null, '그 사이 가운데 카드가 바뀌었으면 무효');
