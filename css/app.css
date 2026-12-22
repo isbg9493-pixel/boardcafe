@@ -431,3 +431,7 @@ body { background: url(../img/pattern.svg) 0 0 / 240px, linear-gradient(#fff3d6,
 .host .fchip { box-shadow: 0 2px 0 var(--ink); } .host .tcard { box-shadow: 0 4px 0 var(--ink); }
 .h-wel { padding-top: 0; overflow: hidden; } .h-wel-art { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 -18px 6px; border-bottom: 3px solid var(--ink); } .h-wel-art span { display: block; height: 58px; } .h-wel-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
 @media (max-width: 700px) { .hbar .hstat { font-size: .8rem; padding: 2px 8px; } .h-live { border-width: 8px; padding: 10px; min-height: 0; } .bigcode { font-size: 2.6rem; } }
+
+/* 교사 구글 로그인 */
+.g-ico { font-style: normal; font-weight: 900; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff; color: #4285f4; border: 2px solid var(--ink); margin-right: 4px; font-family: Arial, sans-serif; }
+.btn.h-g { background: #fff; } .h-who { margin: 0; } .h-who small { color: var(--sub); } .hstat.hacct { font: inherit; font-weight: 800; cursor: pointer; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }

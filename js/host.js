@@ -18,23 +18,55 @@ const demoQ = () => (/[?&]demo=1/.test(location.search) ? '&demo=1' : '');
 start();
 async function start() {
   clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow' }, h('h2', {}, '☕ 연결하는 중…'))));
-  try { H.api = await connect(); }
+  try { H.api = await connect({ manual: true }); }
   catch (e) {
     return void clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro' }, h('h2', {}, '아직 연결되지 않았어요'),
       h('p', { class: 'hint' }, e && e.message === 'NO_CODE' ? 'Firebase 연결 코드가 없어요. 연결 안내를 따라 한 번만 설정해요.' : '연결하지 못했어요. 인터넷을 확인하고 새로 고침해요.'),
       h('a', { class: 'btn pri', href: 'setup.html' }, '🔧 연결 안내'))));
   }
-  const saved = store('bc_host');
-  if (saved && (await H.api.get(P(saved, 'hostUid')).catch(() => null)) === H.api.uid) return open(saved);
+  resume();
+}
+// 내 카페 찾기: 이 기기에 적어 둔 번호 → (구글 로그인이면) 내 계정에 적어 둔 번호. 주인이 나일 때만 연다
+async function resume() {
+  if (!H.api.user) return welcome();
+  const mine = async code => (code && (await H.api.get(P(code, 'hostUid')).catch(() => null)) === H.api.uid ? code : null);
+  const code = (await mine(store('bc_host'))) || (H.api.user.anon ? null : await mine(await H.api.get('owner/' + H.api.uid).catch(() => null)));
+  if (code) { store('bc_host', code); return open(code); }
   welcome();
 }
+async function login() {
+  try { await H.api.google(); toast('👋 ' + (H.api.user.name || H.api.user.email) + ' 선생님, 어서 오세요'); resume(); }
+  catch (e) { loginErr(e); }
+}
+// 카페를 연 채로 구글 계정 연결: 익명 계정에 이어 붙으면 uid 가 그대로라 카페도 그대로. 이미 쓰던 구글 계정이면 그 계정으로 바뀌므로 그 계정의 카페를 찾는다
+async function linkNow() {
+  const before = H.api.uid;
+  try { await H.api.google(); } catch (e) { return loginErr(e); }
+  if (H.api.uid === before) { H.api.set('owner/' + H.api.uid, H.code).catch(() => { }); toast('구글 계정을 연결했어요. 이제 다른 기기에서도 이 카페를 이어서 진행할 수 있어요'); return draw(); }
+  if (H.off) { H.off(); H.off = null; } clearInterval(H.sweep); store('bc_host', null);
+  toast('이미 쓰던 구글 계정이라 그 계정으로 들어왔어요. 방금 카페는 이어받을 수 없어요'); resume();
+}
+function loginErr(e) {
+  {
+    const c = (e && e.code) || '';
+    if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+    modal('구글 로그인이 안 됐어요', h('div', { class: 'hp' }, h('p', {}, c === 'auth/operation-not-allowed' ? 'Firebase 에서 구글 로그인이 아직 꺼져 있어요.' : c === 'auth/unauthorized-domain' ? '이 주소가 Firebase 의 「승인된 도메인」에 없어요.' : c === 'auth/popup-blocked' ? '브라우저가 로그인 창을 막았어요. 팝업을 허용하고 다시 눌러요.' : '잠시 뒤 다시 해 봐요. (' + (c || (e && e.message) || '알 수 없는 오류') + ')'),
+      h('p', {}, h('a', { href: 'setup.html#google' }, '🔧 연결 안내 — 구글 로그인 켜기'), ' 를 따라 한 번만 설정하면 돼요.')));
+  }
+}
+async function logout() { if (!(await ask('로그아웃할까요? 카페는 그대로 남아 있고, 다시 로그인하면 이어서 진행할 수 있어요.'))) return; if (H.off) H.off(); H.off = null; clearInterval(H.sweep); await H.api.logout().catch(() => { }); welcome(); }
 
 function welcome() {
   clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro h-wel' },
     h('div', { class: 'h-wel-art' }, Object.values(GAMES).map(g => h('span', { class: 'g-' + g.id }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: g.name })))),
     h('h1', {}, '☕ 우리 반 보드게임 카페'),
     h('p', { class: 'hint' }, '카페를 열면 번호와 QR이 나와요. 학생들은 아이패드로 들어와서 상대를 찾아 게임을 해요.'),
-    h('button', { class: 'btn gold big wide', onclick: create }, '☕ 카페 열기'))));
+    H.api.user ? [H.api.user.anon ? null : h('p', { class: 'h-who' }, '👤 ', h('b', {}, H.api.user.name || '선생님'), ' ', h('small', {}, H.api.user.email)),
+      h('button', { class: 'btn gold big wide', onclick: create }, '☕ 카페 열기'),
+      H.api.demo ? null : H.api.user.anon ? h('button', { class: 'btn wide h-g', onclick: login }, h('i', { class: 'g-ico' }, 'G'), ' 구글 계정으로 로그인 (다른 기기에서도 이어서 진행)') : h('button', { class: 'btn small', onclick: logout }, '로그아웃')]
+      : [h('button', { class: 'btn big wide h-g', onclick: login }, h('i', { class: 'g-ico' }, 'G'), ' 구글 계정으로 로그인'),
+        h('p', { class: 'hint' }, '로그인하면 어느 기기에서든 내 카페를 이어서 진행할 수 있어요.'),
+        h('button', { class: 'btn small', onclick: async () => { await H.api.anon().catch(() => toast('연결하지 못했어요')); welcome(); } }, '로그인 없이 열기 (이 기기에서만)')])));
 }
 
 async function create() {
@@ -42,7 +74,7 @@ async function create() {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     if (await H.api.get(P(code, 'hostUid'))) continue;
     await H.api.set(P(code), { hostUid: H.api.uid, at: H.api.now(), status: 'open', cfg: cfgOf(null) });
-    store('bc_host', code);
+    store('bc_host', code); if (!H.api.user.anon) H.api.set('owner/' + H.api.uid, code).catch(() => { });   // 내 계정에 카페 번호를 적어 둔다(다른 기기에서 이어서)
     return open(code);
   }
   toast('카페 번호를 만들지 못했어요. 다시 눌러 주세요.');
@@ -98,7 +130,9 @@ function draw() {
         h('p', {}, c.mode === 'free' ? '학생이 「상대 찾기」를 누르면 여기에 테이블이 생겨요.' : '「라운드 시작」을 누르면 테이블이 차려져요.')));
   const top = h('header', { class: 'bar hbar' }, h('h1', { class: 'bar-t' }, '☕ 보드게임 카페', h('small', {}, ' 진행 화면')),
     h('span', { class: 'hstat' + (isOpen ? ' ok' : '') }, isOpen ? '☀️ 문 열림' : '🌙 문 닫힘'), h('span', { class: 'hstat' }, MODES[c.mode] + ((H.cafe.rd || 0) && c.mode !== 'free' ? ' · ' + H.cafe.rd + 'R' : '')),
-    h('span', { class: 'hstat' }, '👋 ', h('b', {}, on), '명'), h('span', { class: 'hstat' }, '🎮 ', h('b', {}, playing), '곳'), h('span', { class: 'bar-code' }, h('small', {}, '카페'), H.code));
+    h('span', { class: 'hstat' }, '👋 ', h('b', {}, on), '명'), h('span', { class: 'hstat' }, '🎮 ', h('b', {}, playing), '곳'), h('span', { class: 'bar-code' }, h('small', {}, '카페'), H.code),
+    H.api.demo ? null : H.api.user.anon ? h('button', { class: 'hstat hacct', type: 'button', title: '구글 계정을 연결하면 다른 기기에서도 이 카페를 이어서 진행할 수 있어요', onclick: linkNow }, h('i', { class: 'g-ico' }, 'G'), ' 계정 연결')
+      : h('button', { class: 'hstat hacct', type: 'button', title: H.api.user.email + ' · 누르면 로그아웃', onclick: logout }, '👤 ' + (H.api.user.name || H.api.user.email)));
   clear(app).append(top, h('main', { class: 'host' }, side, mid, h('aside', { class: 'h-right' }, c.mode === 'team' ? teamPanel() : null, rankPanel(), peoplePanel())));
 }
 
@@ -178,7 +212,7 @@ async function newCafe() {
   if (!(await ask('지금 카페를 지우고 새 번호로 열까요?\n학생들은 새 번호로 다시 들어와야 해요.'))) return;
   if (H.off) { H.off(); H.off = null; }
   clearInterval(H.sweep);
-  await H.api.remove(path()); store('bc_host', null); welcome();
+  await H.api.remove(path()); store('bc_host', null); if (!H.api.user.anon) H.api.remove('owner/' + H.api.uid).catch(() => { }); welcome();
 }
 
 /* ---------- 문제 범위(원리 원정대 엔진 · 골든벨 · 어휘 · 상식 — relay 와 같은 bank.js) ---------- */

@@ -28,6 +28,13 @@
           }
         }
       }
+    },
+    "owner": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val().length === 4)"
+      }
     }
   }
 }

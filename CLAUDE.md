@@ -14,7 +14,7 @@
 | `js/games/{id}/rules.js` | 그 게임의 규칙 계산만(DOM 없음 — node 로 시험) |
 | `js/games/{id}/view.js` | 그 게임의 판 그리기·누르기(계산 없음) — `mount({ onMove }) → { el, update(s, { canPlay, seat, names, colors }) }` |
 | `js/games/place.js` | 여러 명 게임 공통: 순위별 승점(`placePts`)·끝내기(`finish`)·섞기·배열 읽기(`arr` — RTDB 가 배열을 객체로 줄 때 대비) |
-| `js/fb.js` · `js/config.js` | Firebase 연결 코드(apiKey.projectId.region) · `?fb=` → 기기 저장(`bc_fb`) → `DEFAULT_FB` |
+| `js/fb.js` · `js/config.js` | Firebase 연결 코드(apiKey.projectId.region) · `?fb=` → 기기 저장(`bc_fb`) → `DEFAULT_FB`. 학생은 익명 로그인, 진행 화면은 `connect({ manual: true })` 뒤 `api.google()`(익명이던 기기는 그 계정에 구글을 이어 붙여 uid 를 지킨다) · `api.anon()`(로그인 없이, 이 기기에서만) · `api.logout()` · `api.user { uid, anon, name, email }` |
 | `js/demo-fb.js` · `demo.html` | 🤖 혼자 체험: 탭 안 메모리 DB. 한 페이지에 진행 화면 + 학생 4칸(iframe, `?demo=1&u=`) |
 | `js/util.js` · `css/base.css` | relay 와 같은 도구·기본 모양(진한 테두리 · 눌리면 내려가는 단추) |
 | `css/app.css` | 들어가기(상자 뚜껑)·대기실(게임 선반)·테이블(나무 테두리+천)·게임별 판·진행 화면 |
@@ -30,7 +30,7 @@ js/css 를 고치면 `index.html`·`host.html` 의 `?v=` 를 올린다(GitHub Pa
 
 ## 2. 데이터 `cafe/{4자리}`
 ```
-hostUid, at, status: open | closed, rd(라운드 번호)
+hostUid, at, status: open | closed, rd(라운드 번호)          (+ 맨 위 `owner/{uid}` = 그 선생님 구글 계정의 카페 번호 — 본인만 읽고 씀)
 cfg     { mode: free(자유 매칭)|league(리그전)|team(팀 대 팀), game, sec(한 수 시간), teamN }
 players/{uid} { n, on, at, t?(팀 0…), tb?(앉아 있는 테이블) }
 q/{g}/w/{uid} { at, last }     자유 큐에서 기다리는 사람(last = 방금 한 상대)
@@ -84,5 +84,5 @@ res/{tid}     { g, md, rd?, p: [자리별 uid], w(이긴 자리 · 비김 -1), a
 - 세계 한 바퀴: 파산 선택 화면을 실제 화면으로 끝까지 확인하기(규칙 시험만 함), 진행 화면 「문제 고르기」를 실제 배포 주소에서 확인하기(엔진·골든벨은 옆 저장소에서 불러온다), 수학 엔진 그림 문제의 모양(q.css). 더블(같은 눈) 한 번 더, 땅 팔기, 황금열쇠 카드 보관 같은 원작 세부 규칙은 뺐다.
 - 친구끼리 묶여서 줄 서기(파티 큐) — 아발론 원정대는 편이 비밀로 나뉘어서 '팀을 짜서 들어가기'와 맞지 않아 넣지 않음. 필요하면 '친구와 같은 테이블에 앉기'로 따로 만든다.
 - 땅따먹기 블록의 놓을 수 있는 자리 미리 알려 주기, 숫자 탐정 조커, 아발론 원정대의 추가 역할(퍼시벌류 등).
-- 교사 구글 로그인(지금은 relay 처럼 "카페를 연 기기"가 진행자) — 2027-01 보안 정비 때 다른 앱과 함께.
+- 교사 구글 로그인은 넣었다(2026-12-22): 카페 주인 = 로그인한 uid, `owner/{uid}` 에 카페 번호를 적어 다른 기기에서 이어서 진행. 아직 안 한 것 — 실제 Firebase 에서 로그인 확인(콘솔에서 구글 제공업체·승인된 도메인을 켜야 함, `setup.html#google`), 카페를 열 수 있는 계정 제한(지금은 로그인한 누구나·로그인 없이도 열 수 있다).
 - 체크보드 명단에서 이름 고르기 · MKL 코인 연결. (자체개발앱 허브 `myapps` 의 index·admin·ops 에는 2026-12-22 등록함 — 키 `boardcafe`)

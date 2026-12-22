@@ -25,7 +25,8 @@ export function saveCode(code) { try { localStorage.setItem(KEY, code); } catch 
 
 let ready = null;
 export const isDemo = () => !!window.FORCE_DEMO || /[?&]demo=1/.test(location.search);
-export function connect() {
+// opt.manual(진행 화면): 저절로 익명 로그인하지 않는다 — 이미 로그인돼 있으면(구글·익명) 그대로 쓰고, 아니면 api.user 가 null 인 채로 돌려준다(화면이 google()/anon() 을 부른다)
+export function connect(opt = {}) {
   if (ready) return ready;
   const demo = isDemo();
   const code = demo ? 'demo.demo.asia-southeast1' : findCode();
@@ -34,16 +35,15 @@ export function connect() {
     const [A, Au, D] = demo ? await import('./demo-fb.js').then(m => [m, m, m]) : await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-database.js')]);
     const app = A.initializeApp(configFromCode(code));
     const auth = Au.getAuth(app);
-    const user = await new Promise((res, rej) => {
-      const off = Au.onAuthStateChanged(auth, u => { if (u) { off(); res(u); } });
-      Au.signInAnonymously(auth).catch(e => { off(); rej(e); });
-    });
+    let user = await new Promise(res => { const off = Au.onAuthStateChanged(auth, u => { off(); res(u); }); });   // 이 기기에 남아 있는 로그인(구글이면 다른 기기에서도 같은 uid)
+    if (!user && !(opt.manual && !demo)) user = (await Au.signInAnonymously(auth)).user;
+    const who = u => (u ? { uid: u.uid, anon: !!u.isAnonymous || demo, name: u.displayName || '', email: u.email || '' } : null);
     const db = D.getDatabase(app);
     const R = p => D.ref(db, p);
     let offset = 0;
     D.onValue(R('.info/serverTimeOffset'), s => { offset = Number(s.val()) || 0; });
     const api = {
-      uid: user.uid, code,
+      uid: user ? user.uid : '', user: who(user), demo, code,
       fbParam: code === (window.DEFAULT_FB || '') ? '' : code,
       now: () => Date.now() + offset,
       get: async p => (await D.get(R(p))).val(),
@@ -55,6 +55,18 @@ export function connect() {
       onConn: cb => D.onValue(R('.info/connected'), s => cb(!!s.val())),
       onDisconnectSet: (p, v) => D.onDisconnect(R(p)).set(v),
       onDisconnectCancel: p => D.onDisconnect(R(p)).cancel(),
+      // 교사 로그인: 구글(익명으로 쓰던 기기면 그 계정에 구글을 이어 붙여 uid·카페를 그대로 지킨다. 이미 있는 구글 계정이면 그 계정으로 바꿔 들어간다)
+      async google() {
+        const prov = new Au.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+        let u;
+        if (auth.currentUser && auth.currentUser.isAnonymous) {
+          try { u = (await Au.linkWithPopup(auth.currentUser, prov)).user; }
+          catch (e) { if (e && e.code === 'auth/credential-already-in-use') u = (await Au.signInWithCredential(auth, Au.GoogleAuthProvider.credentialFromError(e))).user; else throw e; }
+        } else u = (await Au.signInWithPopup(auth, prov)).user;
+        api.uid = u.uid; api.user = who(u); return api.user;
+      },
+      async anon() { const u = auth.currentUser || (await Au.signInAnonymously(auth)).user; api.uid = u.uid; api.user = who(u); return api.user; },
+      async logout() { await Au.signOut(auth); api.uid = ''; api.user = null; },
     };
     return api;
   })();

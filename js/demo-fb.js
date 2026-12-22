@@ -58,3 +58,10 @@ export async function runTransaction(r, fn) {
   return { committed: true, snapshot: { val: () => toVal(clone(getAt(r.path))) } };
 }
 export function onDisconnect(r) { return { set: async () => { }, cancel: async () => { } }; }
+
+// 교사 구글 로그인 — 혼자 체험에서는 쓰지 않는다(이름만 맞춰 둔다)
+export class GoogleAuthProvider { setCustomParameters() { } }
+export async function signInWithPopup() { return { user }; }
+export async function linkWithPopup() { return { user }; }
+export async function signInWithCredential() { return { user }; }
+export async function signOut() { }

@@ -45,9 +45,18 @@
   <section class="panel step"><h2><em>6</em>연결 시험</h2>
     <button class="btn pri big" id="test">연결 시험하기</button>
     <div id="result" aria-live="polite"></div></section>
+  <section class="panel step" id="google"><h2><em>7</em>선생님 구글 계정 연동 <small style="font-size:.8rem;color:var(--sub)">(진행 화면 로그인)</small></h2>
+    <p>진행 화면에서 <b>구글 계정으로 로그인</b>하면, 교실 컴퓨터·아이패드·휴대폰 어디서든 <b>내 카페를 이어서</b> 진행할 수 있어요. 학생은 지금처럼 로그인 없이 들어와요. 아래 세 가지를 한 번만 해 두면 돼요.</p>
+    <p><b>① 구글 로그인 켜기</b> — <a id="lnkProv" href="https://console.firebase.google.com/" target="_blank" rel="noopener">Authentication → 로그인 방법 ↗</a> → <b>새 제공업체 추가 → Google → 사용 설정</b> → <b>프로젝트 지원 이메일</b>에서 내 메일 선택 → <b>저장</b>.</p>
+    <p><b>② 이 사이트 주소 허용하기</b> — <a id="lnkDom" href="https://console.firebase.google.com/" target="_blank" rel="noopener">Authentication → 설정 → 승인된 도메인 ↗</a> → <b>도메인 추가</b> → <code id="myHost"></code> 를 넣고 추가. <button class="btn small" id="copyHost" type="button">주소 복사</button></p>
+    <p><b>③ 보안 규칙 다시 게시</b> — 규칙에 "내 계정의 카페 번호"를 적는 칸(<code>owner</code>)이 늘었어요. 위 <b>4단계</b>의 「📋 보안 규칙 복사」로 다시 붙여 넣고 <b>게시</b>해요. (안 해도 로그인은 되지만, 다른 기기에서 카페를 자동으로 찾지 못해요)</p>
+    <div class="tip">💡 <b>콘솔에서 프로젝트가 안 보이면</b> 1단계의 도움말처럼 오른쪽 위 구글 계정을 확인하고, 위 링크(프로젝트 주소가 들어 있어요)로 바로 들어가요.</div>
+    <button class="btn pri big" id="gtest" type="button">구글 로그인 시험하기</button>
+    <div id="gresult" aria-live="polite"></div>
+    <p class="hint">시험은 위에 붙여 넣은 설정값이 있으면 그것으로, 없으면 이 사이트에 이미 연결된 Firebase 로 해요. 로그인 창이 안 뜨면 브라우저의 팝업 차단을 풀어요.</p></section>
 </main>
 <script type="module">
-import { configFromCode, saveCode } from './js/fb.js';
+import { configFromCode, saveCode, findCode } from './js/fb.js';
 import { toast, h } from './js/util.js';
 const $ = id => document.getElementById(id);
 let rules = '';
@@ -83,6 +92,30 @@ $('test').onclick = async () => {
     out('row', h('a', { class: 'btn pri', href: host }, '진행자 화면 열기'));
     out('hint', '연결 코드: ' + p.code + ' — 직접 배포한 사이트라면 js/config.js 의 DEFAULT_FB 에 넣어 두면 주소가 짧아져요.');
   } finally { btn.disabled = false; btn.textContent = '연결 시험하기'; }
+};
+// 7. 구글 로그인 시험 — 붙여 넣은 설정값(없으면 지금 연결된 Firebase)으로 로그인 창을 띄우고, 내 계정 칸(owner)에 읽기·쓰기가 되는지 본다
+const curCode = () => { const p = parse($('cfg').value); return p.code || findCode(); };
+function links() { const c = configFromCode(curCode() || ''), b = 'https://console.firebase.google.com/' + (c ? 'project/' + c.projectId + '/authentication/' : ''); $('lnkProv').href = b + (c ? 'providers' : ''); $('lnkDom').href = b + (c ? 'settings' : ''); }
+$('myHost').textContent = location.hostname; links(); $('cfg').addEventListener('input', links);
+$('copyHost').onclick = () => navigator.clipboard.writeText(location.hostname).then(() => toast('복사했어요: ' + location.hostname), () => toast('직접 복사해요: ' + location.hostname));
+$('gtest').onclick = async () => {
+  const box = $('gresult'), say = (cls, ...k) => box.append(h('div', { class: cls }, ...k)); box.replaceChildren();
+  const code = curCode(); if (!code) return say('ng', '연결된 Firebase 가 없어요. 5단계에 설정값을 붙여 넣어요.');
+  const btn = $('gtest'); btn.disabled = true;
+  try {
+    const S = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [A, Au, D] = await Promise.all([import(S + 'firebase-app.js'), import(S + 'firebase-auth.js'), import(S + 'firebase-database.js')]);
+    const app = A.initializeApp(configFromCode(code), 'g' + Date.now()), auth = Au.getAuth(app);
+    let u;
+    try { u = (await Au.signInWithPopup(auth, new Au.GoogleAuthProvider())).user; }
+    catch (e) { const c = String(e.code || e.message);
+      return say('ng', /operation-not-allowed/.test(c) ? '①: 구글 로그인이 아직 꺼져 있어요.' : /unauthorized-domain/.test(c) ? '②: 승인된 도메인에 ' + location.hostname + ' 이(가) 없어요.' : /popup-blocked/.test(c) ? '브라우저가 로그인 창을 막았어요. 팝업을 허용하고 다시 눌러요.' : /popup-closed|cancelled/.test(c) ? '로그인 창을 닫았어요. 다시 눌러요.' : '로그인 실패 (' + c + ')'); }
+    say('ok', '🎉 구글 로그인 성공: ' + (u.displayName || '') + ' ' + (u.email || ''));
+    try { await Promise.race([D.get(D.ref(D.getDatabase(app), 'owner/' + u.uid)), to(10000)]); say('ok', '✔ 내 계정 칸(owner)도 읽혀요. 다른 기기에서도 카페를 이어서 진행할 수 있어요.'); }
+    catch (e) { say('ng', '③: 보안 규칙을 다시 게시해야 해요(로그인은 되지만 다른 기기에서 카페를 자동으로 못 찾아요).'); }
+    say('row', h('a', { class: 'btn pri', href: 'host.html' + (code === (window.DEFAULT_FB || '') ? '' : '?fb=' + encodeURIComponent(code)) }, '진행 화면 열기'));
+    await Au.signOut(auth).catch(() => { });   // 시험용 로그인은 남기지 않는다(진행 화면에서 다시 로그인)
+  } finally { btn.disabled = false; }
 };
 </script>
 </body>
