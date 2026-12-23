@@ -118,7 +118,7 @@ function draw() {
   const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).map(g => {
     const now = c.mode !== 'free' && c.game === g.id, rooms = c.mode === 'free' ? roomList(g.id) : [];
     return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
-      h('div', { class: 'gbox-art' + (g.party ? ' emo' : '') }, g.party ? h('i', {}, g.icon) : h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
+      h('div', { class: 'gbox-art' + (g.party || g.emo ? ' emo' : '') }, g.party || g.emo ? h('i', {}, g.icon) : h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
       h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
       h('div', { class: 'gbox-sub' }, h('button', { class: 'btn small gbox-bot', onclick: g.party ? partyHow(g.id) : () => openGuide(g.id, VIEWS) }, g.party ? '📖 방법 보기' : '🦉 방법 보기'),
         c.mode === 'free' && !g.nobot ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null),   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다

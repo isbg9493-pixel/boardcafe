@@ -197,7 +197,7 @@ function draw() {
 }
 
 // 게임 상자 그림(다 같이 하는 게임 다섯 가지는 그림 대신 이모지)
-const boxArt = G => (G.party ? h('i', { class: 'emo-art' }, G.icon) : h('img', { src: 'img/box/' + G.id + '.svg?v=2', alt: '' }));
+const boxArt = G => (G.party || G.emo ? h('i', { class: 'emo-art' }, G.icon) : h('img', { src: 'img/box/' + G.id + '.svg?v=2', alt: '' }));
 
 /* ---------- 🏫 학급 단체전(테이블 게임): 반 전체가 팀으로 나눠 이 화면(TV) 한 판에서. 자리 = 팀, 차례인 팀은 팀원 누구나 자기 아이패드로 둔다 ---------- */
 function setupClass() {

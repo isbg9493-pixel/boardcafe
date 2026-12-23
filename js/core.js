@@ -9,6 +9,9 @@ import * as rummy from './games/rummy/rules.js';
 import * as marble from './games/marble/rules.js';
 import * as baseball from './games/baseball/rules.js';
 import * as bluff from './games/bluff/rules.js';
+import * as alkkagi from './games/alkkagi/rules.js';
+import * as capsoc from './games/capsoc/rules.js';
+import * as halli from './games/halli/rules.js';
 import * as yut from './games/yut/rules.js';
 import * as bingo from './games/bingo/rules.js';
 import * as seven from './games/seven/rules.js';
@@ -26,6 +29,10 @@ export const GAMES = {
   bluff: { id: 'bluff', name: '바퀴벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
   rummy: { id: 'rummy', name: '루미큐브', icon: '🔢', sub: '숫자 타일로 묶음을 만들어 먼저 다 털어 내요', min: 2, max: 4, tm: 4, hint: '내 차례! 타일을 골라 묶음을 만들거나 한 장 뽑아요', rules: rummy },
   quest: { id: 'quest', name: '아발론', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
+  // 단순한 게임 셋(2026-12-23): 튕기기 둘(같은 물리 flick/phys.js) + 순발력 하나. 상자 그림은 아직 이모지(emo)
+  alkkagi: { id: 'alkkagi', name: '알까기', icon: '⚪', sub: '내 알을 튕겨서 상대 알을 판 밖으로!', min: 2, max: 2, tm: 1.5, hint: '내 차례! 내 알을 뒤로 당겼다 놓아요', rules: alkkagi, emo: true },
+  capsoc: { id: 'capsoc', name: '병뚜껑 축구', icon: '⚽', sub: '병뚜껑을 튕겨 공을 골대에 넣어요. 먼저 3골!', min: 2, max: 2, tm: 1.5, hint: '내 차례! 내 병뚜껑을 뒤로 당겼다 놓아요', rules: capsoc, emo: true },
+  halli: { id: 'halli', name: '할리갈리', icon: '🔔', sub: '같은 과일이 딱 5개면 종을 쳐요!', min: 2, max: 6, tm: 0.4, hint: '내 차례! 카드를 뒤집어요', rules: halli, emo: true },
   // 아래 다섯은 '다 같이 하는 게임'(반 전체 · TV)과 같은 규칙·화면을 테이블에서도 쓴다(party: true — 봇전 없음, 방법은 📖 방법 창, 상자 그림 대신 이모지)
   yut: { id: 'yut', name: '윷놀이', icon: '🎋', sub: '윷을 던져 내 말 2개를 먼저 들여보내요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 윷을 던지고 말을 골라요', rules: yut, party: true },
   bingo: { id: 'bingo', name: '주제 빙고', icon: '🔤', sub: '주제에 맞는 낱말을 채우고 돌아가며 불러요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 내 판의 낱말 하나를 불러요', rules: bingo, party: true },
