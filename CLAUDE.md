@@ -29,7 +29,7 @@
 | `database.rules.json` | 보안 규칙. 맨 끝 `_rv/{버전}`(예 `r20261222a`, 그 판이 게시돼 있을 때만 읽힘) — 허브 `myapps/ops.html` 규칙 상태판이 이 글자로 "게시된 규칙이 최신인지" 확인한다. **규칙을 고치면 버전 글자도 올린다**(날짜 + a, b, c…) |
 | `test/logic.test.mjs` | `node test/logic.test.mjs` — 규칙·큐·테이블·순위·짝짓기 |
 
-js/css 를 고치면 `index.html`·`host.html` 의 `?v=` 를 올린다(GitHub Pages 캐시).
+js/css 를 고치면 `index.html`·`host.html` 의 `?v=` 를 **모두**(맨 아래 `const V` 포함) 올린다(GitHub Pages 캐시). 두 페이지는 `V` 가 바뀌면 `js/files.json` 에 적힌 파일을 전부 새로 받은 뒤 시작한다 — import 로 딸려 오는 `core.js`·`fb.js` 등이 예전 것과 섞이지 않게. **js 파일을 새로 만들거나 지우면 `js/files.json` 도 고친다**(시험이 목록과 실제 파일이 같은지 본다).
 
 ## 2. 데이터 `cafe/{4자리}`
 ```

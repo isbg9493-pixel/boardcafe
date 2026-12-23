@@ -419,3 +419,10 @@ console.log('✅ logic tests passed');
   if (s.loser !== 1 || s.why !== 'four') throw new Error('둘이 할 때 5장에 안 끝남');
   if (!(MK.hit('gem', 'dbl') && MK.hit('run', 'dbl') && MK.hit('dbl', 'dbl') && !MK.hit('dbl', 'gem') && !MK.hit('fowl', 'dbl') && !MK.hit('gem', 'run'))) throw new Error('예측 판정');
 }
+
+// 22. js/files.json 이 실제 js 파일과 같은가(새 판을 올렸을 때 기기가 전부 새로 받는 목록) · 두 페이지의 버전 글자가 한 가지인가
+{ const fs = await import('node:fs'), path = await import('node:path'), root = new URL('..', import.meta.url).pathname;
+  const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.js') ? [d + '/' + e.name] : []));
+  const want = walk('js').sort(), have = JSON.parse(fs.readFileSync(path.join(root, 'js/files.json'), 'utf8')).slice().sort();
+  if (JSON.stringify(want) !== JSON.stringify(have)) throw new Error('js/files.json 을 고쳐야 해요: ' + want.filter(f => !have.includes(f)).concat(have.filter(f => !want.includes(f))).join(', '));
+  for (const pg of ['index.html', 'host.html']) { const vs = new Set(fs.readFileSync(path.join(root, pg), 'utf8').match(/2026\d{4}[a-z]/g)); if (vs.size !== 1) throw new Error(pg + ' 버전 글자가 여러 가지: ' + [...vs].join()); } }
