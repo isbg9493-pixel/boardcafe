@@ -49,7 +49,7 @@ export function mount({ onMove, onLeave }) {
       const d = new T.Mesh(new T.BoxGeometry(0.8, 0.8, 0.8), [face(3), face(4), face(1), face(6), face(2), face(5)]);   // +x 3 · −x 4 · +y 1 · −y 6 · +z 2 · −z 5
       d.position.set(k ? 2.3 : 1.2, 0.55, k ? 1.2 : 2.3); d.castShadow = true; scene.add(d); return d; });
     const TOP = { 1: [0, 0, 0], 2: [-Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 5: [Math.PI / 2, 0, 0], 6: [Math.PI, 0, 0] };   // 그 눈이 위로 오는 회전
-    const g = { scene, cam, rd, pawns, houses, marks, dice, TOP, roll: 0, shown: [], orb, setCam, fx: [] };
+    const g = { scene, cam, rd, pawns, houses, marks, dice, TOP, roll: 0, hold: 0, shown: [], orb, setCam, fx: [] };
     // 손가락(마우스) 조작
     const cv = rd.domElement, pts = new Map(); cv.style.touchAction = 'none'; let pinch = 0;
     cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch (x) { } pinch = 0; });
@@ -71,10 +71,11 @@ export function mount({ onMove, onLeave }) {
       if (!el.isConnected && g.started) { rd.dispose(); return; } if (el.isConnected) g.started = true;
       requestAnimationFrame(loop); const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
       pawns.forEach((p, i) => { if (!p) return;   // 한 칸씩 통통 뛰어서 간다
-        if (p.at !== p.to) { p.k += dt * 6; if (p.k >= 1) { p.k = 0; p.at = (p.at + 1) % 24; } }
+        if (p.at !== p.to && g.roll <= 0 && g.hold <= 0) { p.k += dt * 4.2; if (p.k >= 1) { p.k = 0; p.at = (p.at + 1) % 24; } }   // 주사위가 멈추고(roll) 눈을 볼 틈(hold)이 지난 뒤에 출발
         const a = xy(p.at), b = xy(p.at === p.to ? p.at : p.at + 1), off = [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]][i];
         p.m.position.set(a[0] + (b[0] - a[0]) * p.k + off[0], 0.16 + Math.sin(p.k * Math.PI) * 0.7 + (g.turn === i ? Math.abs(Math.sin(t * 4)) * 0.12 : 0), a[1] + (b[1] - a[1]) * p.k + off[1]); });
-      if (g.roll > 0) { g.roll -= dt; dice.forEach((d, k) => { d.rotation.x += dt * (14 + k * 3); d.rotation.z += dt * (11 - k * 2); d.position.y = 0.55 + Math.abs(Math.sin(g.roll * 9)) * 0.9; if (g.roll <= 0) { d.rotation.set(...TOP[g.shown[k] || 1]); d.position.y = 0.55; } }); }
+      if (g.roll <= 0 && g.hold > 0) g.hold -= dt;
+      if (g.roll > 0) { g.roll -= dt; if (g.roll <= 0) g.hold = 0.55; dice.forEach((d, k) => { d.rotation.x += dt * (14 + k * 3); d.rotation.z += dt * (11 - k * 2); d.position.y = 0.55 + Math.abs(Math.sin(g.roll * 9)) * 0.9; if (g.roll <= 0) { d.rotation.set(...TOP[g.shown[k] || 1]); d.position.y = 0.55; } }); }
       for (const f of g.fx) { f.t += dt; const k = Math.max(0, Math.min(1, f.t / f.life));
         if (f.kind === 'float') { f.m.position.y = 1.6 + k * 1.8; f.m.material.opacity = 1 - k * k; }
         else if (f.kind === 'coin') { f.m.visible = f.t >= 0; f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y = 0.5 + Math.sin(k * Math.PI) * 2.2; f.m.rotation.x += dt * 14; }
@@ -100,8 +101,8 @@ export function mount({ onMove, onLeave }) {
       d.forEach((v, i) => { if (v && g.pawns[i]) g.float((v > 0 ? '+' : '−') + Math.abs(v) + '만', v > 0 ? '#1fb86a' : '#f0435a', g.pawns[i].m.position); });
       if (lose >= 0 && gain >= 0 && g.pawns[lose] && g.pawns[gain]) g.coins(g.pawns[lose].m.position, g.pawns[gain].m.position);
       if (d[c.seat] > 0) sfx.ok(); else if (d[c.seat] < 0) sfx.slip(); }
-    const d = arr(s.dice); if (d.length === 2 && s.n !== lastN) { g.shown = d; g.roll = 0.7; if (lastN >= 0) sfx.whistle(); } else if (d.length === 2 && g.roll <= 0) g.dice.forEach((m, k) => m.rotation.set(...g.TOP[d[k]]));
-    lastN = s.n;
+    const d = arr(s.dice); if (d.length === 2 && s.n !== lastN) { g.shown = d; if (lastN >= 0 && g.prevPh === 'roll') { g.roll = 1.25; g.hold = 0; sfx.whistle(); } else if (g.roll <= 0) g.dice.forEach((m, k) => m.rotation.set(...g.TOP[d[k]])); } else if (d.length === 2 && g.roll <= 0) g.dice.forEach((m, k) => m.rotation.set(...g.TOP[d[k]]));   // 굴린 수일 때만 굴린다(사기·짓기 같은 수에는 다시 안 굴림). 1.25초 구르고 → 0.55초 눈을 본 뒤 → 말이 출발
+    lastN = s.n; g.prevPh = s.ph;
     arr(s.own).forEach((o, i) => {   // 주인 표시(깃발 판) + 집
       const lv = o >= 0 ? arr(s.lv)[i] : 0, [x, z] = xy(i), key = o + ':' + lv; if (g.marks[i] && g.marks[i].key === key) return;
       const had = g.marks[i] && g.marks[i].o === o ? g.marks[i].lv : 0;   // 전에 서 있던 건물(새로 선 것만 솟아오르게)

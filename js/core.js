@@ -190,9 +190,10 @@ export const myPts = (s, seat) => (s.pts ? Object.values(s.pts)[seat] || 0 : s.w
 
 /* ---------- 봇 ---------- */
 // 지금 봇이 둘 수 → { seat, mv } 또는 null. 게임 규칙에 bots(s, 봇 자리들, now) 가 있으면 그것부터(동시 진행·특수 상황), 없거나 undefined 면 차례인 봇이 think(없으면 auto)로 둔다
+export const BOT_MS = 2200;   // 봇이 한 수 두기 전에 뜸 들이는 시간(1.3초는 너무 빨라서 무슨 일이 일어났는지 못 따라갔다 — 2026-12-23)
 export function botMove(g, s, bots, now) {
   const R = GAMES[g].rules;
   if (R.bots) { const r = R.bots(s, bots, now); if (r !== undefined) return r; }
-  const t = R.turn(s); if (!bots.includes(t) || now < (s.ta || 0) + 1300) return null;
+  const t = R.turn(s); if (!bots.includes(t) || now < (s.ta || 0) + BOT_MS) return null;
   return { seat: t, mv: (R.think || R.auto)(s, t) };
 }

@@ -324,3 +324,30 @@ body { background: var(--grain); background-attachment: fixed; }
 }
 /* 누르는 단추 글자는 어두운 색(어두운 판의 노란 글자색을 물려받지 않게) */
 .yt-act .btn, .yt-act .btn small, .yt-act .yt-chip, .yt-act .yt-chip small { color: #3a2413; } .yt-act .btn.pri { color: #fff; }
+
+/* ── 카드·주사위를 크게, 천천히(2026-12-23 — 실제로 해 보니 카드가 작고 너무 빨리 지나갔다) ── */
+/* 플립 7: 둘러앉은 배치(6명까지)는 카드를 크게. 사람이 많은 바둑판 배치는 조금만 */
+.sv-c, .pt-stu .sv-c { width: 34px; height: 48px; font-size: 1.25rem; border-radius: 8px; } .sv-c.mod, .pt-stu .sv-c.mod { width: 40px; font-size: .95rem; } .sv-cards, .pt-stu .sv-cards { min-height: 52px; gap: 5px; }
+.sv.ring .sv-c { width: 50px; height: 70px; font-size: 1.9rem; border-radius: 10px; } .sv.ring .sv-c.mod { width: 56px; font-size: 1.3rem; } .sv.ring .sv-c.sc { font-size: 1.7rem; } .sv.ring .sv-cards { min-height: 74px; gap: 6px; }
+.sv.ring .sv-bot .sv-c { width: 64px; height: 90px; font-size: 2.4rem; border-radius: 12px; } .sv.ring .sv-bot .sv-c.mod { width: 70px; font-size: 1.6rem; } .sv.ring .sv-bot .sv-cards { min-height: 94px; gap: 8px; } .sv.ring .sv-bot { width: min(760px, 100%); }
+.pt-host .sv.ring .sv-c { width: 58px; height: 82px; font-size: 2.2rem; } .pt-host .sv.ring .sv-bot .sv-c { width: 70px; height: 98px; font-size: 2.6rem; } .pt-host .sv-c { width: 44px; height: 60px; font-size: 1.6rem; }
+.sv.ring { grid-template-columns: minmax(0, 1.15fr) minmax(280px, 1.2fr) minmax(0, 1.15fr); } .sv-top .sv-p { flex: 0 1 420px; }
+.sv-c.new { animation: svnew .9s cubic-bezier(.3, 1.5, .5, 1); z-index: 2; position: relative; } @keyframes svnew { 0% { transform: translateY(-40px) scale(1.7); opacity: 0; } 35% { transform: scale(1.45); opacity: 1; box-shadow: 0 0 0 4px var(--gold), 0 0 22px rgba(246, 196, 69, .9); } 75% { transform: scale(1.45); box-shadow: 0 0 0 4px var(--gold), 0 0 22px rgba(246, 196, 69, .9); } 100% { transform: none; } }
+@media (max-width: 760px) { .sv.ring .sv-c { width: 38px; height: 54px; font-size: 1.4rem; } .sv.ring .sv-c.mod { width: 44px; font-size: 1rem; } .sv.ring .sv-bot .sv-c { width: 46px; height: 64px; font-size: 1.7rem; } .sv.ring .sv-cards, .sv.ring .sv-bot .sv-cards { min-height: 58px; } }
+/* 젝스님트: 줄의 카드를 크게(화면 높이를 더 쓴다) · 소머리 수를 읽을 수 있게 · 내 카드 크게 · 공개된 카드는 작은 수부터 차례로 나타난다 */
+.sx-row { --ch: clamp(46px, calc((100dvh - 470px) / var(--R, 4) - 14px), 104px); padding: 6px 12px; gap: 7px; } .pt-host .sx-row, .pt-host .sx-row .sx-c { --ch: clamp(46px, calc((100dvh - 370px) / var(--R, 4) - 14px), 120px); }
+.sx-row .sx-c { width: calc(var(--ch) * .74); } .sx-row .sx-c b { font-size: calc(var(--ch) * .42); } .sx-c small, .pt-host .sx-c small { font-size: clamp(.62rem, calc(var(--ch, 66px) * .17), 1rem); font-weight: 800; letter-spacing: -.02em; } .sx-rn { font-weight: 800; } .sx-rh { font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+.sx-hb .sx-c { width: 74px; height: 100px; } .sx-hb .sx-c b { font-size: 2rem; } .sx-hb .sx-c small { font-size: .82rem; } .sx-hand > div { gap: 7px; }
+.sx-c.new { animation: sxnew .7s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc((var(--d, 1) - 1) * .55s); } @keyframes sxnew { 0% { transform: translateY(-34px) scale(1.5); opacity: 0; } 50% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 0 4px var(--gold), 0 0 20px rgba(246, 196, 69, .9); } 100% { transform: none; } }
+@media (max-width: 760px) { .sx-row { --ch: clamp(40px, calc((100dvh - 430px) / var(--R, 4)), 64px); } .sx-hb .sx-c { width: 50px; height: 68px; } .sx-hb .sx-c b { font-size: 1.3rem; } .sx-hb .sx-c small { font-size: .62rem; } }
+/* 에메랄드 스컬: 테이블 천 위에서는 세 칸이 천 너비 안에 들어오게(예측판이 잘리던 것) · 굴린 주사위 크게 */
+@media (min-width: 901px) { .pt-tbl .mk-main:has(.three) { grid-template-columns: minmax(200px, .8fr) minmax(0, 1.7fr) minmax(210px, .85fr); gap: 10px; } .pt-tbl .mk-board.three .mk-3d { height: clamp(260px, calc(100dvh - 470px), 560px); } }
+.pt-tbl .mk-main > * { min-width: 0; } .pt-tbl .mk-bets .mk-bn small { display: none; }
+.mk-roll { gap: 10px; } .mk-roll .mk-d { width: 72px; height: 72px; font-size: 2.4rem; border-radius: 14px; } .pt-host .mk-roll .mk-d { width: 88px; height: 88px; font-size: 3rem; } .mk-roll.new .mk-d { animation-duration: .9s; }
+@media (max-width: 900px) { .mk-roll .mk-d { width: 56px; height: 56px; font-size: 1.9rem; } }
+/* 바퀴벌레 포커: 카드 크게(넓은 화면) */
+@media (min-width: 901px) and (min-height: 700px) { .bl-card { width: 92px; height: 126px; } .bl-card i { font-size: 3rem; } .bl-card small { font-size: .9rem; } .bl-res .bl-card { width: 52px; height: 70px; } }
+/* 테이블 천 위(높이가 빠듯하다): 플립 7 은 틈을 줄여 내 카드 칸까지 한 화면에 · 에메랄드 스컬 층 단추 글자는 낱말 단위로 줄바꿈 */
+.pt-tbl .sv.ring { gap: 8px; } .pt-tbl .sv .bg-head > div { padding: 3px 12px; } .pt-tbl .sv-act { padding: 8px 12px; gap: 6px; } .pt-tbl .sv-btns { gap: 8px; } .pt-tbl .sv-btns .big { padding: 10px 20px; font-size: 1.35rem; min-width: 170px; }
+.pt-tbl .sv-p { padding: 6px 10px; gap: 4px; } .pt-tbl .sv.ring .sv-cards { min-height: 72px; } .pt-tbl .sv.ring .sv-bot .sv-cards { min-height: 92px; }
+.mk-tier, .mk-tn { word-break: keep-all; } .pt-tbl .mk-board.three .mk-tn { font-size: .8rem; line-height: 1.2; } .pt-tbl .mk-board.three .mk-tn small { font-size: .68rem; }

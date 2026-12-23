@@ -291,7 +291,7 @@ function tickTable() {
   E.bar.style.width = Math.max(0, Math.min(100, left / (sec * 10))) + '%';
   E.bar.classList.toggle('low', left < 5000); E.sec.textContent = Math.max(0, Math.ceil(left / 1000));
   const go = mv => play(ME.api, ME.code, ME.tid, t.g, turn < 0 ? ME.seat : turn, mv);
-  if (t.bot && !ME.botBusy && Date.now() - (ME.botAt || 0) > 800) {   // 봇 차례(또는 봇이 낼 것)가 있으면 내 기기가 대신 둔다
+  if (t.bot && !ME.botBusy && Date.now() - (ME.botAt || 0) > 1200) {   // 봇 차례(또는 봇이 낼 것)가 있으면 내 기기가 대신 둔다
     const b = botMove(t.g, s, Object.values(t.bot), now);
     if (b && b.mv != null) { ME.botBusy = true; ME.botAt = Date.now(); play(ME.api, ME.code, ME.tid, t.g, b.seat, b.mv).catch(() => { }).then(() => { ME.botBusy = false; }); }
   }
