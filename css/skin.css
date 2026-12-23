@@ -311,3 +311,16 @@ body { background: var(--grain); background-attachment: fixed; }
 .cl-ctl { display: flex; gap: 6px; } .cl-ctl .btn { width: auto; margin: 0; white-space: nowrap; }
 .cl-host .plate.on { outline: 3px solid var(--gold, #f2b632); outline-offset: 2px; }
 .tc-art .emo-art { font-size: 1.5rem; min-height: 0; } .gpick-b .emo-art { min-height: 46px; }
+
+/* 윷놀이(2026-12-23 다시): 팀 현황은 말판 + 오른쪽 칸을 합친 너비로 넓게, 한 팀에 두 줄(집 · 들어옴). 말 동그라미는 눌리지 않게 */
+.yt-mini { flex: none; } .yt-team .yt-row { flex-wrap: nowrap; overflow: visible; gap: 6px; padding: 5px 12px 0; } .yt-team .yt-row:last-child { padding-bottom: 8px; } .yt-team .yt-row > small:first-child { min-width: 3.2em; } .yt-on { margin-left: auto; }
+.yt-under .yt-row small { display: inline; white-space: nowrap; font-size: .8rem; }
+@media (min-width: 761px) {
+  .yt { display: grid; grid-template-columns: auto minmax(300px, 420px); justify-content: center; align-items: start; gap: 14px 18px; }
+  .yt-left { display: contents; } .yt-board { grid-column: 1; grid-row: 1; } .yt-side { grid-column: 2; grid-row: 1; width: auto; }
+  .yt-under { grid-column: 1 / -1; grid-row: 2; width: 100%; } .yt-under .yt-teams { grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 12px; }
+  .yt-board, .pt-host .yt-board { width: min(calc(100dvh - 330px), calc(100vw - 500px), 860px); }
+  .yt-team > b { font-size: 1.15rem; padding: 7px 12px; } .yt-under .yt-mini { width: 28px; height: 28px; }
+}
+/* 누르는 단추 글자는 어두운 색(어두운 판의 노란 글자색을 물려받지 않게) */
+.yt-act .btn, .yt-act .btn small, .yt-act .yt-chip, .yt-act .yt-chip small { color: #3a2413; } .yt-act .btn.pri { color: #fff; }

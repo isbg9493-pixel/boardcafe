@@ -91,7 +91,8 @@ export function mountYut({ onMove }) {
     const teams = h('div', { class: 'yt-teams' }, order.map((k, t) => { const hc = Y.homeCount(s, t), dc = Y.doneCount(s, t), on = s.k - hc - dc;
       return h('div', { class: 'yt-team' + (t === s.turn && s.win == null ? ' on' : '') + (t === me ? ' me' : '') + (s.win === t ? ' win' : ''), style: { '--tc': col(t) } },
         h('b', {}, mini(t, 'home'), name(t), t === me ? h('em', {}, p.mode === 'solo' ? '나' : '우리 팀') : null),
-        h('div', { class: 'yt-row' }, h('small', {}, '집'), h('span', {}, Array.from({ length: hc }, () => mini(t, 'home'))), h('small', {}, '판 위 ' + on), h('small', {}, '들어옴'), h('span', {}, Array.from({ length: dc }, () => mini(t, 'done')), Array.from({ length: s.k - dc }, () => h('i', { class: 'yt-mini slot' })))));
+        h('div', { class: 'yt-row' }, h('small', {}, '집'), h('span', {}, hc ? Array.from({ length: hc }, () => mini(t, 'home')) : h('small', {}, '없음')), h('small', { class: 'yt-on' }, '판 위 ' + on + '개')),
+        h('div', { class: 'yt-row' }, h('small', {}, '들어옴'), h('span', {}, Array.from({ length: dc }, () => mini(t, 'done')), Array.from({ length: s.k - dc }, () => h('i', { class: 'yt-mini slot' })))));
     }));
     teamsEl.style.setProperty('--n', n); put(teamsEl, teams);
     put(side, sticks, act, lmTxt ? h('p', { class: 'yt-log' }, lmTxt) : null, !ctx.host && me < 0 ? h('p', { class: 'yt-log' }, '팀이 정해지지 않아 구경만 할 수 있어요') : null,
