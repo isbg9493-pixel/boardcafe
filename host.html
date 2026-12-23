@@ -7,18 +7,18 @@
 <title>☕ 보드게임 카페 · 진행</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="css/base.css?v=20261223x">
-<link rel="stylesheet" href="css/app.css?v=20261223x">
-<link rel="stylesheet" href="css/fonts.css?v=20261223x">
-<link rel="stylesheet" href="css/skin.css?v=20261223x">
-<script src="js/config.js?v=20261223x"></script>
+<link rel="stylesheet" href="css/base.css?v=20261223y">
+<link rel="stylesheet" href="css/app.css?v=20261223y">
+<link rel="stylesheet" href="css/fonts.css?v=20261223y">
+<link rel="stylesheet" href="css/skin.css?v=20261223y">
+<script src="js/config.js?v=20261223y"></script>
 <script src="vendor/qrcode.min.js"></script>
 </head>
 <body class="hostpage">
 <div id="app"></div>
 <script type="module">
 // 새 판이 올라오면 안쪽 파일(core.js·fb.js 같은 import)까지 새로 받는다 — 안 그러면 브라우저가 최대 10분 동안 예전 파일을 섞어 쓴다(2026-12-23)
-const V = '20261223x';
+const V = '20261223y';
 let seen = null; try { seen = localStorage.getItem('bc_ver'); } catch (e) { }
 if (seen !== V) { try { const list = await (await fetch('js/files.json?v=' + V, { cache: 'reload' })).json(); await Promise.all(list.map(u => fetch(u, { cache: 'reload' }).catch(() => { }))); localStorage.setItem('bc_ver', V); } catch (e) { } }
 import('./js/host.js?v=' + V);

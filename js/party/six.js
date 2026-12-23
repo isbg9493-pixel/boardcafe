@@ -1,11 +1,11 @@
-// 🌶 젝스님트 규칙(젝스님트류 · 반 전체, 한 사람씩 또는 팀) — 화면과 상관없는 계산만
-// 모두 동시에 카드 한 장을 고른다 → 작은 수부터 차례로 줄에 붙인다(내 카드보다 작으면서 가장 가까운 줄 끝). 줄의 여섯 번째 카드가 되면 그 줄 다섯 장을 가져가고(고추 = 벌점) 내 카드가 새 줄이 된다.
+// 🐮 젝스님트 규칙(젝스님트류 · 반 전체, 한 사람씩 또는 팀) — 화면과 상관없는 계산만
+// 모두 동시에 카드 한 장을 고른다 → 작은 수부터 차례로 줄에 붙인다(내 카드보다 작으면서 가장 가까운 줄 끝). 줄의 여섯 번째 카드가 되면 그 줄 다섯 장을 가져가고(소머리 = 벌점) 내 카드가 새 줄이 된다.
 // 내 카드가 모든 줄 끝보다 작으면 가져갈 줄을 내가 고른다. 벌점이 가장 적은 쪽이 이긴다.
-// 카드 1~104, 고추 수: 55 → 7 · 11의 배수 → 5 · 10의 배수 → 3 · 5의 배수 → 2 · 나머지 1
+// 카드 1~104, 소머리 수: 55 → 7 · 11의 배수 → 5 · 10의 배수 → 3 · 5의 배수 → 2 · 나머지 1
 // 끝: rounds 판을 하고 끝. rounds = 0 이면 원작대로 한 판이 끝났을 때 누군가 벌점 66점 이상이면 끝.
 // 10명(팀)까지는 원래대로 줄 4개·10장씩. 더 많으면 줄을 늘리고(사람 수 ÷ 2.5) 카드는 나눌 수 있는 만큼.
 // 고른 카드는 cafe/{code}/party/pk/{참가 열쇠} = { c, t(그때의 s.cnt) } 에 따로 둔다(동시에 골라도 서로 덮어쓰지 않게). 진행 화면이 모아서 reveal 한다.
-// 상태 s = { n, R(줄 수), hs(한 사람 카드 수), rd, rounds, t(이 판의 몇 번째 차례), ph: pick | choose(줄 고르기) | end, rows[[…]], hand[[…]], pen[벌점], q[{ c, by }](아직 못 놓은 카드), who?, log[{ c, by, r, took?(가져간 고추 수), low? }], win?, cnt, ta }
+// 상태 s = { n, R(줄 수), hs(한 사람 카드 수), rd, rounds, t(이 판의 몇 번째 차례), ph: pick | choose(줄 고르기) | end, rows[[…]], hand[[…]], pen[벌점], q[{ c, by }](아직 못 놓은 카드), who?, log[{ c, by, r, took?(가져간 소머리 수), low? }], win?, cnt, ta }
 const A = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);
 export const GOAL = 66;
 export const heads = c => (c === 55 ? 7 : c % 11 === 0 ? 5 : c % 10 === 0 ? 3 : c % 5 === 0 ? 2 : 1);
@@ -50,6 +50,6 @@ export function move(s0, seat, mv, now, rnd = Math.random) {
   const { c, by } = s.q[0], h = rowHeads(s.rows[mv.r]); s.pen[by] += h; s.rows[mv.r] = [c]; s.log.push({ c, by, r: mv.r, took: h, low: 1 }); s.q.shift();
   return run(s, now, rnd);
 }
-// 시간이 다 됐을 때: 고추가 가장 적은 줄을 가져간다
+// 시간이 다 됐을 때: 소머리가 가장 적은 줄을 가져간다
 export function auto(s) { if (!s || s.ph !== 'choose') return null; const rows = A(s.rows); let r = 0; rows.forEach((row, i) => { if (rowHeads(row) < rowHeads(rows[r])) r = i; }); return { seat: s.who, mv: { k: 'take', r } }; }
 export const ranking = s => Array.from({ length: s.n }, (_, i) => ({ i, v: (s.pen && s.pen[i]) || 0 })).sort((a, b) => a.v - b.v);

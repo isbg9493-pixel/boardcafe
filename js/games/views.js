@@ -37,5 +37,5 @@ export const VIEWS = {
     (S, p) => { const x = S.x || {}; p.n = x.size; p.goal = x.goal; p.topic = x.topic; p.endAt = (S.ta || 0) + FILL * 1000; p.b = {}; for (const [i, b] of Object.entries(x.b || {})) if (b) p.b['k' + i] = b; }),
 };
 // 📖 방법 창(다 같이 하는 게임 다섯 가지) — 테이블 게임 아홉 가지는 helper.js 의 도우미가 맡는다
-const HOW = { yut: ['🎋 윷놀이', YUT_GUIDE, YUT_TIPS], bingo: ['🔤 주제 빙고', BINGO_GUIDE, BINGO_TIPS], seven: ['🃏 플립 7', SEVEN_GUIDE, SEVEN_TIPS], six: ['🌶 젝스님트', SIX_GUIDE, SIX_TIPS], mask: ['🎭 에메랄드 스컬', MASK_GUIDE, MASK_TIPS] };
+const HOW = { yut: ['🎋 윷놀이', YUT_GUIDE, YUT_TIPS], bingo: ['🔤 주제 빙고', BINGO_GUIDE, BINGO_TIPS], seven: ['🃏 플립 7', SEVEN_GUIDE, SEVEN_TIPS], six: ['🐮 젝스님트', SIX_GUIDE, SIX_TIPS], mask: ['🎭 에메랄드 스컬', MASK_GUIDE, MASK_TIPS] };
 export const partyHow = g => (HOW[g] ? () => howTo(HOW[g][0] + ' 하는 방법', HOW[g][1], HOW[g][2]) : null);

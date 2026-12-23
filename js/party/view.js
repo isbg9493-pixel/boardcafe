@@ -203,10 +203,10 @@ export function mountSeven({ onMove }) {
   return { el, update };
 }
 
-/* ───────── 🌶 젝스님트 ───────── */
-export const SIX_TIPS = ['줄 끝의 수보다 조금만 큰 카드가 가장 안전해요. 바로 옆에 붙으니까요.', '카드가 5장 찬 줄은 위험해요. 그 줄에 붙을 카드는 피해요.', '아주 작은 카드는 고추가 적은 줄이 있을 때 일찍 써요. 줄을 골라 가져가도 벌점이 적어요.', '55 와 11·22·33 같은 카드는 고추가 많아요. 그런 카드가 있는 줄은 가져가지 않게 조심해요.', '다른 친구들도 같은 줄을 노려요. 내 카드가 여섯 번째가 될 수 있다는 걸 생각해요.'];
-export const SIX_GUIDE = ['모두 동시에 내 카드 가운데 한 장을 골라요. 다른 친구가 뭘 골랐는지는 몰라요.', '다 고르면 작은 수부터 차례로 줄에 붙여요. 내 카드보다 작으면서 가장 가까운 수 옆에 붙어요. (줄 끝이 20, 35, 60 일 때 → 내 카드 40 은 35 옆에)', '조심! 한 줄에 카드는 5장까지예요. 내 카드가 여섯 번째가 되면 그 줄 5장을 내가 다 가져가요. 내 카드는 새 줄의 첫 장이 돼요.', '가져간 카드의 고추(🌶) 수가 벌점이에요. 고추가 많은 카드: 55 는 7개, 11·22·33… 은 5개, 10·20·30… 은 3개, 5·15·25… 는 2개.', '내 카드가 모든 줄 끝보다 작으면, 줄 하나를 골라서 가져가야 해요. 고추가 적은 줄을 골라요.', '카드를 다 쓰면 끝! 벌점(고추)이 가장 적은 사람이 이겨요.'];
-const sixCard = (c, cls) => h('i', { class: 'sx-c h' + X.heads(c) + (cls ? ' ' + cls : '') }, h('b', {}, c), h('small', {}, '🌶'.repeat(Math.min(X.heads(c), 3)) + (X.heads(c) > 3 ? '×' + X.heads(c) : '')));
+/* ───────── 🐮 젝스님트 ───────── */
+export const SIX_TIPS = ['줄 끝의 수보다 조금만 큰 카드가 가장 안전해요. 바로 옆에 붙으니까요.', '카드가 5장 찬 줄은 위험해요. 그 줄에 붙을 카드는 피해요.', '아주 작은 카드는 소머리가 적은 줄이 있을 때 일찍 써요. 줄을 골라 가져가도 벌점이 적어요.', '55 와 11·22·33 같은 카드는 소머리가 많아요. 그런 카드가 있는 줄은 가져가지 않게 조심해요.', '다른 친구들도 같은 줄을 노려요. 내 카드가 여섯 번째가 될 수 있다는 걸 생각해요.'];
+export const SIX_GUIDE = ['모두 동시에 내 카드 가운데 한 장을 골라요. 다른 친구가 뭘 골랐는지는 몰라요.', '다 고르면 작은 수부터 차례로 줄에 붙여요. 내 카드보다 작으면서 가장 가까운 수 옆에 붙어요. (줄 끝이 20, 35, 60 일 때 → 내 카드 40 은 35 옆에)', '조심! 한 줄에 카드는 5장까지예요. 내 카드가 여섯 번째가 되면 그 줄 5장을 내가 다 가져가요. 내 카드는 새 줄의 첫 장이 돼요.', '가져간 카드의 소머리(🐮) 수가 벌점이에요. 소머리가 많은 카드: 55 는 7개, 11·22·33… 은 5개, 10·20·30… 은 3개, 5·15·25… 는 2개.', '내 카드가 모든 줄 끝보다 작으면, 줄 하나를 골라서 가져가야 해요. 소머리가 적은 줄을 골라요.', '카드를 다 쓰면 끝! 벌점(소머리)이 가장 적은 사람이 이겨요.'];
+const sixCard = (c, cls) => h('i', { class: 'sx-c h' + X.heads(c) + (cls ? ' ' + cls : '') }, h('b', {}, c), h('small', {}, '🐮'.repeat(Math.min(X.heads(c), 3)) + (X.heads(c) > 3 ? '×' + X.heads(c) : '')));
 export function mountSix({ onPick, onTake }) {
   const head = h('div', { class: 'bg-head' }), tip = h('p', { class: 'bg-tip' }), rowsEl = h('div', { class: 'sx-rows' }), logEl = h('div', { class: 'sx-log' }), handEl = h('div', { class: 'sx-hand' }), score = h('div', { class: 'sx-score' }), el = h('div', { class: 'sx' }, head, tip, rowsEl, logEl, handEl, score);
   let sig = '', timeEl = null, shown = -1;
@@ -219,20 +219,20 @@ export function mountSix({ onPick, onTake }) {
     const rows = A(s.rows).map(A), hand = me >= 0 ? X.handOf(s, me) : [], mine = me >= 0 ? picked(me) : null, choosing = s.ph === 'choose', canTake = choosing && (ctx.host || me === s.who), log = A(s.log), q = A(s.q);
     timeEl = h('b', {}, left != null ? left + '초' : '–');
     put(head, h('div', { class: 'bg-topic' }, h('small', {}, '판'), h('b', {}, s.rounds ? (s.rd || 1) + ' / ' + s.rounds : (s.rd || 1) + '판째 · 66점까지')), h('div', {}, h('small', {}, '차례'), h('b', {}, Math.min(s.t || 1, s.hs || 1) + ' / ' + (s.hs || 1))), h('div', { class: 'bg-time' }, h('small', {}, '남은 시간'), timeEl),
-      h('button', { class: 'btn small', type: 'button', onclick: () => howTo('🌶 젝스님트 하는 방법', SIX_GUIDE, SIX_TIPS) }, '📖 방법'));
+      h('button', { class: 'btn small', type: 'button', onclick: () => howTo('🐮 젝스님트 하는 방법', SIX_GUIDE, SIX_TIPS) }, '📖 방법'));
     const waitN = order.filter((_, i) => X.handOf(s, i).length && picked(i) == null).length;
     tip.className = 'bg-tip' + ((s.ph === 'pick' && me >= 0 && mine == null) || canTake ? ' turn' : '');
-    tip.textContent = s.ph === 'end' ? '🎉 끝! ' + name(s.win) + ' 승리 — 고추가 가장 적어요 (🌶 ' + ((s.pen || {})[s.win] || 0) + ')'
+    tip.textContent = s.ph === 'end' ? '🎉 끝! ' + name(s.win) + ' 승리 — 소머리(벌점)가 가장 적어요 (🐮 ' + ((s.pen || {})[s.win] || 0) + ')'
       : choosing ? '⚠️ ' + name(s.who) + '의 카드 ' + (q[0] || {}).c + ' 는 모든 줄보다 작아요. ' + (canTake ? '가져갈 줄을 눌러요!' : '가져갈 줄을 고르는 중…')
         : me >= 0 && mine == null ? '낼 카드 한 장을 골라요. 다 고르면 한꺼번에 공개돼요.' : me >= 0 ? '골랐어요! (' + mine + ') 바꾸고 싶으면 다른 카드를 눌러요. 아직 ' + waitN + '명이 고르는 중…' : '카드를 고르는 중… 아직 ' + waitN + '명';
     rowsEl.style.setProperty('--R', rows.length);
     put(rowsEl, rows.map((row, r) => { const hs = X.rowHeads(row), newC = fresh ? log.filter(e => e.r === r).map(e => e.c) : [];
-      const kids = [h('span', { class: 'sx-rn' }, (r + 1) + '번 줄'), row.map(c => sixCard(c, newC.includes(c) ? 'new' : '')), Array.from({ length: 5 - row.length }, () => h('i', { class: 'sx-c slot' })), h('i', { class: 'sx-c boom' }, '💥', h('small', {}, '여섯 번째')), h('span', { class: 'sx-rh' + (row.length >= 5 ? ' full' : '') }, '🌶 ' + hs)];
+      const kids = [h('span', { class: 'sx-rn' }, (r + 1) + '번 줄'), row.map(c => sixCard(c, newC.includes(c) ? 'new' : '')), Array.from({ length: 5 - row.length }, () => h('i', { class: 'sx-c slot' })), h('i', { class: 'sx-c boom' }, '💥', h('small', {}, '여섯 번째')), h('span', { class: 'sx-rh' + (row.length >= 5 ? ' full' : '') }, '🐮 ' + hs)];
       return canTake ? h('button', { class: 'sx-row take', type: 'button', onclick: () => onTake(r) }, kids, h('em', {}, '이 줄 가져가기')) : h('div', { class: 'sx-row' + (row.length >= 5 ? ' full' : '') }, kids); }));
-    put(logEl, log.length ? [h('small', {}, '방금:'), log.map(e => h('span', { class: e.took ? 'took' : '' }, name(e.by) + ' ' + e.c + (e.took ? ' → 💥 ' + (e.r + 1) + '번 줄 가져감 (🌶 ' + e.took + ')' : ' → ' + (e.r + 1) + '번 줄'))), q.length ? h('span', { class: 'wait' }, '기다리는 카드: ' + q.map(x => x.c).join(', ')) : null] : null);
+    put(logEl, log.length ? [h('small', {}, '방금:'), log.map(e => h('span', { class: e.took ? 'took' : '' }, name(e.by) + ' ' + e.c + (e.took ? ' → 💥 ' + (e.r + 1) + '번 줄 가져감 (🐮 ' + e.took + ')' : ' → ' + (e.r + 1) + '번 줄'))), q.length ? h('span', { class: 'wait' }, '기다리는 카드: ' + q.map(x => x.c).join(', ')) : null] : null);
     put(handEl, me >= 0 && s.ph !== 'end' ? [h('small', {}, hand.length ? '내 카드' : '카드를 다 썼어요'), h('div', {}, hand.map(c => { const b = h('button', { class: 'sx-hb' + (mine === c ? ' on' : ''), type: 'button', disabled: s.ph !== 'pick', onclick: () => onPick(c, s.cnt || 0) }, sixCard(c)); return b; }))] : null);
     const rk = X.ranking(s);
-    put(score, rk.map((r, k) => h('span', { class: 'sx-u' + (r.i === me ? ' me' : '') + (s.ph === 'end' && k === 0 ? ' top' : '') + (choosing && r.i === s.who ? ' on' : ''), style: p.mode === 'team' ? { '--tc': TEAMC[r.i % TEAMC.length] } : {} }, h('b', {}, name(r.i)), ' 🌶 ' + r.v, s.ph === 'pick' && X.handOf(s, r.i).length ? h('i', { class: picked(r.i) != null ? 'ok' : '' }, picked(r.i) != null ? '✔' : '…') : null)));
+    put(score, rk.map((r, k) => h('span', { class: 'sx-u' + (r.i === me ? ' me' : '') + (s.ph === 'end' && k === 0 ? ' top' : '') + (choosing && r.i === s.who ? ' on' : ''), style: p.mode === 'team' ? { '--tc': TEAMC[r.i % TEAMC.length] } : {} }, h('b', {}, name(r.i)), ' 🐮 ' + r.v, s.ph === 'pick' && X.handOf(s, r.i).length ? h('i', { class: picked(r.i) != null ? 'ok' : '' }, picked(r.i) != null ? '✔' : '…') : null)));
     if (!ctx.host && me < 0) score.append(h('p', { class: 'yt-log' }, '이번 게임은 구경만 할 수 있어요'));
   }
   return { el, update };

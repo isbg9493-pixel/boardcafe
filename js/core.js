@@ -30,7 +30,7 @@ export const GAMES = {
   yut: { id: 'yut', name: '윷놀이', icon: '🎋', sub: '윷을 던져 내 말 2개를 먼저 들여보내요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 윷을 던지고 말을 골라요', rules: yut, party: true },
   bingo: { id: 'bingo', name: '주제 빙고', icon: '🔤', sub: '주제에 맞는 낱말을 채우고 돌아가며 불러요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 내 판의 낱말 하나를 불러요', rules: bingo, party: true },
   seven: { id: 'seven', name: '플립 7', icon: '🃏', sub: '한 장 더? 멈춰? 같은 숫자가 나오면 꽝!', min: 2, max: 6, tm: 1, hint: '내 차례! 한 장 더 받거나 멈춰요', rules: seven, party: true },
-  six: { id: 'six', name: '젝스님트', icon: '🌶', sub: '여섯 번째 카드가 되면 줄을 가져가요', min: 2, max: 8, tm: 1.5, hint: '카드 한 장을 골라요', rules: six, party: true },
+  six: { id: 'six', name: '젝스님트', icon: '🐮', sub: '여섯 번째 카드가 되면 줄을 가져가요', min: 2, max: 8, tm: 1.5, hint: '카드 한 장을 골라요', rules: six, party: true },
   mask: { id: 'mask', name: '에메랄드 스컬', icon: '🎭', sub: '주사위로 피라미드를 쌓고, 결과를 예측해요', min: 2, max: 6, tm: 1.5, hint: '판 아래 단추를 눌러요', rules: mask, party: true },
   marble: { id: 'marble', name: '부루마블', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
 };

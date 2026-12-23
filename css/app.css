@@ -564,7 +564,7 @@ button.rm-t { cursor: pointer; } .rm-t.c0 { color: #e2362c; } .rm-t.c1 { color: 
 .pt-stu .sv-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .pt-stu .sv-c { width: 26px; height: 36px; font-size: .95rem; } .pt-stu .sv-c.mod { width: 32px; font-size: .78rem; } .pt-stu .sv-cards { min-height: 38px; }
 @media (max-width: 760px) { .sv-btns .big { font-size: 1.1rem; padding: 10px 14px; } .sv-act h3 { font-size: 1.2rem; } .pt-stu .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* 🌶 젝스님트: 줄(공용) · 방금 일어난 일 · 내 카드 · 벌점판 */
+/* 🐮 젝스님트: 줄(공용) · 방금 일어난 일 · 내 카드 · 벌점판 */
 .sx, .mk { display: grid; gap: 10px; width: min(1400px, 100%); justify-items: center; }
 .sx-rows { display: grid; gap: 8px; width: 100%; justify-items: center; }
 .sx-row { font: inherit; color: inherit; display: flex; align-items: center; gap: 6px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px; box-shadow: 0 4px 0 var(--ink); width: min(760px, 100%); } .sx-row.full { background: #fff0ee; } .sx-row.take { cursor: pointer; background: var(--sun); animation: sxpulse 1s ease-in-out infinite; } @keyframes sxpulse { 50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 6px rgba(255, 210, 63, .55); } } .sx-row.take em { font-style: normal; font-weight: 900; margin-left: 4px; white-space: nowrap; }

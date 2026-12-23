@@ -358,7 +358,7 @@ for (const pHit of [0, 0.5, 0.9]) { let g = V.init(5, 100, 0), k = 0; while (g.p
   assert.equal(g.ph, 'end'); assert.ok(g.tot[g.win] >= 100); assert.ok(g.P.every(p => new Set(p.nums).size === p.nums.length || p.st === 'bust')); }
 assert.ok(V.risk(mk([5, 5, 3, 1], [{ st: 'in', nums: [5] }, { st: 'in' }]), 0) === 0.5);
 }
-// 20. 다 같이 하는 게임: 젝스님트(고추 수·줄 붙이기·여섯 번째·작은 카드는 줄 고르기·판 끝) · 에메랄드 스컬(층 규칙·끝나는 다섯 가지·예측 점수·다시 굴리기)
+// 20. 다 같이 하는 게임: 젝스님트(소머리 수·줄 붙이기·여섯 번째·작은 카드는 줄 고르기·판 끝) · 에메랄드 스컬(층 규칙·끝나는 다섯 가지·예측 점수·다시 굴리기)
 { const S = await import('../js/party/six.js'), M = await import('../js/party/mask.js');
 const thin = x => JSON.parse(JSON.stringify(x, (k, v) => (Array.isArray(v) ? (v.length ? Object.assign({}, v) : undefined) : v)));
 assert.deepEqual([55, 44, 30, 15, 7].map(S.heads), [7, 5, 3, 2, 1]); assert.equal(Array.from({ length: 104 }, (_, i) => S.heads(i + 1)).reduce((a, b) => a + b), 171);
