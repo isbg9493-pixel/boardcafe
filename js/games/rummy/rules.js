@@ -4,12 +4,12 @@
 // 첫 등록: 처음 내려놓을 때는 내 타일만으로 만든 묶음의 합이 30 이상이어야 하고, 그때는 판 위 묶음을 건드릴 수 없다
 // 타일 번호 t: 0~103 → 숫자 t % 13 + 1 · 색 floor(t / 13) % 4 (같은 타일이 두 장), 104·105 = 조커
 // 상태 s = { racks[자리][t…], pool[t…], table[[t…]…], turn, n, open[자리 첫 등록 1], idle(더미가 떨어진 뒤 연달아 넘긴 횟수), lg?{ by, k: play|draw, c(내려놓은 장수) }, win?, pts?, why? }
-import { finish, shuffle, arr } from '../place.js';
+import { finish, shuffle, arr, at } from '../place.js';
 export const OPEN = 30, HAND = 14;
 export const isJ = t => t >= 104, numOf = t => (t % 13) + 1, colorOf = t => Math.floor(t / 13) % 4;
 export const valOf = t => (isJ(t) ? 30 : numOf(t));   // 손에 남았을 때의 벌점
 const N = s => arr(s.racks).length;
-const rack = (s, i) => arr(arr(s.racks)[i]);
+const rack = (s, i) => at(s.racks, i);
 const sets = s => arr(s.table).map(arr).filter(x => x.length);
 
 // 묶음 살피기: 맞으면 { ok: 1, kind: 'g'|'r', sum(조커는 대신하는 수로), order(보여 줄 순서) }, 아니면 { ok: 0, order }

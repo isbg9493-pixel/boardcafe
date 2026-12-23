@@ -5,14 +5,14 @@
 // 틀리게 치면 다른 사람 모두에게 내 카드를 한 장씩 준다. 차례가 왔는데 엎어 놓은 카드가 없으면 그 사람은 빠진다(펼쳐 둔 카드는 남는다).
 // 끝: 한 사람만 남았을 때, 또는 뒤집기를 FLIPS 번 했을 때 — 가진 카드(엎어 놓은 것)가 많은 순서. 종은 차례가 아니어도 친다(move 가 자리와 상관없이 받는다).
 // 상태 s = { dk[[카드…]](엎어 놓은 더미 · 맨 앞이 위), op[[카드…]](펼친 더미 · 맨 끝이 위), turn, n, fl(뒤집은 횟수), out[], last?{ k: flip | bell, seat, ok?, fruit?, got? }, win?, pts?, why? }
-import { finish, shuffle, arr } from '../place.js';
+import { finish, shuffle, arr, at } from '../place.js';
 export const FRUITS = [['🍓', '딸기'], ['🍌', '바나나'], ['🍋', '레몬'], ['🍇', '포도']], FLIPS = 90;
 const COUNTS = [1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5];
 export const fruitOf = c => Math.floor(c / 10), numOf = c => c % 10;
-const A2 = (v, n) => Array.from({ length: n }, (_, i) => [...arr(arr(v)[i])]);
+const A2 = (v, n) => Array.from({ length: n }, (_, i) => [...at(v, i)]);
 const N = s => arr(s.out).length;
-export const topOf = (s, seat) => { const p = arr(arr(s.op)[seat]); return p.length ? p[p.length - 1] : null; };
-export const deckN = (s, seat) => arr(arr(s.dk)[seat]).length;
+export const topOf = (s, seat) => { const p = at(s.op, seat); return p.length ? p[p.length - 1] : null; };
+export const deckN = (s, seat) => at(s.dk, seat).length;
 // 지금 보이는 과일별 개수 → 딱 5개인 과일(없으면 -1)
 export function five(s) { const t = [0, 0, 0, 0]; for (let i = 0; i < N(s); i++) { const c = topOf(s, i); if (c != null) t[fruitOf(c)] += numOf(c); } return t.indexOf(5); }
 export function init(n) {

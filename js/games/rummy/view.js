@@ -2,7 +2,7 @@
 // 내 차례에는 "작업 판"(W)을 이 기기에서만 고친다: 타일을 눌러 고르고 → 「새 묶음」이나 묶음의 「＋」를 눌러 옮긴다 → 다 맞으면 「내려놓기」로 한 번에 보낸다
 import { h, clear } from '../../util.js';
 import { check, judge, isJ, numOf, colorOf, OPEN } from './rules.js';
-import { arr } from '../place.js';
+import { arr, at } from '../place.js';
 
 export function mount({ onMove }) {
   const table = h('div', { class: 'rm-table' }), note = h('p', { class: 'rm-note', 'aria-live': 'polite' }), bar = h('div', { class: 'rm-bar' }), rackEl = h('div', { class: 'rm-rack' });
@@ -11,16 +11,16 @@ export function mount({ onMove }) {
   const tile = (t, cls, onclick) => h(onclick ? 'button' : 'span', { class: 'rm-t ' + (isJ(t) ? 'j' : 'c' + colorOf(t)) + (sel.has(t) ? ' sel' : '') + (cls || ''), type: onclick ? 'button' : null, onclick }, isJ(t) ? '★' : numOf(t));
   const toggle = t => { sel.has(t) ? sel.delete(t) : sel.add(t); draw(); };
   function moveSel(to) {   // to: 묶음 번호 · 'new' · 'rack'
-    const mine0 = arr(arr(S.racks)[C.seat]), pick = [...sel].filter(t => to !== 'rack' || mine0.includes(t));   // 판에 원래 있던 타일은 내 손으로 못 가져온다
+    const mine0 = at(S.racks, C.seat), pick = [...sel].filter(t => to !== 'rack' || mine0.includes(t));   // 판에 원래 있던 타일은 내 손으로 못 가져온다
     const target = typeof to === 'number' ? W.tb[to] : null;
     W.tb.forEach(x => { for (const t of pick) { const i = x.indexOf(t); if (i >= 0 && x !== target) x.splice(i, 1); } });
     W.rack = W.rack.filter(t => !pick.includes(t));
     if (to === 'rack') W.rack.push(...pick); else if (to === 'new') W.tb.push(pick); else for (const t of pick) if (!target.includes(t)) target.push(t);
     W.tb = W.tb.filter(x => x.length); sel.clear(); draw();
   }
-  function reset() { W = { tb: arr(S.table).map(x => [...arr(x)]).filter(x => x.length), rack: [...arr(arr(S.racks)[C.seat])] }; sel.clear(); }
+  function reset() { W = { tb: arr(S.table).map(x => [...arr(x)]).filter(x => x.length), rack: [...at(S.racks, C.seat)] }; sel.clear(); }
   function draw() {
-    const s = S, c = C, can = c.canPlay, me = c.seat, mine0 = arr(arr(s.racks)[me]), opened = !!arr(s.open)[me], old = arr(s.table).flatMap(arr);
+    const s = S, c = C, can = c.canPlay, me = c.seat, mine0 = at(s.racks, me), opened = !!arr(s.open)[me], old = arr(s.table).flatMap(arr);
     const tb = can ? W.tb : arr(s.table).map(arr), rack = can ? W.rack : mine0, j = can ? judge(s, me, W.tb) : null, placed = can ? mine0.filter(t => !W.rack.includes(t)) : [];
     clear(table);
     if (!tb.length && !can) table.append(h('p', { class: 'rm-empty' }, '아직 판이 비어 있어요. 먼저 묶음을 만들어 내려놓는 사람이 임자!'));

@@ -1,7 +1,7 @@
 // 🪳 바퀴벌레 포커 화면 — 모두의 펼친 카드(위) · 지금 오가는 카드(가운데) · 내 손패(아래)
 import { h, clear } from '../../util.js';
 import { KINDS, loseAt, targets, passTo } from './rules.js';
-import { arr } from '../place.js';
+import { arr, at } from '../place.js';
 const card = (k, cls, fn, cnt) => h(fn ? 'button' : 'span', { class: 'bl-card ' + (cls || ''), type: fn ? 'button' : null, onclick: fn }, k == null ? h('i', {}, '?') : [h('i', {}, KINDS[k][0]), h('small', {}, KINDS[k][1]), cnt ? h('em', {}, '×' + cnt) : null]);
 export function mount({ onMove }) {
   const piles = h('div', { class: 'bl-piles' }), mid = h('div', { class: 'bl-mid' }), hand = h('div', { class: 'bl-hand' }), el = h('div', { class: 'bl' }, piles, mid, h('small', { class: 'bl-lab' }, '내 손패(같은 벌레끼리 모아 놨어요)'), hand);
@@ -11,7 +11,7 @@ export function mount({ onMove }) {
   const pick = (list, label) => [h('p', {}, label), h('div', { class: 'qs-chips' }, list.map(i => chip(i, sel.to === i, () => { sel.to = i; draw(); }))),
     h('p', {}, '뭐라고 말할까요? (참이어도, 뻥이어도 돼요)'), h('div', { class: 'bl-kinds' }, KINDS.map((k, i) => h('button', { class: 'bl-kind' + (sel.claim === i ? ' on' : ''), type: 'button', onclick: () => { sel.claim = i; draw(); } }, k[0], h('small', {}, k[1]))))];
   function draw() {
-    const s = S, c = C, me = c.seat, n = c.names.length, my = arr(arr(s.hands)[me]), p = s.p, over = s.win != null;
+    const s = S, c = C, me = c.seat, n = c.names.length, my = at(s.hands, me), p = s.p, over = s.win != null;
     clear(piles).append(...c.names.map((nm, i) => h('div', { class: 'bl-pile' + (i === me ? ' me' : '') + (s.loser === i ? ' lost' : ''), style: { '--sc': c.colors[i % c.colors.length] } }, h('b', {}, nm + (i === me ? ' (나)' : '')),
       h('div', {}, [...(arr(s.up)[i] || '')].map((v, k) => (+v ? h('span', { class: 'bl-up' + (+v >= loseAt(s) - 1 ? ' warn' : '') }, KINDS[k][0], h('em', {}, '×' + v)) : null)).filter(Boolean), [...(arr(s.up)[i] || '')].every(v => v === '0') ? h('small', {}, '아직 없음') : null))));
     clear(mid); const add = (...k) => mid.append(...k.flat().filter(x => x != null && x !== false));

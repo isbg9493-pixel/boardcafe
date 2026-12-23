@@ -2,7 +2,7 @@
 // 맞히면 건넨 사람이, 틀리면 받은 사람이 그 카드를 자기 앞에 펼쳐 놓는다. 같은 벌레 4장(둘이 하면 5장)이 모이면(또는 낼 카드가 없으면) 그 사람이 진다. 진 사람 0점 · 나머지 2점
 // 원작 규칙대로(2026-12-23 대조): 64장을 모두에게 똑같이 다 나눠 준다(둘이 하면 10장을 안 보고 뺀 뒤 나눈다 · 남는 카드는 안 씀). 줄 사람에는 제한이 없다.
 // 상태 s = { hands[자리][벌레 번호…], up[자리]('00102000' 벌레별 펼친 장수), turn(지금 할 사람), ph: start | answer, p?{ c(진짜 벌레), claim, from, to, seen[] }, n, lg?{ c, claim, said(1 참이라고 함), by, taker }, loser?, win?, pts?, why? }
-import { shuffle, arr } from '../place.js';
+import { shuffle, arr, at } from '../place.js';
 export const KINDS = [['🪳', '바퀴벌레'], ['🦇', '박쥐'], ['🪰', '파리'], ['🐸', '두꺼비'], ['🐀', '쥐'], ['🦂', '전갈'], ['🕷️', '거미'], ['🪲', '노린재']];
 export const LOSE = 4;
 export const loseAt = s => (arr(s.up).length === 2 ? 5 : LOSE);   // 둘이 하면 5장
@@ -10,7 +10,8 @@ export function init(n) {
   const deck = shuffle(Array.from({ length: 64 }, (_, i) => i % 8)).slice(n === 2 ? 10 : 0), per = Math.floor(deck.length / n);
   return { hands: Array.from({ length: n }, (_, i) => deck.slice(i * per, (i + 1) * per)), up: Array(n).fill('00000000'), turn: Math.floor(Math.random() * n), ph: 'start', n: 0 };
 }
-const copy = s => ({ hands: arr(s.hands).map(h => [...arr(h)]), up: [...arr(s.up)], turn: s.turn, ph: s.ph, n: s.n + 1 });
+const copy = s => ({ hands: arr(s.up).map((_, i) => [...at(s.hands, i)]),   // 손패가 빈 자리가 있어도 자리가 밀리지 않게
+   up: [...arr(s.up)], turn: s.turn, ph: s.ph, n: s.n + 1 });
 const N = s => arr(s.up).length;
 // 처음 건넬 수 있는 상대(나 말고 누구나) · 넘길 수 있는 상대(아직 안 본 사람)
 export const targets = (s, seat) => Array.from({ length: N(s) }, (_, i) => i).filter(i => i !== seat);
@@ -43,10 +44,10 @@ export function move(s, seat, mv) {
 }
 export const turn = s => s.turn;
 export function auto(s, seat) {
-  if (s.ph === 'start') { const h = arr(arr(s.hands)[seat]), i = Math.floor(Math.random() * h.length), t = targets(s, seat); return { k: 'give', i, to: t[Math.floor(Math.random() * t.length)], claim: Math.random() < 0.6 ? h[i] : Math.floor(Math.random() * 8) }; }
+  if (s.ph === 'start') { const h = at(s.hands, seat), i = Math.floor(Math.random() * h.length), t = targets(s, seat); return { k: 'give', i, to: t[Math.floor(Math.random() * t.length)], claim: Math.random() < 0.6 ? h[i] : Math.floor(Math.random() * 8) }; }
   return { k: 'call', t: Math.random() < 0.5 ? 1 : 0 };
 }
-export const info = (s, seat) => (s.loser === seat ? '졌어요' : '손에 ' + arr(arr(s.hands)[seat]).length + '장');
+export const info = (s, seat) => (s.loser === seat ? '졌어요' : '손에 ' + at(s.hands, seat).length + '장');
 export const stat = s => ['지는 조건', '같은 벌레 ' + (s ? loseAt(s) : LOSE) + '장'];
 
 export function think(s, seat) {

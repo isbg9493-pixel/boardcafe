@@ -11,6 +11,11 @@ import * as baseball from './games/baseball/rules.js';
 import * as bluff from './games/bluff/rules.js';
 import * as alkkagi from './games/alkkagi/rules.js';
 import * as halli from './games/halli/rules.js';
+import * as quoridor from './games/quoridor/rules.js';
+import * as setg from './games/setg/rules.js';
+import * as uno from './games/uno/rules.js';
+import * as lobo from './games/lobo/rules.js';
+import * as pharaoh from './games/pharaoh/rules.js';
 import * as yut from './games/yut/rules.js';
 import * as bingo from './games/bingo/rules.js';
 import * as seven from './games/seven/rules.js';
@@ -20,29 +25,37 @@ import * as mask from './games/mask/rules.js';
 // 게임 선반: 새 게임은 여기에 한 줄 + js/games/{id}/rules.js·view.js
 // min~max = 한 테이블 인원 · tm = 한 수 시간 배수 · hint = 내 차례에 보이는 말
 export const GAMES = {
-  four: { id: 'four', name: '사목', icon: '🔴', sub: '돌 4개를 먼저 이으면 승리!', min: 2, max: 2, tm: 1, hint: '내 차례! 돌을 넣을 줄을 눌러요 👇', rules: four },
-  baseball: { id: 'baseball', name: '숫자 야구', icon: '⚾', sub: '친구의 비밀 숫자 3개를 스트라이크·볼로 추리해요', min: 2, max: 2, tm: 1.5, hint: '숫자판에서 숫자 3개를 골라요', rules: baseball },
-  dobble: { id: 'dobble', name: '도블', icon: '🎯', sub: '두 카드에 똑같은 그림은 딱 하나. 먼저 찾아 눌러요!', min: 2, max: 6, tm: 1, hint: '내 카드에서 가운데 카드와 같은 그림을 눌러요!', rules: dobble },
-  davinci: { id: 'davinci', name: '다빈치 코드', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
-  blocks: { id: 'blocks', name: '블로커스', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },
-  bluff: { id: 'bluff', name: '바퀴벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
-  rummy: { id: 'rummy', name: '루미큐브', icon: '🔢', sub: '숫자 타일로 묶음을 만들어 먼저 다 털어 내요', min: 2, max: 4, tm: 4, hint: '내 차례! 타일을 골라 묶음을 만들거나 한 장 뽑아요', rules: rummy },
-  quest: { id: 'quest', name: '아발론', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
+  four: { id: 'four', cat: 'think', name: '사목', icon: '🔴', sub: '돌 4개를 먼저 이으면 승리!', min: 2, max: 2, tm: 1, hint: '내 차례! 돌을 넣을 줄을 눌러요 👇', rules: four },
+  baseball: { id: 'baseball', cat: 'think math', name: '숫자 야구', icon: '⚾', sub: '친구의 비밀 숫자 3개를 스트라이크·볼로 추리해요', min: 2, max: 2, tm: 1.5, hint: '숫자판에서 숫자 3개를 골라요', rules: baseball },
+  dobble: { id: 'dobble', cat: 'quick', name: '도블', icon: '🎯', sub: '두 카드에 똑같은 그림은 딱 하나. 먼저 찾아 눌러요!', min: 2, max: 6, tm: 1, hint: '내 카드에서 가운데 카드와 같은 그림을 눌러요!', rules: dobble },
+  davinci: { id: 'davinci', cat: 'think', name: '다빈치 코드', icon: '🕵️', sub: '친구가 숨긴 숫자 타일을 추리해서 맞혀요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 친구의 숨긴 타일을 눌러 숫자를 추리해요', rules: davinci },
+  blocks: { id: 'blocks', cat: 'think', name: '블로커스', icon: '🟦', sub: '조각을 꼭짓점끼리 이어 붙여 땅을 넓혀요', min: 2, max: 4, tm: 2, hint: '내 차례! 조각을 고르고 판을 눌러 자리를 잡아요', rules: blocks },
+  bluff: { id: 'bluff', cat: 'card', name: '바퀴벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
+  rummy: { id: 'rummy', cat: 'think card math', name: '루미큐브', icon: '🔢', sub: '숫자 타일로 묶음을 만들어 먼저 다 털어 내요', min: 2, max: 4, tm: 4, hint: '내 차례! 타일을 골라 묶음을 만들거나 한 장 뽑아요', rules: rummy },
+  quest: { id: 'quest', cat: 'think', name: '아발론', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
   // 단순한 게임 둘(2026-12-23): 튕기기(물리 flick/phys.js) + 순발력. 상자 그림은 아직 이모지(emo)
-  alkkagi: { id: 'alkkagi', name: '알까기', icon: '⚪', sub: '내 알을 튕겨서 상대 알을 판 밖으로!', min: 2, max: 2, tm: 1.5, hint: '내 차례! 내 알을 뒤로 당겼다 놓아요', rules: alkkagi, emo: true },
-  halli: { id: 'halli', name: '할리갈리', icon: '🔔', sub: '같은 과일이 딱 5개면 종을 쳐요!', min: 2, max: 6, tm: 0.4, hint: '내 차례! 카드를 뒤집어요', rules: halli, emo: true },
+  alkkagi: { id: 'alkkagi', cat: 'quick board', name: '알까기', icon: '⚪', sub: '내 알을 튕겨서 상대 알을 판 밖으로!', min: 2, max: 2, tm: 1.5, hint: '내 차례! 내 알을 뒤로 당겼다 놓아요', rules: alkkagi },
+  halli: { id: 'halli', cat: 'quick card', name: '할리갈리', icon: '🔔', sub: '같은 과일이 딱 5개면 종을 쳐요!', min: 2, max: 6, tm: 0.4, hint: '내 차례! 카드를 뒤집어요', rules: halli },
+  // 교사 추천 목록에서 고른 다섯(2026-12-23)
+  quoridor: { id: 'quoridor', cat: 'think', name: '쿼리도', icon: '🧱', sub: '벽으로 길을 막고, 내 말을 건너편 끝까지!', min: 2, max: 2, tm: 1.5, hint: '내 차례! 말을 움직이거나 벽을 놓아요', rules: quoridor },
+  setg: { id: 'setg', cat: 'quick', name: '세트', icon: '🔺', sub: '모두 같거나 모두 다른 카드 세 장을 먼저 찾아요!', min: 2, max: 6, tm: 3, hint: '세트가 되는 카드 세 장을 눌러요!', rules: setg },
+  uno: { id: 'uno', cat: 'card', name: '우노', icon: '🟥', sub: '색이나 숫자가 같은 카드를 내서 손을 먼저 비워요', min: 2, max: 6, tm: 1, hint: '내 차례! 카드를 내거나 한 장 뽑아요', rules: uno },
+  lobo: { id: 'lobo', cat: 'card math', name: '로보 77', icon: '🤖', sub: '카드를 내며 더해요. 11의 배수와 77은 피해요!', min: 2, max: 6, tm: 1, hint: '내 차례! 카드 한 장을 내요', rules: lobo },
+  pharaoh: { id: 'pharaoh', cat: 'math quick', name: '파라오 코드', icon: '🏜️', sub: '주사위 수로 식을 만들어 보물 타일을 가져가요', min: 2, max: 5, tm: 3, hint: '주사위로 식을 만들어 타일의 수를 맞혀요!', rules: pharaoh },
   // 아래 다섯은 '다 같이 하는 게임'(반 전체 · TV)과 같은 규칙·화면을 테이블에서도 쓴다(party: true — 봇전 없음, 방법은 📖 방법 창, 상자 그림 대신 이모지)
-  yut: { id: 'yut', name: '윷놀이', icon: '🎋', sub: '윷을 던져 내 말 2개를 먼저 들여보내요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 윷을 던지고 말을 골라요', rules: yut, party: true },
-  bingo: { id: 'bingo', name: '주제 빙고', icon: '🔤', sub: '주제에 맞는 낱말을 채우고 돌아가며 불러요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 내 판의 낱말 하나를 불러요', rules: bingo, party: true },
-  seven: { id: 'seven', name: '플립 7', icon: '🃏', sub: '한 장 더? 멈춰? 같은 숫자가 나오면 꽝!', min: 2, max: 6, tm: 1, hint: '내 차례! 한 장 더 받거나 멈춰요', rules: seven, party: true },
-  six: { id: 'six', name: '젝스님트', icon: '🐮', sub: '여섯 번째 카드가 되면 줄을 가져가요', min: 2, max: 8, tm: 1.5, hint: '카드 한 장을 골라요', rules: six, party: true },
-  mask: { id: 'mask', name: '에메랄드 스컬', icon: '🎭', sub: '주사위로 피라미드를 쌓고, 결과를 예측해요', min: 2, max: 6, tm: 1.5, hint: '판 아래 단추를 눌러요', rules: mask, party: true },
-  marble: { id: 'marble', name: '부루마블', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
+  yut: { id: 'yut', cat: 'board', name: '윷놀이', icon: '🎋', sub: '윷을 던져 내 말 2개를 먼저 들여보내요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 윷을 던지고 말을 골라요', rules: yut, party: true },
+  bingo: { id: 'bingo', cat: 'board', name: '주제 빙고', icon: '🔤', sub: '주제에 맞는 낱말을 채우고 돌아가며 불러요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 내 판의 낱말 하나를 불러요', rules: bingo, party: true },
+  seven: { id: 'seven', cat: 'card', name: '플립 7', icon: '🃏', sub: '한 장 더? 멈춰? 같은 숫자가 나오면 꽝!', min: 2, max: 6, tm: 1, hint: '내 차례! 한 장 더 받거나 멈춰요', rules: seven, party: true },
+  six: { id: 'six', cat: 'card', name: '젝스님트', icon: '🐮', sub: '여섯 번째 카드가 되면 줄을 가져가요', min: 2, max: 8, tm: 1.5, hint: '카드 한 장을 골라요', rules: six, party: true },
+  mask: { id: 'mask', cat: 'board', name: '에메랄드 스컬', icon: '🎭', sub: '주사위로 피라미드를 쌓고, 결과를 예측해요', min: 2, max: 6, tm: 1.5, hint: '판 아래 단추를 눌러요', rules: mask, party: true },
+  marble: { id: 'marble', cat: 'board', name: '부루마블', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
 };
 export const SEATC = ['#ff6a4d', '#ffc21a', '#36d99a', '#6f8cff', '#c77dff', '#ff8fc0'];   // 자리 색
 export const secOf = (cafe, g) => Math.round(cfgOf(cafe).sec * (GAMES[g].tm || 1));
 export const peopleText = G => (G.min === G.max ? G.min + '명' : G.min + '~' + G.max + '명');
 export const DEFAULT_CFG = { mode: 'free', game: 'four', sec: 20, teamN: 2 };   // mode: free(자유 매칭) | league(리그전) | team(팀 대 팀)
+// 대기실에서 골라 보는 갈래(GAMES 의 cat — 한 게임이 여러 갈래에 들 수 있다)
+export const CATS = [['all', '전체'], ['think', '🧠 머리 쓰기'], ['quick', '⚡ 빨리 찾기'], ['card', '🃏 카드'], ['math', '🔢 수·계산'], ['board', '🎲 판·주사위']];
 export const MODES = { free: '자유 매칭', league: '리그전', team: '팀 대 팀' };
 export const MD_NAME = Object.assign({ class: '학급 단체전', bot: '봇전' }, MODES);   // 테이블에 붙는 방식 이름
 export const PT = { w: 3, d: 1, l: 0 };

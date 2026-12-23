@@ -1,9 +1,9 @@
 // 🕵️ 다빈치 코드 규칙 — 검정·하양 0~11 타일 24개. 상대의 숨긴 타일 숫자를 추리해 모두 밝히면 이긴다
 // 타일 번호 t = 숫자*2 + 색(0 검정 · 1 하양) → 번호 순서가 곧 놓는 순서(같은 숫자면 검정이 왼쪽)
 // 상태 s = { hands[자리][{ t, r(공개 1), d(이번에 뽑은 타일 1) }], pool[], turn, ph: g(추리) | m(맞혀서 한 번 더 할지), n, out[자리 탈락 1], ord[탈락 순서], lg?{ by, to, i, v, ok }, win?, pts?, why? }
-import { finish, shuffle, arr } from '../place.js';
+import { finish, shuffle, arr, at } from '../place.js';
 export const numOf = t => t >> 1, colorOf = t => t & 1;
-const hand = (s, i) => arr(arr(s.hands)[i]);
+const hand = (s, i) => at(s.hands, i);
 const copy = s => ({ hands: arr(s.hands).map(h => arr(h).map(x => ({ t: x.t, r: x.r ? 1 : 0, d: x.d ? 1 : 0 }))), pool: [...arr(s.pool)], turn: s.turn, ph: s.ph, n: s.n, out: [...arr(s.out)], ord: [...arr(s.ord)] });
 const aliveOf = s => s.out.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
 

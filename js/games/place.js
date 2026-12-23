@@ -11,4 +11,6 @@ export function finish(s, scores, why) {
   return s;
 }
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// 자리별 묶음(v[자리])을 읽는다 — 빈 묶음은 DB 에서 사라지고 배열이 객체로 바뀌므로 arr(v)[자리] 로 읽으면 자리가 밀린다
+export const at = (v, i) => arr(v == null ? null : v[i]);
 export const arr = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);

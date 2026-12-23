@@ -3,7 +3,7 @@
 // 테이블 화면 = 나무 테두리(이름표·시간·판 정보) + 가운데 초록 천(게임 판). 게임마다 다른 건 가운데뿐이다
 import { connect } from './fb.js';
 import { $, h, clear, store, sfx, confetti, toast, ask, unlockAudio, teamColor } from './util.js';
-import { GAMES, MODES, MD_NAME, SEATC, P, GRACE_MS, cfgOf, secFor, peopleText, newId, botCount, botMove, makeRoom, joinRoom, readyRoom, leaveRoom, startRoom, roomReady, roomFull, roomUids, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts } from './core.js';
+import { GAMES, MODES, MD_NAME, SEATC, P, GRACE_MS, cfgOf, secFor, peopleText, newId, botCount, botMove, makeRoom, joinRoom, readyRoom, leaveRoom, startRoom, roomReady, roomFull, roomUids, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts, CATS } from './core.js';
 import { VIEWS, partyHow } from './games/views.js';
 import { openGuide, askHelper } from './helper.js';
 import { mountYut, mountBingo, mountSeven, mountSix, mountMask, orderOf } from './party/view.js';
@@ -115,10 +115,12 @@ function draw() {
       : '팀 대 팀이에요. 선생님이 라운드를 시작하면 다른 팀 친구와 겨뤄요.';
   const banner = h('div', { class: 'panel mode' }, h('b', {}, MODES[c.mode]), h('span', {}, modeMsg),
     c.mode === 'team' && me.t != null ? h('span', { class: 'tchip', style: { '--tc': teamColor(me.t, c.teamN) } }, '우리 팀: ' + (me.t + 1) + '팀') : null);
-  const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).map(g => {
+  const cat = c.mode === 'free' ? ME.cat || 'all' : 'all', inCat = g => cat === 'all' || (' ' + (g.cat || '') + ' ').includes(' ' + cat + ' ');
+  const tabs = c.mode === 'free' ? h('div', { class: 'cats', role: 'tablist' }, CATS.map(([id, nm]) => h('button', { class: 'cat' + (cat === id ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': cat === id ? 'true' : 'false', onclick: () => { ME.cat = id; draw(); } }, nm, h('small', {}, String(Object.values(GAMES).filter(g => id === 'all' || (' ' + (g.cat || '') + ' ').includes(' ' + id + ' ')).length))))) : null;
+  const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).filter(inCat).map(g => {
     const now = c.mode !== 'free' && c.game === g.id, rooms = c.mode === 'free' ? roomList(g.id) : [];
     return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
-      h('div', { class: 'gbox-art' + (g.party || g.emo ? ' emo' : '') }, g.party || g.emo ? h('i', {}, g.icon) : h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
+      h('div', { class: 'gbox-art' + (g.party || g.emo ? ' emo' : '') }, g.party || g.emo ? h('i', {}, g.icon) : h('img', { src: 'img/box/' + g.id + '.svg?v=3', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
       h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
       h('div', { class: 'gbox-sub' }, h('button', { class: 'btn small gbox-bot', onclick: g.party ? partyHow(g.id) : () => openGuide(g.id, VIEWS) }, g.party ? '📖 방법 보기' : '🦉 방법 보기'),
         c.mode === 'free' && !g.nobot ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null),   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
@@ -132,7 +134,7 @@ function draw() {
   // 지금 열려 있는 방을 맨 위에 모아 보여 준다 — 친구 방을 골라 들어가기 쉽게
   const all = c.mode === 'free' ? Object.keys(GAMES).flatMap(roomList) : [];
   const openRooms = all.length ? h('section', { class: 'panel rooms' }, h('h3', {}, '🚪 친구를 기다리는 방 ' + all.length + '개'), h('div', { class: 'rooms-list' }, all.map(r => roomBtn(r, true)))) : null;
-  clear(app).append(top, h('main', { class: 'lobby' }, banner, openRooms, sec('테이블 게임 (' + Object.keys(GAMES).length + '종)', ' — 방을 만들거나 봇과 겨뤄요'), shelf,
+  clear(app).append(top, h('main', { class: 'lobby' }, banner, openRooms, sec('테이블 게임 (' + Object.keys(GAMES).length + '종)', ' — 방을 만들거나 봇과 겨뤄요'), tabs, shelf,
     sec('학급 단체전', ' — 선생님이 TV에서 시작하면 반 전체가 함께 해요(위의 테이블 게임도 팀으로 나눠 단체전을 할 수 있어요)'), pshelf, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
 }
 

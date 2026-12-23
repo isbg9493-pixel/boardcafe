@@ -407,6 +407,43 @@ assert.equal(M.move(Object.assign(st({ ph: 'out', laps: 0, sup: 0, dry: 1, pts: 
 for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, laps, 15, 0), k = 0; while (g.ph !== 'end' && k++ < 20000) { g = thin(g); if (M.betOpen(g) && Math.random() < 0.6) { const b = M.move(g, Math.floor(Math.random() * n), { k: 'bet', o: M.BET_ORDER[Math.floor(Math.random() * 8)] }, k); if (b) { g = b; continue; } } const a = M.auto(g); g = M.move(g, a.seat, a.mv, k); assert.ok(g, '수가 막힘'); assert.ok(g.pts.every(v => v >= 0)); if (!laps) assert.equal(g.sup + g.pts.reduce((a, b) => a + b, 0), n * 40, '점수는 더미에서만 나온다'); }
   assert.equal(g.ph, 'end'); assert.equal(g.pts[g.win], Math.max(...g.pts)); if (!laps) assert.equal(g.sup, 0); }
 }
+// 24. 교사 추천 다섯 게임(쿼리도 · 세트 · 우노 · 로보 77 · 파라오 코드)과 자리별 묶음 읽기
+{ const QD = await import('../js/games/quoridor/rules.js'), ST = await import('../js/games/setg/rules.js'), UN = await import('../js/games/uno/rules.js'), LB = await import('../js/games/lobo/rules.js'), PH = await import('../js/games/pharaoh/rules.js'), { at } = await import('../js/games/place.js');
+  assert.deepEqual(at({ 1: [5] }, 0), [], '빈 묶음이 사라져도 자리가 밀리지 않는다'); assert.deepEqual(at({ 1: [5] }, 1), [5]);
+  // 쿼리도: 벽에 막히면 못 가고, 길을 완전히 막는 벽은 못 놓는다
+  let q = QD.init(2); assert.ok(QD.move(q, 0, { k: 'm', r: 7, c: 4 })); assert.equal(QD.move(q, 1, { k: 'm', r: 1, c: 4 }), null, '차례 아님'); assert.equal(QD.move(q, 0, { k: 'm', r: 6, c: 4 }), null, '두 칸은 못 감');
+  q = QD.move(q, 0, { k: 'w', o: 'h', r: 7, c: 3 }); assert.equal(q.w[0], 9); q.turn = 0; assert.equal(QD.move(q, 0, { k: 'w', o: 'h', r: 7, c: 4 }), null, '겹치는 벽'); assert.equal(QD.move(q, 0, { k: 'w', o: 'v', r: 7, c: 3 }), null, '같은 자리 십자');
+  { const s = QD.init(2); s.ws = ['h70', 'h72', 'h74', 'h76', 'v67']; assert.equal(QD.canWall(s, 0, 'h', 6, 7), false, '길을 다 막는 벽'); assert.equal(QD.canWall(s, 0, 'h', 3, 3), true); }
+  { const s = QD.init(2); s.p = [[4, 4], [3, 4]]; assert.ok(QD.steps(s, 0).some(([r, c]) => r === 2 && c === 4), '상대를 뛰어넘는다'); s.ws = ['h24']; const st = QD.steps(s, 0); assert.ok(!st.some(([r, c]) => r === 2 && c === 4) && st.some(([r, c]) => r === 3 && c === 3) && st.some(([r, c]) => r === 3 && c === 5), '뒤가 벽이면 옆으로'); }
+  { const s = QD.init(2); s.p = [[1, 4], [5, 0]]; const r = QD.move(s, 0, { k: 'm', r: 0, c: 4 }); assert.equal(r.win, 0); }
+  // 세트: 모두 같거나 모두 다르거나
+  assert.ok(ST.isSet(0, 1, 2)); assert.ok(ST.isSet(0, 40, 80)); assert.ok(!ST.isSet(0, 1, 3));
+  { let s = ST.init(3); const f = ST.findSet(s.b); assert.ok(f, '펼친 카드에 세트가 하나는 있다'); const r = ST.move(s, 1, { k: 'set', c: f }); assert.equal(r.sc[1], 1); assert.equal(r.b.length, s.b.length); assert.ok(!f.some(c => r.b.includes(c)));
+    const bad = [s.b[0], s.b[1], s.b.find(c => c !== s.b[0] && c !== s.b[1] && !ST.isSet(s.b[0], s.b[1], c))]; const w = ST.move(Object.assign(r, { ta: 5 }), 1, { k: 'set', c: bad.filter(c => r.b.includes(c)).length === 3 ? bad : [r.b[0], r.b[1], r.b.find(c => c !== r.b[0] && c !== r.b[1] && !ST.isSet(r.b[0], r.b[1], c))] }); assert.equal(w.sc[1], 0, '틀리면 -1'); assert.equal(w.ta, 5, '틀려도 시계는 그대로'); }
+  // 우노: 색이나 숫자가 같아야 · 먹이는 카드 · 둘이 할 때 거꾸로 = 한 번 더
+  { const s = { h: [[5, 27, 80], [1, 2, 3]], dk: [9, 8, 7, 6, 4], top: 25, col: 1, turn: 0, dir: 1, n: 0 };
+    assert.equal(UN.move(s, 0, { k: 'play', c: 5 }).top, 5, '숫자가 같다'); assert.equal(UN.move(s, 0, { k: 'play', c: 80 }), null, '색을 골라야 한다'); assert.equal(UN.move(s, 0, { k: 'play', c: 80, col: 2 }).col, 2);
+    const s2 = Object.assign({}, s, { h: [[32, 5], [1, 2, 3]] }); let r = UN.move(s2, 0, { k: 'play', c: 32 }); assert.equal(r.h[1].length, 5, '+2'); assert.equal(r.turn, 0, '먹은 사람은 쉰다');
+    const s3 = Object.assign({}, s, { h: [[31, 5], [1, 2, 3]] }); assert.equal(UN.move(s3, 0, { k: 'play', c: 31 }).turn, 0, '둘이면 거꾸로 = 한 번 더');
+    const s4 = Object.assign({}, s, { h: [[41], [1, 2, 3]], dk: [45, 26] }); r = UN.move(s4, 0, { k: 'draw' }); assert.equal(r.dw, 1); assert.equal(UN.move(r, 0, { k: 'play', c: 41 }), null, '뽑은 카드만 낼 수 있다'); assert.equal(UN.move(r, 0, { k: 'pass' }).turn, 1);
+    assert.equal(UN.move(Object.assign({}, s, { h: [[5], [1, 2, 3]] }), 0, { k: 'play', c: 5 }).win, 0); assert.equal(UN.FULL.length, 108); }
+  // 로보 77: 11의 배수 · 77 이상 · ×2 · 탈락한 자리의 손패가 사라져도 자리가 안 밀린다
+  { assert.equal(LB.FULL.length, 55); const base = { h: [[7, 5, 0, LB.X2, 10], [2, 3, 4, 5, 6], [9, 9, 9, 8, 8]], dk: [2, 2, 2, 2], sum: 26, turn: 0, dir: 1, two: 0, lf: [3, 3, 3], out: [0, 0, 0], oc: 0, n: 0 };
+    let r = LB.move(base, 0, { k: 'play', c: 7 }); assert.equal(r.sum, 33); assert.equal(r.lf[0], 2, '33 → 칩 하나'); r = LB.move(base, 0, { k: 'play', c: 5 }); assert.equal(r.lf[0], 3); assert.equal(r.turn, 1);
+    r = LB.move(Object.assign({}, base, { sum: 33 }), 0, { k: 'play', c: 0 }); assert.equal(r.lf[0], 3, '0 카드는 합을 안 바꾸니 안 잃는다');
+    r = LB.move(Object.assign({}, base, { sum: 70 }), 0, { k: 'play', c: 10 }); assert.equal(r.lf[0], 2); assert.equal(r.sum, 0, '77 이상 → 0부터 다시'); assert.equal(r.h[1].length, 5);
+    r = LB.move(base, 0, { k: 'play', c: LB.X2 }); assert.equal(r.two, 2); assert.equal(r.turn, 1); r = LB.move(r, 1, { k: 'play', c: 2 }); assert.equal(r.turn, 1, '두 장 가운데 한 장'); r = LB.move(r, 1, { k: 'play', c: 3 }); assert.equal(r.turn, 2);
+    r = LB.move(Object.assign({}, base, { lf: [0, 3, 3] }), 0, { k: 'play', c: 7 }); assert.equal(r.out[0], 1, '칩이 없을 때 또 잃으면 탈락'); assert.equal(r.turn, 1);
+    const db = JSON.parse(JSON.stringify(r)); db.h = { 1: db.h[1], 2: db.h[2] }; assert.deepEqual(LB.hands(db)[1], r.h[1], 'DB 에서 빈 손패가 사라져도 자리 그대로'); assert.ok(LB.move(db, 1, { k: 'play', c: r.h[1][0] })); }
+  // 파라오 코드: 곱셈 먼저 · 괄호 · 주사위는 한 번씩 · 한 판에 한 장 · 모두 가져가면 다음 판
+  { const d = [3, 3, 8]; assert.equal(PH.evalE(d, { d: [0, 1, 2], o: ['+', '*'], g: 0 }), 27); assert.equal(PH.evalE(d, { d: [0, 1, 2], o: ['+', '*'], g: 1 }), 48); assert.equal(PH.evalE(d, { d: [2, 0], o: ['-'], g: 0 }), 5); assert.equal(PH.evalE(d, { d: [0, 0], o: ['+'] }), null, '같은 주사위 두 번'); assert.equal(PH.evalE(d, { d: [2, 0], o: ['/'] }), null, '안 나누어떨어짐');
+    assert.equal(PH.textE(d, { d: [0, 1, 2], o: ['+', '*'], g: 1 }), '(3 + 3) × 8'); assert.ok(PH.reach(d).has(48));
+    const s = { d, t: [5, 6, 11, 14, 27, 33, 48, 60, 72, 130], sc: [0, 0], got: [0, 0], rd: 0, n: 0, ta: 1000 };
+    assert.equal(PH.move(s, 0, { k: 'take', i: 4, e: { d: [0, 1, 2], o: ['+', '*'], g: 1 } }), null, '값이 다르면 못 가져감');
+    let r = PH.move(s, 0, { k: 'take', i: 4, e: { d: [0, 1, 2], o: ['+', '*'], g: 0 } }, 5000); assert.equal(r.sc[0], 2); assert.equal(r.ft, 5000); assert.equal(r.ta, 1000); assert.equal(PH.move(r, 0, { k: 'take', i: 0, e: { d: [2, 0], o: ['-'] } }), null, '한 판에 한 장');
+    assert.equal(PH.tick(r, 5000 + PH.RUSH + 1, 60).k, 'next'); assert.equal(PH.tick(r, 9000, 60), null);
+    const r2 = PH.move(r, 1, { k: 'take', i: 0, e: { d: [2, 0], o: ['-'] } }, 6000); assert.equal(r2.rd, 1, '모두 가져가면 다음 판'); assert.equal(r2.ta, undefined); assert.ok(r2.t.every(v => v > 0)); assert.deepEqual(r2.got, [0, 0]); }
+}
 console.log('✅ logic tests passed');
 
 // 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음
