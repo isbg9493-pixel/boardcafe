@@ -17,6 +17,10 @@ import { mount as setg } from './setg/view.js';
 import { mount as uno } from './uno/view.js';
 import { mount as lobo } from './lobo/view.js';
 import { mount as pharaoh } from './pharaoh/view.js';
+import { with3d } from './stage3d.js';
+import { mount3d as four3d } from './four/view3d.js';
+import { mount3d as quoridor3d } from './quoridor/view3d.js';
+import { mount3d as alkkagi3d } from './alkkagi/view3d.js';
 import { mountYut, mountBingo, mountSeven, mountSix, mountMask, howTo, YUT_GUIDE, YUT_TIPS, BINGO_GUIDE, BINGO_TIPS, SEVEN_GUIDE, SEVEN_TIPS, SIX_GUIDE, SIX_TIPS, MASK_GUIDE, MASK_TIPS } from '../party/view.js';
 import { FILL } from './bingo/rules.js';
 
@@ -34,7 +38,8 @@ function partyView(g, make, shape) {
   };
 }
 export const VIEWS = {
-  four, dobble, davinci, blocks, quest, marble, baseball, bluff, rummy, alkkagi, halli, quoridor, setg, uno, lobo, pharaoh,
+  four: with3d('four', four, four3d), alkkagi: with3d('alkkagi', alkkagi, alkkagi3d), quoridor: with3d('quoridor', quoridor, quoridor3d),   // 3D 판(못 켜면 평면) — 「평면으로 보기」로 바꿀 수 있다
+  dobble, davinci, blocks, quest, marble, baseball, bluff, rummy, halli, setg, uno, lobo, pharaoh,
   yut: partyView('yut', onMove => mountYut({ onMove })),
   seven: partyView('seven', onMove => mountSeven({ onMove })),
   mask: partyView('mask', onMove => mountMask({ onMove })),

@@ -440,3 +440,11 @@ button.un-card { cursor: pointer; } button.un-card:disabled { filter: brightness
 .ph-expr b { font-family: var(--display); font-size: 1.5rem; font-weight: 400; } .ph-expr span { font-family: var(--display); font-size: 1.7rem; color: #1f7a48; } .ph-expr span.bad { color: #a3331f; font-size: 1rem; font-family: inherit; font-weight: 800; }
 .ph-log { display: grid; gap: 4px; width: 100%; } .ph-log p { margin: 0; padding: 5px 12px; border-radius: 10px; background: rgba(0, 0, 0, .25); color: var(--cream); font-weight: 700; font-size: .92rem; } .ph-log em { font-style: normal; color: #ffd94a; font-weight: 800; }
 @media (max-width: 760px) { .qd-board { --w: min(calc(100vw - 28px), calc(100dvh - 330px)); padding: 6px; } .st-grid { gap: 7px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .un-card, .lb-card { width: 60px; height: 86px; } .un-card b, .lb-card b { font-size: 1.7rem; } .un-card.top, .un-deck { width: 78px; height: 110px; } .un-mid { gap: 10px; } .lb-sum { width: 130px; height: 130px; } .lb-sum b { font-size: 3.4rem; } .ph { grid-template-columns: 1fr; } .ph-tile { width: 68px; height: 62px; } .ph-tile b { font-size: 1.5rem; } }
+/* ── 3D 판(사목 · 쿼리도 · 알까기): 무대 + 아래 작은 단추 줄 ── */
+.v3 { width: 100%; display: grid; gap: 8px; justify-items: center; align-content: center; min-width: 0; }
+.v3-stage { width: 100%; height: min(600px, calc(100dvh - 300px)); min-height: 300px; position: relative; }
+.v3-cv { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; }
+.v3-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .v3-bar [hidden] { display: none; }
+.qd.q3, .fk.f3 { width: 100%; grid-template-rows: auto auto; gap: 6px; } .q3 .v3-stage { height: min(560px, calc(100dvh - 380px)); } .f3 .v3-stage { height: min(600px, calc(100dvh - 320px)); }
+.felt:has(> .v3) { padding: 8px; }
+@media (max-width: 760px) { .v3-stage, .q3 .v3-stage, .f3 .v3-stage { height: min(440px, calc(100dvh - 380px)); } }
