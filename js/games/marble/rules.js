@@ -15,15 +15,23 @@ export const TILES = [
   { t: 'bonus', name: '올림픽' }, L('오타와', '🇨🇦', 44, 2), L('브라질리아', '🇧🇷', 46, 2), { t: 'key', name: '황금열쇠' }, L('캔버라', '🇦🇺', 50, 2), L('도쿄', '🇯🇵', 54, 2),
   { t: 'ferry', name: '우주여행' }, L('파리', '🇫🇷', 58, 3), L('런던', '🇬🇧', 62, 3), { t: 'tax', name: '기부금' }, L('워싱턴', '🇺🇸', 68, 3), L('서울', '🇰🇷', 76, 3),
 ];
-export const KEYS = [['세계 여행 사진 대회 우승! ', 20], ['관광 안내 봉사 상금! ', 15], ['친구들에게 기념품을 샀어요. ', -10], ['비행기를 놓쳐 표를 다시 샀어요. ', -15], ['용돈을 받았어요. ', 10], ['출발 칸으로 가요! ', 'start'], ['태풍을 만나 무인도로… ', 'island']];
+// 🔑 황금열쇠 카드 [제목, 설명, 종류, 값] — 종류: money 돈 받기/내기 · start 출발 칸으로(월급) · island 무인도로 · back 뒤로 값만큼 · go 그 칸으로 가기 · esc 무인도 탈출권(보관) · free 통행료 우대권(보관) · fix 건물 하나에 값만큼 수리비 · bday 모두에게서 값만큼 받기
+// 보관하는 카드(esc·free)는 필요한 순간에 저절로 쓰인다. 뽑은 카드는 s.kc = { i, seat, n } 로 남겨 화면이 카드를 펼쳐 보여 준다
+export const KEYS = [
+  ['사진 대회 우승', '세계 여행 사진 대회에서 우승했어요!', 'money', 20], ['봉사 상금', '관광 안내 봉사로 상금을 받았어요.', 'money', 15], ['용돈', '할머니께 용돈을 받았어요.', 'money', 10], ['복권 당첨', '복권에 당첨됐어요!', 'money', 30],
+  ['기념품', '친구들에게 줄 기념품을 샀어요.', 'money', -10], ['비행기 놓침', '비행기를 놓쳐 표를 다시 샀어요.', 'money', -15], ['과속 벌금', '너무 빨리 달렸어요. 벌금을 내요.', 'money', -10],
+  ['세계 일주', '출발 칸으로 가서 월급을 받아요!', 'start', 0], ['태풍', '태풍을 만나 무인도로 가요…', 'island', 0], ['뒤로 세 칸', '길을 잘못 들었어요. 뒤로 세 칸 가요.', 'back', 3], ['서울 초대장', '서울로 초대받았어요. 서울로 가요!', 'go', 23], ['올림픽 구경', '올림픽 칸으로 가요!', 'go', 12],
+  ['무인도 탈출권', '무인도에 가도 바로 나올 수 있어요. (보관)', 'esc', 1], ['통행료 우대권', '다음 통행료를 한 번 안 내요. (보관)', 'free', 1],
+  ['건물 수리', '내 건물 하나에 5만씩 수리비를 내요.', 'fix', 5], ['생일 축하', '친구들 모두에게 5만씩 선물을 받아요!', 'bday', 5],
+];
 // lv[칸] = 지은 건물 묶음(비트): 1 별장 · 2 빌딩 · 4 호텔 — 한 땅에 종류별로 하나씩
 export const hasB = (lv, k) => ((lv >> (k - 1)) & 1) === 1;
 export const toll = (i, lv) => Math.round(TILES[i].price * (0.4 + (hasB(lv, 1) ? 0.6 : 0) + (hasB(lv, 2) ? 1 : 0) + (hasB(lv, 3) ? 1.5 : 0)));   // 땅만 0.4배 · 별장 +0.6 · 빌딩 +1 · 호텔 +1.5
 export const buildCost = i => Math.round(TILES[i].price / 2);
 export const assets = (s, seat) => arr(s.money)[seat] + arr(s.own).reduce((a, o, i) => a + (o === seat ? TILES[i].price + [1, 2, 3].reduce((b, k) => b + (hasB(arr(s.lv)[i], k) ? cost(i, k) : 0), 0) : 0), 0);
 
-export function init(n) { return { pos: Array(n).fill(0), money: Array(n).fill(START), own: Array(24).fill(-1), lv: Array(24).fill(0), turn: 0, ph: 'roll', n: 0, out: Array(n).fill(0), isl: Array(n).fill(0), miss: Array(n).fill(0), rv: Array(n).fill(0), rs: Array(n).fill(0), rq: Array(n).fill(0) }; }
-const copy = s => ({ pos: [...arr(s.pos)], money: [...arr(s.money)], own: [...arr(s.own)], lv: [...arr(s.lv)], turn: s.turn, ph: s.ph, n: s.n, out: [...arr(s.out)], isl: [...arr(s.isl)], miss: [...arr(s.miss)], rv: [...arr(s.rv)], rs: [...arr(s.rs)], rq: [...arr(s.rq)], ord: [...arr(s.ord)], ...(s.dice ? { dice: arr(s.dice) } : {}), ...(s.rvn ? { rvn: s.rvn } : {}) });
+export function init(n) { return { pos: Array(n).fill(0), money: Array(n).fill(START), own: Array(24).fill(-1), lv: Array(24).fill(0), turn: 0, ph: 'roll', n: 0, out: Array(n).fill(0), isl: Array(n).fill(0), miss: Array(n).fill(0), rv: Array(n).fill(0), rs: Array(n).fill(0), rq: Array(n).fill(0), esc: Array(n).fill(0), free: Array(n).fill(0) }; }
+const copy = s => ({ pos: [...arr(s.pos)], money: [...arr(s.money)], own: [...arr(s.own)], lv: [...arr(s.lv)], turn: s.turn, ph: s.ph, n: s.n, out: [...arr(s.out)], isl: [...arr(s.isl)], miss: [...arr(s.miss)], rv: [...arr(s.rv)], rs: [...arr(s.rs)], rq: [...arr(s.rq)], ord: [...arr(s.ord)], esc: arr(s.pos).map((_, i) => arr(s.esc)[i] || 0), free: arr(s.pos).map((_, i) => arr(s.free)[i] || 0), ...(s.dice ? { dice: arr(s.dice) } : {}), ...(s.rvn ? { rvn: s.rvn } : {}) });
 function done(s, why) { const n = s.pos.length; return finish(s, s.pos.map((_, i) => (s.out[i] ? -100 + s.ord.indexOf(i) : assets(s, i))), why); }
 function next(s) {
   const n = s.pos.length; s.ph = 'roll'; delete s.qz;
@@ -42,19 +50,26 @@ export const cost = (i, k) => buildCost(i) * k;   // 별장 = 땅값의 반 · �
 const cheapest = (s, i) => { const k = [1, 2, 3].find(x => !hasB(s.lv[i], x)); return k ? cost(i, k) : Infinity; };   // 아직 안 지은 것 중 가장 싼 값(다 지었으면 못 지음)
 const lvOf = (s, i, mv) => { const k = Number.isInteger(mv.lv) ? mv.lv : [1, 2, 3].find(x => !hasB(s.lv[i], x)); return k >= 1 && k <= 3 && !hasB(s.lv[i], k) ? k : 0; };   // 고른 건물(1 별장 · 2 빌딩 · 3 호텔). 안 고르면 안 지은 것 중 가장 작은 것
 function doBuild(s, seat, i, k) { s.money[seat] -= cost(i, k); s.lv[i] |= 1 << (k - 1); s.miss[seat] = 0; s.log += TILES[i].name + '에 ' + BUILD[k] + '을(를) 지었어요!'; }
+const toIsland = (s, seat) => { if (s.esc[seat] > 0) { s.esc[seat]--; s.log += '🎫 탈출권을 써서 바로 나와요!'; } else { s.isl[seat] = 2; s.log += '두 번 쉬어요.'; } };
 function land(s, seat) {   // 도착한 칸의 효과. 고를 일이 생기면 ph 를 buy/build 로 두고 돌아온다
   const i = s.pos[seat], T = TILES[i];
   if (T.t === 'land') {
     const o = s.own[i];
     if (o === -1) { if (s.money[seat] >= T.price) { s.ph = 'buy'; s.log += T.name + '에 도착! 살까요? (' + T.price + '만)'; return s; } s.log += T.name + ' 도착. 돈이 모자라 못 사요.'; }
     else if (o === seat) { if (s.money[seat] >= cheapest(s, i)) { s.ph = 'build'; s.log += '내 땅 ' + T.name + '! 건물을 하나 더 지을까요? (' + (s.miss[seat] >= FREE_AFTER ? ' · 이번엔 문제 없이!' : ' · 문제를 맞혀야 해요') + ')'; return s; } s.log += '내 땅 ' + T.name + '에서 쉬어요.'; }
+    else if (s.free[seat] > 0) { s.free[seat]--; s.log += T.name + ' 통행료 ' + toll(i, s.lv[i]) + '만… 🎟️ 우대권을 써서 안 내요!'; }
     else { s.ph = 'quiz'; s.qz = { why: 'toll', i, qi: QI(), off: 0, left: TOLLQ }; s.log += T.name + ' 통행료 ' + toll(i, s.lv[i]) + '만! 문제를 맞히면 ' + OFF + '%씩 깎아 줘요.'; return s; }
   } else if (T.t === 'key') {
-    const k = KEYS[Math.floor(Math.random() * KEYS.length)]; s.log += '🔑 ' + k[0];
-    if (k[1] === 'start') { s.pos[seat] = 0; s.money[seat] += SALARY; s.log += '월급 +' + SALARY + '만'; }
-    else if (k[1] === 'island') { s.pos[seat] = 6; s.isl[seat] = 2; }
-    else if (k[1] > 0) { s.money[seat] += k[1]; s.log += '+' + k[1] + '만'; } else { s.log += k[1] + '만'; pay(s, seat, -k[1]); }
-  } else if (T.t === 'island') { s.isl[seat] = 2; s.log += '🏝️ 무인도! 두 번 쉬어요.'; }
+    const ki = Math.floor(Math.random() * KEYS.length), [nm, tx, kind, v] = KEYS[ki]; s.kc = { i: ki, seat, n: s.n }; s.log += '🔑 황금열쇠 「' + nm + '」 ' + tx + ' ';
+    if (kind === 'money') { if (v > 0) { s.money[seat] += v; s.log += '+' + v + '만'; } else { s.log += v + '만'; pay(s, seat, -v); } }
+    else if (kind === 'start') { s.pos[seat] = 0; s.money[seat] += SALARY; s.log += '월급 +' + SALARY + '만'; }
+    else if (kind === 'island') { s.pos[seat] = 6; toIsland(s, seat); }
+    else if (kind === 'back' || kind === 'go') { s.pos[seat] = kind === 'go' ? v : (i - v + 24) % 24; if (TILES[s.pos[seat]].t !== 'key') return land(s, seat); }   // 옮겨 간 칸의 일을 한다
+    else if (kind === 'esc') s.esc[seat]++;
+    else if (kind === 'free') s.free[seat]++;
+    else if (kind === 'fix') { const k = s.own.reduce((a, o, j) => a + (o === seat ? [1, 2, 3].filter(x => hasB(s.lv[j], x)).length : 0), 0); if (k) { s.log += '건물 ' + k + '채 −' + k * v + '만'; pay(s, seat, k * v); } else s.log += '건물이 없어서 안 내요!'; }
+    else if (kind === 'bday') { let got = 0; s.pos.forEach((_, j) => { if (j !== seat && !s.out[j]) { const g = Math.min(v, Math.max(0, s.money[j])); pay(s, j, v, seat); got += g; } }); s.log = s.log.replace(/ 💸 돈이 모자라 파산!/g, '') + '+' + got + '만'; }
+  } else if (T.t === 'island') { s.log += '🏝️ 무인도! '; toIsland(s, seat); }
   else if (T.t === 'bonus') { s.money[seat] += 15; s.log += '🏅 올림픽 메달 상금 +15만'; }
   else if (T.t === 'tax') { s.log += '💝 기부금 10만'; pay(s, seat, 10); }
   else if (T.t === 'ferry') { s.pos[seat] = 0; s.money[seat] += SALARY; s.log += '🚀 우주여행을 하고 출발 칸으로! 월급 +' + SALARY + '만'; }
@@ -113,7 +128,7 @@ export function move(s0, seat, mv) {
 }
 export const turn = s => s.turn;
 export const auto = s => (s.ph === 'roll' ? { k: 'roll' } : s.ph === 'quiz' ? (s.qz && s.qz.why === 'toll' ? { k: 'pay' } : { k: 'ans', ok: 0 }) : { k: 'no' });
-export const info = (s, seat) => (arr(s.out)[seat] ? '파산' : arr(s.money)[seat] + '만');
+export const info = (s, seat) => (arr(s.out)[seat] ? '파산' : arr(s.money)[seat] + '만' + (arr(s.esc)[seat] > 0 ? ' 🎫' : '') + (arr(s.free)[seat] > 0 ? ' 🎟️' : ''));
 export const stat = s => ['남은 차례', Math.max(0, TURNS * arr(s.pos).length - s.n) + '번'];
 
 export function think(s, seat) {

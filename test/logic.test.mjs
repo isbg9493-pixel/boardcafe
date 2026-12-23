@@ -444,6 +444,19 @@ for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, l
     assert.equal(PH.tick(r, 5000 + PH.RUSH + 1, 60).k, 'next'); assert.equal(PH.tick(r, 9000, 60), null);
     const r2 = PH.move(r, 1, { k: 'take', i: 0, e: { d: [2, 0], o: ['-'] } }, 6000); assert.equal(r2.rd, 1, '모두 가져가면 다음 판'); assert.equal(r2.ta, undefined); assert.ok(r2.t.every(v => v > 0)); assert.deepEqual(r2.got, [0, 0]); }
 }
+// 25. 부루마블 황금열쇠 카드: 종류마다 한 번씩(무작위를 고정해서 뽑는다)
+{ const MB = await import('../js/games/marble/rules.js'), rnd = Math.random, draw = (kind, s, at = 3) => { const ki = MB.KEYS.findIndex(k => k[2] === kind && (kind !== 'money' || k[3] > 0)); let c = 0; Math.random = () => (c++ < 2 ? (at - s.pos[0] === 2 ? 0 : (at - s.pos[0] - 2) / 12 + 0.001) : (ki + 0.5) / MB.KEYS.length); try { return [MB.move(s, 0, { k: 'roll' }), MB.KEYS[ki]]; } finally { Math.random = rnd; } };
+  const base = () => { const s = MB.init(2); s.pos[0] = 1; return s; };   // 1 → 주사위 1+1 → 3(황금열쇠)
+  assert.ok(MB.KEYS.length >= 14); assert.ok(MB.TILES.filter(t => t.t === 'key').length >= 2);
+  let [r, K] = draw('money', base()); assert.equal(r.pos[0], 3); assert.equal(r.kc.seat, 0); assert.equal(r.money[0], MB.START + K[3]); assert.equal(r.turn, 1);
+  [r] = draw('esc', base()); assert.equal(r.esc[0], 1); const s2 = JSON.parse(JSON.stringify(r)); s2.turn = 0; s2.pos[0] = 4; [r] = [(() => { let c = 0; Math.random = () => 0; try { return MB.move(s2, 0, { k: 'roll' }); } finally { Math.random = rnd; } })()]; assert.equal(r.pos[0], 6); assert.equal(r.isl[0], 0, '탈출권으로 무인도에서 바로 나온다'); assert.equal(r.esc[0], 0);
+  [r] = draw('free', base()); assert.equal(r.free[0], 1); { const s3 = JSON.parse(JSON.stringify(r)); s3.turn = 0; s3.pos[0] = 2; s3.own[4] = 1; Math.random = () => 0; let q; try { q = MB.move(s3, 0, { k: 'roll' }); } finally { Math.random = rnd; } assert.equal(q.pos[0], 4); assert.equal(q.ph, 'roll', '우대권이면 통행료 문제 없이 지나간다'); assert.equal(q.money[0], r.money[0]); assert.equal(q.free[0], 0); }
+  [r] = draw('back', base()); assert.equal(r.pos[0], 0, '뒤로 세 칸'); [r] = draw('island', base()); assert.equal(r.pos[0], 6); assert.equal(r.isl[0], 2);
+  [r] = draw('go', base()); assert.equal(r.pos[0], 23); assert.equal(r.ph, 'buy', '옮겨 간 땅을 살 수 있다');
+  { const s4 = base(); s4.own[1] = 0; s4.lv[1] = 3; [r, K] = draw('fix', s4); assert.equal(r.money[0], MB.START - 2 * K[3], '건물 두 채 수리비'); }
+  [r, K] = draw('bday', base()); assert.equal(r.money[0], MB.START + K[3]); assert.equal(r.money[1], MB.START - K[3]);
+  const old = MB.init(2); delete old.esc; delete old.free; old.pos[0] = 1; assert.ok(draw('esc', old)[0].esc[0] === 1, '예전 판(보관 칸 없음)도 이어서 된다');
+}
 console.log('✅ logic tests passed');
 
 // 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음

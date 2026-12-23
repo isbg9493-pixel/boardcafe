@@ -1,6 +1,6 @@
 // 🌍 부루마블 화면(모두의마블풍: 밝은 하늘색 판 · 나라 깃발 칸 · 별장/빌딩/호텔) — three.js 3D 판(칸 24개 · 말 · 집 · 주사위) + 아래 단추. 계산은 rules.js, 여기서는 받은 상태만 그린다
 import { h, clear, sfx } from '../../util.js';
-import { TILES, toll, cost, hasB, BUILD, OFF, REVIVE_Q, REVIVE_MONEY } from './rules.js';
+import { TILES, toll, cost, hasB, BUILD, OFF, REVIVE_Q, REVIVE_MONEY, KEYS } from './rules.js';
 import { check } from '../../check.js';
 
 // 문제 묶음(선생님이 고른 범위)이 없을 때 쓰는 기본 문제: 두 자리 × 한 자리
@@ -13,9 +13,9 @@ const xy = i => { const m = N - 1, k = i % 24, s = Math.floor(k / m), o = k % m,
   return s === 0 ? [e - o * SZ, e] : s === 1 ? [-e, e - o * SZ] : s === 2 ? [-e + o * SZ, -e] : [e, -e + o * SZ]; };
 
 export function mount({ onMove, onLeave }) {
-  const stage = h('div', { class: 'mb-stage' }), log = h('div', { class: 'mb-log', 'aria-live': 'polite' }), ctl = h('div', { class: 'mb-ctl' }), quiz = h('div', { class: 'mb-quiz' });
+  const stage = h('div', { class: 'mb-stage' }), log = h('div', { class: 'mb-log', 'aria-live': 'polite' }), ctl = h('div', { class: 'mb-ctl' }), quiz = h('div', { class: 'mb-quiz' }), keyCard = h('div', { class: 'mb-key', hidden: true, 'aria-live': 'polite' }); let keyN = -1, keyT = 0, seenN = -1;
   const reset = h('button', { class: 'mb-reset', type: 'button', title: '처음 각도로', onclick: () => { if (G) { Object.assign(G.orb, { th: Math.PI / 4, ph: 0.77, zoom: 1 }); G.setCam(); } } }, '↺ 처음 각도');
-  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, reset, h('small', { class: 'mb-tip' }, '한 손가락: 돌리기·기울이기 · 두 손가락: 확대'), quiz), log, ctl);
+  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, reset, h('small', { class: 'mb-tip' }, '한 손가락: 돌리기·기울이기 · 두 손가락: 확대'), quiz, keyCard), log, ctl);
   let T = null, G = null, S = null, C = null, lastN = -1;
   import('../../../vendor/three.module.min.js').then(m => { T = m; try { G = build(); if (S) paint(); } catch (e) { console.warn('[3d]', e); stage.textContent = '이 기기에서는 3D 판을 켤 수 없어요. 아래 글과 단추로 할 수 있어요.'; } });
 
@@ -123,6 +123,10 @@ export function mount({ onMove, onLeave }) {
   }
   function update(s, ctx) {
     S = s; C = ctx; if (G) paint();
+    // 🔑 황금열쇠: 뽑은 카드를 가운데에 펼쳐 보여 준다(말이 도착할 즈음에 뜨고 잠깐 뒤 사라진다)
+    if (s.kc && s.kc.n !== keyN) { keyN = s.kc.n; const K = KEYS[s.kc.i] || ['', ''], who = ctx.names[s.kc.seat], fresh = seenN >= 0; clearTimeout(keyT);
+      keyT = setTimeout(() => { clear(keyCard).append(h('small', {}, '🔑 황금열쇠 · ' + who), h('b', {}, K[0]), h('p', {}, K[1])); keyCard.hidden = false; keyCard.classList.remove('in'); void keyCard.offsetWidth; keyCard.classList.add('in'); if (fresh) sfx.fanfare(); keyT = setTimeout(() => { keyCard.hidden = true; }, 3600); }, fresh ? 2900 : 0); }
+    seenN = s.n;
     const me = ctx.seat, i = arr(s.pos)[me], t = TILES[i];
     log.textContent = s.log || (s.n ? '' : '주사위를 굴려 세계를 한 바퀴! 땅을 사고, 문제를 맞혀 건물을 지으면 통행료를 받아요.');
     clear(ctl); clear(quiz); quiz.classList.toggle('on', s.ph === 'quiz' && s.win == null);

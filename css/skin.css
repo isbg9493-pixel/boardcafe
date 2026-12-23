@@ -448,3 +448,7 @@ button.un-card { cursor: pointer; } button.un-card:disabled { filter: brightness
 .qd.q3, .fk.f3 { width: 100%; grid-template-rows: auto auto; gap: 6px; } .q3 .v3-stage { height: min(560px, calc(100dvh - 380px)); } .f3 .v3-stage { height: min(600px, calc(100dvh - 320px)); }
 .felt:has(> .v3) { padding: 8px; }
 @media (max-width: 760px) { .v3-stage, .q3 .v3-stage, .f3 .v3-stage { height: min(440px, calc(100dvh - 380px)); } }
+/* ── 부루마블 황금열쇠 카드 ── */
+.mb-key { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(340px, 82%); padding: 18px 20px 20px; border-radius: 18px; text-align: center; color: #3a2413; background: linear-gradient(160deg, #fff3b0, #f6c445 55%, #d99a1c); border: 3px solid #8a5a12; box-shadow: 0 0 0 4px rgba(255, 255, 255, .55), 0 18px 30px rgba(0, 0, 0, .5); display: grid; gap: 6px; pointer-events: none; }
+.mb-key[hidden] { display: none; } .mb-key small { font-weight: 800; opacity: .85; } .mb-key b { font-family: var(--title); font-weight: 400; font-size: 1.9rem; line-height: 1.15; } .mb-key p { margin: 0; font-weight: 800; font-size: 1.05rem; line-height: 1.4; }
+.mb-key.in { animation: mbkey .55s cubic-bezier(.2, 1.4, .4, 1); } @keyframes mbkey { from { transform: translate(-50%, -50%) scale(.3) rotateY(180deg); opacity: 0; } }
