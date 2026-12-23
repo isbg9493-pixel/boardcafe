@@ -68,7 +68,7 @@ export async function seekMatch(api, code, g, last, relax) {
       w[me] = { at: api.now(), last: last || '' };
     }
     return { w, m };
-  });
+  }, false);   // 꼭 false: 기기에 미리 적용하면(낡은 줄을 보고 짠 결과) m/{나} 가 잠깐 생겨 없는 테이블로 들어갔다가 8초 뒤 다시 줄을 서게 된다(2026-12-23 실제 교실에서 생긴 일)
   return r && r.committed ? made : null;
 }
 export const leaveQueue = (api, code, g) => api.remove(P(code, 'q/' + g + '/w/' + api.uid));

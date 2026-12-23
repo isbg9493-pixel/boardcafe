@@ -50,7 +50,7 @@ export function connect(opt = {}) {
       set: (p, v) => D.set(R(p), v),
       update: (p, v) => D.update(R(p), v),
       remove: p => D.remove(R(p)),
-      tx: (p, fn) => D.runTransaction(R(p), fn, { applyLocally: true }),
+      tx: (p, fn, local = true) => D.runTransaction(R(p), fn, { applyLocally: local }),   // local = false: 서버가 확정한 결과만 기기에 알린다(매칭 큐 — 미리 적용하면 '가짜 매칭'이 보인다)
       on: (p, cb) => D.onValue(R(p), s => cb(s.val()), err => { console.warn('[fb]', p, err); }),
       onConn: cb => D.onValue(R('.info/connected'), s => cb(!!s.val())),
       onDisconnectSet: (p, v) => D.onDisconnect(R(p)).set(v),
