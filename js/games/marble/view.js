@@ -82,7 +82,7 @@ export function mount({ onMove, onLeave }) {
         else if (f.kind === 'pop') { const e = 1 + Math.sin(k * Math.PI) * 0.35; f.m.scale.setScalar(k < 1 ? k * e : 1); }
         if (f.t >= f.life && f.kind !== 'pop') scene.remove(f.m); }
       g.fx = g.fx.filter(f => f.t < f.life);
-      rd.render(scene, cam);
+      rd.render(scene, cam); pump();
     })();
     return g;
   }
@@ -121,11 +121,26 @@ export function mount({ onMove, onLeave }) {
       });
     });
   }
+  // 받은 상태를 차례대로 보여 준다(2026-12-23): 주사위가 멈추고 말이 도착한 뒤에야 그 수의 글·단추(살까요? 등)가 뜨고, 그다음 수는 그 뒤에 시작한다
+  // — 예전에는 상태가 오는 대로 바로 그려서, 말이 가는 중에 '살까요?'가 뜨고 다음 사람(봇) 말이 같이 움직였다
+  ctl.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => clear(ctl), 0); });   // 누른 단추는 바로 치운다(두 번 누르기 방지 — 수가 안 들어갔으면 1초 안에 다시 뜬다)
+  const Q = []; let cur = null, shown = true, restUntil = 0, lastKey = '', due = 0;   // due: 느린 기기에서 움직임이 너무 오래 걸리면 기다리지 않고 보여 준다
+  const busy = () => !!G && (G.roll > 0 || G.hold > 0 || G.pawns.some(p => p && p.at !== p.to));
+  function pump() {
+    if (!shown) { if (busy() && performance.now() < due) return; ui(cur[0], cur[1]); shown = true; restUntil = performance.now() + (Q.length > 1 ? 250 : 1100); }   // 도착 → 글·단추를 보여 주고 잠깐 숨 고르기
+    if (!Q.length || performance.now() < restUntil) return;
+    cur = Q.shift(); S = cur[0]; C = cur[1]; clear(ctl); quiz.classList.remove('on'); if (G) paint(); shown = false; due = performance.now() + 6500; pump();
+  }
   function update(s, ctx) {
-    S = s; C = ctx; if (G) paint();
+    const key = JSON.stringify(s);
+    if (key === lastKey) { const last = Q.length ? Q[Q.length - 1] : cur; if (last) last[1] = ctx; if (!Q.length && shown && cur) { C = ctx; ui(cur[0], ctx); } return; }   // 같은 상태(시계만 흐름)는 줄 세우지 않는다
+    lastKey = key; if (Q.length > 6) Q.splice(0, Q.length - 2);   // 너무 밀리면(화면을 꺼 뒀다 켬) 건너뛴다
+    Q.push([s, ctx]); if (!cur) restUntil = 0; pump();
+  }
+  function ui(s, ctx) {
     // 🔑 황금열쇠: 뽑은 카드를 가운데에 펼쳐 보여 준다(말이 도착할 즈음에 뜨고 잠깐 뒤 사라진다)
     if (s.kc && s.kc.n !== keyN) { keyN = s.kc.n; const K = KEYS[s.kc.i] || ['', ''], who = ctx.names[s.kc.seat], fresh = seenN >= 0; clearTimeout(keyT);
-      keyT = setTimeout(() => { clear(keyCard).append(h('small', {}, '🔑 황금열쇠 · ' + who), h('b', {}, K[0]), h('p', {}, K[1])); keyCard.hidden = false; keyCard.classList.remove('in'); void keyCard.offsetWidth; keyCard.classList.add('in'); if (fresh) sfx.fanfare(); keyT = setTimeout(() => { keyCard.hidden = true; }, 3600); }, fresh ? 2900 : 0); }
+      keyT = setTimeout(() => { clear(keyCard).append(h('small', {}, '🔑 황금열쇠 · ' + who), h('b', {}, K[0]), h('p', {}, K[1])); keyCard.hidden = false; keyCard.classList.remove('in'); void keyCard.offsetWidth; keyCard.classList.add('in'); if (fresh) sfx.fanfare(); keyT = setTimeout(() => { keyCard.hidden = true; }, 3600); }, 0); }
     seenN = s.n;
     const me = ctx.seat, i = arr(s.pos)[me], t = TILES[i];
     log.textContent = s.log || (s.n ? '' : '주사위를 굴려 세계를 한 바퀴! 땅을 사고, 문제를 맞혀 건물을 지으면 통행료를 받아요.');

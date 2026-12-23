@@ -452,3 +452,16 @@ button.un-card { cursor: pointer; } button.un-card:disabled { filter: brightness
 .mb-key { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(340px, 82%); padding: 18px 20px 20px; border-radius: 18px; text-align: center; color: #3a2413; background: linear-gradient(160deg, #fff3b0, #f6c445 55%, #d99a1c); border: 3px solid #8a5a12; box-shadow: 0 0 0 4px rgba(255, 255, 255, .55), 0 18px 30px rgba(0, 0, 0, .5); display: grid; gap: 6px; pointer-events: none; }
 .mb-key[hidden] { display: none; } .mb-key small { font-weight: 800; opacity: .85; } .mb-key b { font-family: var(--title); font-weight: 400; font-size: 1.9rem; line-height: 1.15; } .mb-key p { margin: 0; font-weight: 800; font-size: 1.05rem; line-height: 1.4; }
 .mb-key.in { animation: mbkey .55s cubic-bezier(.2, 1.4, .4, 1); } @keyframes mbkey { from { transform: translate(-50%, -50%) scale(.3) rotateY(180deg); opacity: 0; } }
+/* ── 셀프 점검(2026-12-23)에서 고친 것 ── */
+/* 우노·로보 77: 내 차례가 아닐 때 손패가 어둡게 죽어 보였다 → 내 차례에 '못 내는 카드'만 흐리게 */
+.un-hand button.un-card:disabled, .lb-hand .lb-card:disabled { filter: none; } .un-hand.my button.un-card:disabled { filter: brightness(.6) saturate(.7); } .lb-hand.my .lb-card:disabled { filter: brightness(.7); }
+/* 아이패드 가로: 천이 넓은데 판이 작게 모여 있던 게임들을 키운다 */
+@media (min-width: 900px) {
+  .rm { --tw: clamp(36px, 4vw, 50px); gap: 14px; }
+  .bb { width: min(1000px, 100%); } .bb-mid .bb-memo { width: min(580px, 100%); } .bb-gh { font-size: 1.35rem; } .bb-gc { font-size: 1.25rem; } .bb-memo-t { font-size: .85rem; } .bb-memo-x { font-size: .9rem; min-height: 36px; padding: 4px 12px; }
+  .un-hand .un-card { width: 96px; height: 136px; } .un-hand .un-card b { font-size: 2.9rem; } .un-card.top, .un-deck { width: 124px; height: 176px; } .un-card.top b { font-size: 3.8rem; } .un-now { min-width: 140px; padding: 14px 18px; } .un-now b { font-size: 1.9rem; }
+  .lb-card { width: 108px; height: 148px; } .lb-card b { font-size: 2.8rem; } .lb-card small { font-size: .9rem; } .lb-sum { width: 210px; height: 210px; }
+  .hg-seats { grid-template-columns: repeat(min(var(--n, 4), 6), minmax(0, 200px)); } .hg-card { width: min(150px, 100%); }
+}
+/* 윷놀이 테이블판: 천이 TV 보다 좁아서 윷판 + 오른쪽 칸이 천 밖으로 넘쳤다 → 윷판을 천 너비에 맞춘다 */
+@media (min-width: 761px) { .pt-tbl .yt { grid-template-columns: auto minmax(240px, 1fr); gap: 12px 14px; width: 100%; } .pt-tbl .yt-board { width: min(calc(100dvh - 400px), calc(100vw - 760px), 620px); min-width: 0; } .pt-tbl .yt-side { min-width: 0; } }

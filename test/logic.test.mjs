@@ -258,7 +258,7 @@ for (const n of [2, 3, 4, 5, 6]) for (let r = 0; r < 20; r++) { let f = F.init(n
   T.s.win = -1; T.s.pts = [3, 3, 3, 0, 0]; await saveResult(api('a'), C, 'tb1', T); assert.equal(Object.keys(getAt(P(C, 'res')) || {}).length, 0, '봇 판은 순위표에 안 들어간다');
   assert.equal(botCount(GAMES.four), 1); assert.equal(botCount(GAMES.dobble), 2); assert.equal(botCount(GAMES.quest), 4); }
 for (const g of Object.keys(GAMES).filter(g => !GAMES[g].nobot)) { const G = GAMES[g], n = botCount(G) + 1, all = Array.from({ length: n }, (_, i) => i); let s = Object.assign(G.rules.init(n), { ta: 0 }), now = 0, k = 0;
-  while (s.win == null) { now += 4000; s = JSON.parse(JSON.stringify(s)); let b = botMove(g, s, all, now); if (!b || b.mv == null) { const tk = G.rules.tick && G.rules.tick(s, now + 1e7, 1); assert.ok(tk, g + ': 봇이 멈춤'); b = { seat: 0, mv: tk }; }
+  while (s.win == null) { now += 6000; s = JSON.parse(JSON.stringify(s)); let b = botMove(g, s, all, now); if (!b || b.mv == null) { const tk = G.rules.tick && G.rules.tick(s, now + 1e7, 1); assert.ok(tk, g + ': 봇이 멈춤'); b = { seat: 0, mv: tk }; }
     const r = G.rules.move(s, b.seat, b.mv); assert.ok(r, g + ': 봇이 둘 수 없는 수를 냄 ' + JSON.stringify(b)); if (r.ta == null) r.ta = now; s = r; assert.ok(++k < 3000, g + ': 끝나지 않음'); } }
 // 사목 봇: 이길 수 있으면 이기고, 질 자리는 막는다
 { const put = cells => { const b = Array(42).fill('0'); for (const [r, c, v] of cells) b[r * 7 + c] = v; return b.join(''); };

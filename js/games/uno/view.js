@@ -18,6 +18,7 @@ export function mount({ onMove }) {
     said.textContent = s.win != null ? '' : can ? (s.dw ? '뽑은 카드를 낼 수 있어요. 내거나 넘겨요.' : H.some(c => canPlay(s, c)) ? '색이나 숫자가 같은 카드를 내요. (떠오른 카드)' : '낼 카드가 없어요. 더미에서 한 장 뽑아요.') : L ? nm(L.seat) + (L.k === 'play' ? ' → ' + label(L.c) + (L.hit != null ? ' · ' + nm(L.hit) + ' 카드 먹음!' : '') : L.k === 'draw' ? ' 한 장 뽑았어요' : ' 넘겼어요') : '';
     pick.hidden = wild == null; clear(pick); if (wild != null) pick.append(h('span', {}, '무슨 색으로 바꿀까요?'), ...CN.map((n, i) => h('button', { class: 'un-col c' + i, type: 'button', onclick: () => { const c = wild; wild = null; onMove({ k: 'play', c, col: i }); } }, n)), h('button', { class: 'btn small', type: 'button', onclick: () => { wild = null; update(s, ctx); } }, '취소'));
     const order = H.map((c, i) => [c, i]).sort((a, b) => a[0] - b[0]), drawn = s.dw && s.turn === me ? H.length - 1 : -1;
+    hand.classList.toggle('my', !!can);
     clear(hand).append(...order.map(([c, i]) => { const ok = can && canPlay(s, c) && (drawn < 0 || i === drawn); return cardEl(c, { cls: (ok ? ' ok' : '') + (i === drawn ? ' drawn' : ''), disabled: !ok, onclick: () => { if (c >= 80) { wild = c; update(s, ctx); } else onMove({ k: 'play', c }); } }); }));
     if (can && s.dw) hand.append(h('button', { class: 'btn un-pass', type: 'button', onclick: () => onMove({ k: 'pass' }) }, '안 내고 넘기기'));
     if (me < 0) hand.append(h('p', { class: 'un-tv' }, ctx.names.map((n, i) => n + ' ' + (hands(s)[i] || []).length + '장').join(' · ')));

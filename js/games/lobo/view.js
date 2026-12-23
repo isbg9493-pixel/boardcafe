@@ -14,6 +14,7 @@ export function mount({ onMove }) {
     said.className = 'lb-said' + (L && L.lose ? ' no' : '');
     said.textContent = s.win != null ? '' : L && L.lose ? '💥 ' + nm(L.seat) + ' → ' + name(L.c) + ' = ' + L.sum + (L.dead ? ' · 탈락!' : ' · 칩 하나를 잃었어요') + (L.end ? ' (77 넘음 → 0부터 다시)' : '')
       : can ? (s.two ? '×2 를 받았어요. 카드를 ' + s.two + '장 내야 해요!' : '카드 한 장을 내요. 합이 11·22·33…77 이 되면 안 돼요!') : L ? nm(L.seat) + ' → ' + name(L.c) + (isNum(L.c) ? ' = ' + L.sum : '') : '';
+    hand.classList.toggle('my', !!can);
     clear(hand).append(...H.map(c => { const r = risk(s, c), no = c === X2 && s.x2 && H.some(x => x !== X2), to = isNum(c) ? t + c : t;
       return h('button', { class: 'lb-card' + (isNum(c) ? '' : ' sp') + (r ? ' bad' : ''), type: 'button', disabled: !can || no, 'aria-label': name(c), onclick: () => onMove({ k: 'play', c }) }, h('b', {}, face(c)), h('small', {}, c === REV ? '방향 바꾸기' : c === X2 ? '다음 사람 2장' : '→ ' + to + (r === 2 ? ' 💥' : r === 1 ? ' ⚠️' : ''))); }));
     if (me < 0) hand.append(h('p', { class: 'un-tv' }, ctx.names.map((n, i) => n + ' ' + (arr(s.out)[i] ? '탈락' : '칩 ' + (arr(s.lf)[i] || 0))).join(' · ')));

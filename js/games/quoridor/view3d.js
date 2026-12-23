@@ -5,7 +5,7 @@ import { arr } from '../place.js';
 import { stage3d } from '../stage3d.js';
 export async function mount3d({ onMove }) {
   const stage = h('div', { class: 'v3-stage' }), bar = h('div', { class: 'qd-bar' }), said = h('p', { class: 'qd-said' }), el = h('div', { class: 'qd q3' }, stage, h('div', { class: 'qd-side' }, bar, said));
-  const st = await stage3d(stage, { dist: 14.2, pol: 0.66, look: [0, 0, 0.35], polMin: 0.15, polMax: 1.25, shadow: 8 }), { T, scene, mat } = st;
+  const st = await stage3d(stage, { fov: 26, dist: 20.5, pol: 0.52, look: [0, 0, 0.1], polMin: 0.15, polMax: 1.25, shadow: 8 }), { T, scene, mat } = st;
   const base = new T.Mesh(new T.BoxGeometry(9.7, 0.5, 9.7), mat('#6a4423')); base.position.y = -0.25; base.castShadow = base.receiveShadow = true; scene.add(base);
   const tg = new T.BoxGeometry(0.82, 0.16, 0.82), tiles = [], M = { plain: mat('#e9cf9c'), goal: mat('#f6e3a6'), go: mat('#7ed889', { emissive: '#1f8f3e', emissiveIntensity: 0.5 }) };
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const t = new T.Mesh(tg, M.plain); t.position.set(c - 4, 0.08, r - 4); t.receiveShadow = true; t.userData = { r, c }; scene.add(t); tiles.push(t); }

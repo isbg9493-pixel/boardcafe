@@ -96,7 +96,7 @@ export function move(s0, seat, mv) {
     if (s.isl[seat] > 0) { s.isl[seat]--; s.log = '🏝️ 무인도에서 쉬는 중… (남은 쉼 ' + s.isl[seat] + '번)'; delete s.dice; return next(s); }
     const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6); s.dice = [a, b];
     const to = s.pos[seat] + a + b; if (to >= 24) { s.money[seat] += SALARY; s.log = '출발 칸을 지나 월급 +' + SALARY + '만. '; }
-    s.pos[seat] = to % 24; return land(s, seat);
+    s.pos[seat] = to % 24; s.mvd = 1; return land(s, seat);   // mvd: 방금 말이 움직였다(화면이 다 보여 줄 때까지 봇이 기다린다 — 다음 수에서는 저절로 사라진다)
   }
   if ((s.ph === 'buy' || s.ph === 'build') && (mv.k === 'yes' || mv.k === 'no')) {
     const i = s.pos[seat], T = TILES[i];
