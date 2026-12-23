@@ -122,7 +122,12 @@ function guard() {
 // 끝난 지 20초 지난 테이블은 치운다(결과는 res 에 남아 있다)
 function sweep() {
   const now = H.api.now(), up = {};
-  for (const [tid, t] of Object.entries(tables())) { if (t && t.s && t.s.win != null && now - (t.s.ta || t.at) > 20000) up['tables/' + tid] = null; }
+  const ps = (H.cafe && H.cafe.players) || {};
+  for (const [tid, t] of Object.entries(tables())) {
+    if (t && t.s && t.s.win != null && now - (t.s.ta || t.at) > 20000) up['tables/' + tid] = null;
+    // 주인 없는 봇 판(「봇과 하기」를 여러 번 눌러 생긴 판 · 새로 고침으로 버려진 판)도 치운다: 그 학생이 지금 그 테이블에 앉아 있지 않거나, 접속이 끊긴 지 2분이 넘었을 때
+    else if (t && t.md === 'bot' && now - (t.at || 0) > 15000) { const p = ps[Object.keys(t.u || {})[0]]; if (!p || p.tb !== tid || (!p.on && now - ((t.s && t.s.ta) || t.at || 0) > 120000)) up['tables/' + tid] = null; }
+  }
   if (Object.keys(up).length) H.api.update(path(), up).catch(() => { });
 }
 

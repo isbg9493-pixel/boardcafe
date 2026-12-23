@@ -196,10 +196,11 @@ function cancelSeek() { if (ME.phase !== 'wait') return; stopSeek(); ME.phase = 
 
 // 🤖 봇전: 나 혼자 + 봇으로 테이블을 연다(순위표에는 안 들어간다). 봇의 수는 내 기기가 대신 둔다
 async function playBots(g) {
-  if (ME.phase !== 'lobby' || ME.cafe.status !== 'open') return;
-  const tid = newId();
-  try { await openTable(ME.api, ME.code, g, [ME.api.uid], [ME.name], { tid, md: 'bot', bots: botCount(GAMES[g]) }); enterTable(tid, null); }
+  if (ME.phase !== 'lobby' || ME.cafe.status !== 'open' || ME.opening) return;   // 여는 동안 또 눌러도 판이 하나만 생기게
+  const tid = newId(); ME.opening = true;
+  try { await openTable(ME.api, ME.code, g, [ME.api.uid], [ME.name], { tid, md: 'bot', bots: botCount(GAMES[g]) }); if (ME.phase === 'lobby') enterTable(tid, null); else ME.api.remove(path('tables/' + tid)).catch(() => { }); }
   catch (e) { console.warn('[bot]', e); toast('봇 판을 열지 못했어요. 다시 눌러 봐요'); }
+  finally { ME.opening = false; }
 }
 
 /* ---------- 테이블 ---------- */
