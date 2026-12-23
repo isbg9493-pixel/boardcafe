@@ -330,14 +330,14 @@ function setupSix() {
   const o = { rounds: 1, sec: 30, mode: 'solo', teams: Math.min(4, Math.max(2, cfg().teamN || 2)) };
   modal('🌶 젝스님트 시작하기', h('div', { class: 'hp' }, h('p', {}, '모두 동시에 카드 한 장을 골라요. 작은 수부터 줄에 붙이고, 여섯 번째가 되면 그 줄을 가져가요(벌점). 10명이 넘으면 줄 수를 늘려서 해요.'),
     pick('참가', [['solo', '한 사람씩'], ['team', '팀으로']], () => o.mode, v => { o.mode = v; }), pick('팀 수(팀으로 할 때)', [[2, '2팀'], [3, '3팀'], [4, '4팀']], () => o.teams, v => { o.teams = v; }),
-    pick('판 수', [[1, '1판'], [2, '2판'], [3, '3판']], () => o.rounds, v => { o.rounds = v; }), pick('고르는 시간', [[20, '20초'], [30, '30초'], [45, '45초']], () => o.sec, v => { o.sec = v; })),
+    pick('언제 끝낼까', [[1, '1판'], [2, '2판'], [3, '3판'], [0, '원작대로(누가 벌점 66점이 될 때까지)']], () => o.rounds, v => { o.rounds = v; }), pick('고르는 시간', [[20, '20초'], [30, '30초'], [45, '45초']], () => o.sec, v => { o.sec = v; })),
     [{ label: '🌶 시작', kind: 'gold', fn: () => { const u = unitsFor(o); if (u.n < 2) return toast('두 명(두 팀)부터 할 수 있어요'); const now = H.api.now(); startParty(u.up, { g: 'six', at: now, sec: o.sec, mode: o.mode, units: u.units, s: X.init(u.n, o.rounds, now) }); } }, { label: '취소' }]);
 }
 function setupMask() {
-  const o = { laps: 1, sec: 30, bs: 15, mode: 'solo', teams: Math.min(4, Math.max(2, cfg().teamN || 2)) };
-  modal('🎭 에메랄드 스컬 시작하기', h('div', { class: 'hp' }, h('p', {}, '한 명이 주사위를 굴려 피라미드를 쌓고, 나머지는 굴리기 전에 "어떻게 끝날지" 예측해요. 틀려도 점수를 잃지 않아요.'),
+  const o = { laps: 0, sec: 30, bs: 15, mode: 'solo', teams: Math.min(4, Math.max(2, cfg().teamN || 2)) };
+  modal('🎭 에메랄드 스컬 시작하기', h('div', { class: 'hp' }, h('p', {}, '한 명이 주사위를 굴려 피라미드를 쌓고, 나머지는 굴리기 전에 "어떻게 끝날지" 예측해요. 틀려도 점수를 잃지 않아요.'), h('p', { class: 'hint' }, '원작대로 하면 점수 더미(한 사람에 40점)가 떨어질 때까지 해요. 사람이 많으면 오래 걸리니, 반 전체가 한 사람씩 할 때는 바퀴 수를 고르는 쪽이 좋아요.'),
     pick('참가', [['solo', '한 사람씩'], ['team', '팀으로']], () => o.mode, v => { o.mode = v; }), pick('팀 수(팀으로 할 때)', [[2, '2팀'], [3, '3팀'], [4, '4팀']], () => o.teams, v => { o.teams = v; }),
-    pick('바퀴 수(모두 몇 번씩 굴릴까)', [[1, '1번'], [2, '2번'], [3, '3번']], () => o.laps, v => { o.laps = v; }), pick('예측 시간', [[10, '10초'], [15, '15초'], [20, '20초']], () => o.bs, v => { o.bs = v; }), pick('굴리는 사람 시간', [[20, '20초'], [30, '30초'], [45, '45초']], () => o.sec, v => { o.sec = v; })),
+    pick('언제 끝낼까', [[0, '원작대로(점수 더미가 떨어질 때까지)'], [1, '1바퀴'], [2, '2바퀴'], [3, '3바퀴']], () => o.laps, v => { o.laps = v; }), pick('예측 시간', [[10, '10초'], [15, '15초'], [20, '20초']], () => o.bs, v => { o.bs = v; }), pick('굴리는 사람 시간', [[20, '20초'], [30, '30초'], [45, '45초']], () => o.sec, v => { o.sec = v; })),
     [{ label: '🎭 시작', kind: 'gold', fn: () => { const u = unitsFor(o); if (u.n < 2) return toast('두 명(두 팀)부터 할 수 있어요'); const now = H.api.now(); startParty(u.up, { g: 'mask', at: now, sec: o.sec, mode: o.mode, units: u.units, s: M.init(u.n, o.laps, o.bs, now) }); } }, { label: '취소' }]);
 }
 const maskAuto = () => ptx(x => { const a = M.auto(x); return a ? M.move(x, a.seat, a.mv, H.api.now()) : null; });

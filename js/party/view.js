@@ -217,7 +217,7 @@ export function mountSix({ onPick, onTake }) {
     sig = now; const fresh = s.cnt !== shown; shown = s.cnt;
     const rows = A(s.rows).map(A), hand = me >= 0 ? X.handOf(s, me) : [], mine = me >= 0 ? picked(me) : null, choosing = s.ph === 'choose', canTake = choosing && (ctx.host || me === s.who), log = A(s.log), q = A(s.q);
     timeEl = h('b', {}, left != null ? left + '초' : '–');
-    put(head, h('div', { class: 'bg-topic' }, h('small', {}, '판'), h('b', {}, (s.rd || 1) + ' / ' + (s.rounds || 1))), h('div', {}, h('small', {}, '차례'), h('b', {}, Math.min(s.t || 1, s.hs || 1) + ' / ' + (s.hs || 1))), h('div', { class: 'bg-time' }, h('small', {}, '남은 시간'), timeEl),
+    put(head, h('div', { class: 'bg-topic' }, h('small', {}, '판'), h('b', {}, s.rounds ? (s.rd || 1) + ' / ' + s.rounds : (s.rd || 1) + '판째 · 66점까지')), h('div', {}, h('small', {}, '차례'), h('b', {}, Math.min(s.t || 1, s.hs || 1) + ' / ' + (s.hs || 1))), h('div', { class: 'bg-time' }, h('small', {}, '남은 시간'), timeEl),
       h('button', { class: 'btn small', type: 'button', onclick: () => howTo('🌶 젝스님트 하는 방법', SIX_GUIDE, SIX_TIPS) }, '📖 방법'));
     const waitN = order.filter((_, i) => X.handOf(s, i).length && picked(i) == null).length;
     tip.className = 'bg-tip' + ((s.ph === 'pick' && me >= 0 && mine == null) || canTake ? ' turn' : '');
@@ -238,10 +238,11 @@ export function mountSix({ onPick, onTake }) {
 }
 
 /* ───────── 🎭 에메랄드 스컬 ───────── */
-export const MASK_TIPS = ['아래층(1·2·3)부터 놓으면 안전해요. 4 나 5 를 일찍 놓으면 아래층을 못 써서 꽝이 되기 쉬워요.', '남은 주사위가 1~2개면 「그만」을 생각해요. 적을수록 놓을 게 안 나오기 쉬워요.', '⭐ 만능은 「그만」 하면 점수가 없어요. 보석을 놓아 끝낼 때만 점수가 돼요.', '주사위를 많이 굴리면 점수를 크게 낼 수 있지만, 먼저 점수를 내야 해요. 점수가 적을 때는 3개가 좋아요.', '예측: 주사위 3개면 「다 놓음」「그만」이 잘 나와요. 5개·7개면 「꽝」「보석 완성」이 더 잘 나와요.', '예측은 빨리 걸수록 많이 받아요. 틀려도 잃지 않으니 꼭 2개 다 걸어요.'];
-export const MASK_GUIDE = ['한 명이 주사위를 굴려요(굴리는 사람). 나머지는 "어떻게 끝날까?"를 예측해요.', '굴리는 사람: 주사위를 굴린 뒤, 같은 눈끼리 골라서 피라미드의 그 층에 놓아요. 1·2·3 은 돌계단, 4 는 석상(2개까지), 5 는 꼭대기 보석(1개)이에요.', '조심! 한 번 놓으면 그보다 아래층에는 못 놓아요. (⭕ 2 를 놓은 뒤 4 를 놓기  ❌ 4 를 놓은 뒤 2 를 놓기)', '⭐ 별(6)은 만능이에요. 아무 층에나 놓을 수 있어요.', '놓은 뒤에는 남은 주사위를 또 굴리거나, 「그만」 하고 점수를 받아요. 굴렸는데 놓을 게 하나도 없으면 꽝! 0점이에요.', '점수: 돌계단은 1점, 석상은 3점, 보석은 5점. 보석을 놓으면 바로 끝나요. 주사위를 다 놓으면 점수를 더 받아요.', '예측하는 사람: 굴리기 전에 칩 2개를 걸어요. 꽝 · 그만 · 보석 완성 · 다 놓음 · 완벽 가운데 골라요. 맞으면 점수를 받고, 틀려도 잃지 않아요. 빨리 걸수록 많이 받아요.', '🔄 표를 쓰면 주사위 하나를 더 받아서 다시 굴려요. 「돌 빼기」는 3층에 놓아 둔 주사위 하나를 빼서 다시 굴리는 거예요(한 차례에 2번).', '모두 돌아가며 굴리고 나면 끝! 점수가 가장 많은 사람이 이겨요.'];
-const OUTN = { bust: ['💥', '꽝', '놓을 게 없음'], stop: ['✋', '그만', '주사위를 남기고 멈춤'], gem: ['💎', '보석 완성', '보석을 놓음 · 완벽이어도 맞음'], run: ['🎲', '다 놓음', '주사위를 다 놓음 · 완벽이어도 맞음'], dbl: ['🌟', '완벽', '주사위를 다 놓고 보석까지'] };
-const TIER = [[5, '💎 보석', '1개 · 5점'], [4, '🗿 석상', '2개까지 · 3점'], [3, '🧱 돌계단 3층', '1점'], [2, '🧱 돌계단 2층', '1점'], [1, '🧱 돌계단 1층', '1점']];
+export const MASK_TIPS = ['아래층(1·2·3)부터 놓으면 안전해요. 4 나 5 를 일찍 놓으면 아래층을 못 써서 꽝이 되기 쉬워요.', '남은 주사위가 1~2개면 「그만」을 생각해요. 적을수록 놓을 게 안 나오기 쉬워요.', '주사위를 다 놓으면 점수가 커져요. 석상은 2점이 5점으로, 보석은 3점이 5점으로 올라요.', '⭐ 별은 보석을 놓아 끝낼 때만 점수가 돼요. 「그만」이나 「다 놓음」이면 0점이에요.', '3층은 점수 대신 🔄 표를 줘요. 표가 있으면 꽝을 한 번 피할 수 있어요.', '주사위를 더 사려면 점수를 내야 해요(4개 1점 · 5개 3점 · 6개 6점 · 7개 10점). 점수가 적을 때는 3개가 좋아요.', '예측은 굴리기 전마다 걸 수 있어요. 처음에 한 개, 지켜보다가 한 개 걸어도 돼요. 대신 먼저 건 사람이 더 많이 받아요.', '예측은 틀려도 잃지 않아요. 두 개 다 걸어요.'];
+export const MASK_GUIDE = ['한 명이 주사위를 굴려요(굴리는 사람). 나머지는 "어떻게 끝날까?"를 예측해요.', '굴리는 사람: 먼저 주사위를 몇 개 굴릴지 골라요. 3개는 공짜예요. 더 많이 굴리려면 점수를 내요.', '주사위를 굴린 뒤, 한 층을 골라 그 눈을 놓아요. 1·2·3 은 돌계단, 4 는 석상(2개까지), 5 는 꼭대기 보석(1개)이에요. 한 번에 한 층만 놓아요.', '조심! 한 번 놓으면 그보다 아래층에는 못 놓아요. (⭕ 2 를 놓은 뒤 4 를 놓기  ❌ 4 를 놓은 뒤 2 를 놓기)', '⭐ 별(6)은 만능이에요. 아무 층에나 놓을 수 있어요.', '놓은 뒤에는 남은 주사위를 또 굴리거나, 「그만」 하고 점수를 받아요. 굴렸는데 놓을 게 하나도 없으면 꽝! 0점이에요.', '보석을 놓으면 바로 끝나요. 주사위를 하나도 안 남기고 다 놓으면 점수를 더 많이 받아요.', '점수: 1층 1점, 2층 1점, 석상 2점, 보석 3점. 다 놓았을 때는 2층 2점, 석상 5점, 보석 5점. 3층은 점수 대신 🔄 표 1장.', '🔄 표를 내면 주사위 하나를 더 받아서 다시 굴려요. 「돌 빼기」는 3층에 놓아 둔 주사위 하나를 빼서 다시 굴리는 거예요(한 차례에 2번).', '예측하는 사람: 굴리는 사람이 굴리기 전에 칩을 걸어요. 한 차례에 2개까지예요. 맞으면 점수를 받고, 틀려도 잃지 않아요. 먼저 건 사람이 더 많이 받아요.', '예측 여덟 가지: 돌 빼고 꽝(돌 빼기를 한 뒤 꽝) · 별만으로 보석(⭐ 만 놓고 보석) · 1·2층만 가득(1·2층에만 놓고 다 놓음) · 완전한 피라미드(1·2층 3개, 3층 1개, 석상 2개, 보석) · 꽝 또는 그만 · 보석 완성 · 다 놓음 · 완벽(다 놓고 보석까지). 「보석 완성」과 「다 놓음」은 완벽일 때도 맞아요.', '끝: 가운데 점수 더미가 다 떨어지면 끝나요(선생님이 바퀴 수를 정했으면 그만큼 돌고 끝). 점수가 가장 많은 사람이 이겨요. 같으면 🔄 표가 많은 사람이 이겨요.'];
+const OUTN = { bust: ['💥', '꽝', ''], stop: ['✋', '그만', ''], gem: ['💎', '보석 완성', ''], run: ['🎲', '다 놓음', ''], dbl: ['🌟', '완벽', ''] };
+const BETN = { pick: ['🧱', '돌 빼고 꽝', '돌 빼기를 한 뒤에 꽝'], mad: ['⭐', '별만으로 보석', '⭐ 만 놓아서 보석 완성'], grin: ['🦷', '1·2층만 가득', '1·2층에만 놓고 다 놓음'], full: ['🏛️', '완전한 피라미드', '1·2층 3 · 3층 1 · 석상 2 · 보석'], fowl: ['💥', '꽝 또는 그만', '꽝이거나 주사위를 남기고 멈춤'], gem: ['💎', '보석 완성', '보석을 놓음 · 완벽도 맞음'], run: ['🎲', '다 놓음', '주사위를 다 놓음 · 완벽도 맞음'], dbl: ['🌟', '완벽', '다 놓고 보석까지'] };
+const TIER = [[5, '💎 보석', '3점 · 다 놓으면 5'], [4, '🗿 석상', '2점 · 다 놓으면 5'], [3, '🧱 돌계단 3층', '🔄 표 1장'], [2, '🧱 돌계단 2층', '1점 · 다 놓으면 2'], [1, '🧱 돌계단 1층', '1점']];
 const iga = n => { const c = String(n).charCodeAt(String(n).length - 1); return n + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'); };   // 받침에 맞는 이/가
 const die = (d, cls) => h('i', { class: 'mk-d' + (d === 6 ? ' w' : '') + (cls ? ' ' + cls : '') }, d === 6 ? '⭐' : d);
 export function mountMask({ onMove }) {
@@ -250,7 +251,7 @@ export function mountMask({ onMove }) {
   mount3d(stage, el).then(g => { g3 = g; board.classList.add('three'); if (last3) g.update(last3); }).catch(e => { console.warn('[3d]', e); stage.remove(); });
   let sig = '', timeEl = null, shown = -1, sel = [], selCnt = -1;
   function update(p, ctx) {
-    const s = p.s || {}, order = orderOf(p), me = order.indexOf(ctx.key), name = i => (p.units[order[i]] || {}).n || (i + 1) + '번', T = s.turn || 0, mine = ctx.host || me === T, betting = s.ph === 'bet';
+    const s = p.s || {}, order = orderOf(p), me = order.indexOf(ctx.key), name = i => (p.units[order[i]] || {}).n || (i + 1) + '번', T = s.turn || 0, mine = ctx.host || me === T, betting = s.ph === 'bet', open = M.betOpen(s);
     const lim = betting ? s.bs : s.ph === 'out' ? 7 : p.sec || 30, left = s.ph !== 'end' ? Math.max(0, Math.ceil(((s.ta || 0) + lim * 1000 - ctx.now) / 1000)) : null;
     if (selCnt !== s.cnt) { sel = []; selCnt = s.cnt; }
     const now = JSON.stringify([s, ctx.key, sel, betting && left === 0, Object.keys(p.units || {})]);
@@ -259,7 +260,7 @@ export function mountMask({ onMove }) {
     const roll = A(s.roll), placed = A(s.put), bl = A(s.bets), pts = i => (s.pts && s.pts[i]) || 0, rr = i => (s.rr && s.rr[i]) || 0;
     const btn = (t, fn, cls, dis) => h('button', { class: 'btn ' + (cls || ''), type: 'button', disabled: !!dis, onclick: fn }, t);
     timeEl = h('b', {}, left != null ? left + '초' : '–');
-    put(head, h('div', { class: 'bg-topic' }, h('small', {}, '바퀴'), h('b', {}, (s.lap || 1) + ' / ' + (s.laps || 1))), h('div', {}, h('small', {}, '굴리는 사람'), h('b', {}, s.ph === 'end' ? '–' : name(T))), h('div', { class: 'bg-time' }, h('small', {}, betting ? '예측 시간' : '남은 시간'), timeEl),
+    put(head, h('div', { class: 'bg-topic' }, s.laps ? [h('small', {}, '바퀴'), h('b', {}, (s.lap || 1) + ' / ' + s.laps)] : [h('small', {}, '남은 점수 더미'), h('b', {}, '⚙ ' + (s.sup || 0))]), h('div', {}, h('small', {}, '굴리는 사람'), h('b', {}, s.ph === 'end' ? '–' : name(T))), h('div', { class: 'bg-time' }, h('small', {}, betting ? '예측 시간' : '남은 시간'), timeEl),
       h('button', { class: 'btn small', type: 'button', onclick: () => howTo('🎭 에메랄드 스컬 하는 방법', MASK_GUIDE, MASK_TIPS) }, '📖 방법'));
     // 피라미드(다섯 층)
     ttl.textContent = '🔺 ' + (s.ph === 'end' ? '보석 피라미드' : name(T) + '의 피라미드');
@@ -269,24 +270,24 @@ export function mountMask({ onMove }) {
       return ok ? h('button', { class: 'mk-tier go', type: 'button', onclick: () => onMove({ k: 'put', v, idx: sel.slice() }) }, kids, h('em', {}, '여기에 놓기')) : h('div', { class: 'mk-tier' + (low ? ' low' : '') }, kids); }));
     // 가운데: 지금 할 일
     const kids = [];
-    if (s.ph === 'dice') { kids.push(h('h3', {}, name(T) + ' — 주사위를 몇 개 굴릴까요?')); if (mine) kids.push(h('div', { class: 'sv-btns' }, [3, 5, 7].map(n => btn(['🎲 ' + n + '개', h('small', {}, M.COST[n] ? ' (' + M.COST[n] + '점 내기)' : ' (공짜)')], () => onMove({ k: 'dice', n }), n === 3 ? 'gold' : '', pts(T) < M.COST[n]))), h('small', {}, '많이 굴리면 많이 놓을 수 있지만, 점수를 먼저 내야 해요.')); else kids.push(h('p', {}, '고르는 중…')); }
+    if (s.ph === 'dice') { kids.push(h('h3', {}, name(T) + ' — 주사위를 몇 개 굴릴까요?')); if (mine) kids.push(h('div', { class: 'sv-btns' }, [3, 4, 5, 6, 7].map(n => btn(['🎲 ' + n + '개', h('small', {}, M.COST[n] ? ' (' + M.COST[n] + '점 내기)' : ' (공짜)')], () => onMove({ k: 'dice', n }), n === 3 ? 'gold' : '', pts(T) < M.COST[n]))), h('small', {}, '많이 굴리면 많이 놓을 수 있지만, 점수를 먼저 내야 해요.')); else kids.push(h('p', {}, '고르는 중…')); }
     else if (betting) { const ready = M.allBet(s) || left === 0; kids.push(h('h3', {}, '🔮 예측 시간! 주사위 ' + s.nd + '개'), h('p', {}, iga(name(T)) + ' 어떻게 끝날까요? 칩을 걸어요.')); if (mine) kids.push(btn('🎲 굴리기', () => onMove({ k: 'roll', force: ctx.host }), 'gold big', !ready && !ctx.host), !ready ? h('small', {}, '친구들이 예측할 시간을 줘요') : null); }
     else if (s.ph === 'place') { const any = M.canPlace(s);
       kids.push(h('h3', {}, mine ? (any ? '① 같은 눈 주사위를 누르고 ② 놓을 층을 눌러요' : '놓을 수 있는 주사위가 없어요!') : iga(name(T)) + ' 고르는 중…'),
         h('div', { class: 'mk-roll' + (fresh ? ' new' : '') }, roll.map((d, i) => { const e = die(d, sel.includes(i) ? 'sel' : ''); if (!mine) return e; const b = h('button', { class: 'mk-db', type: 'button', onclick: () => { sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel.filter(x => roll[x] === 6 || d === 6 || roll[x] === d), i]; update(p, ctx); } }, e); return b; })));
       if (mine) kids.push(h('div', { class: 'sv-btns' }, M.canAgain(s) ? btn('🔄 표 쓰고 다시 굴리기 (' + rr(T) + '장)', () => onMove({ k: 'again' })) : null, M.canNose(s) ? btn('🧱 돌 빼기 — 3층에서 하나 빼고 다시', () => onMove({ k: 'nose' })) : null, !any ? btn('💥 꽝 받아들이기', () => onMove({ k: 'bust' }), 'red') : null), any && (s.hi || 0) > 1 ? h('small', {}, (s.hi) + '층보다 아래에는 이제 못 놓아요') : null); }
-    else if (s.ph === 'roll') { const g = placed.filter(x => !x.w).reduce((a, x) => a + M.PAY[x.v], 0);
-      kids.push(h('h3', {}, mine ? '또 굴릴까요, 그만할까요?' : iga(name(T)) + ' 고민하는 중…'), h('p', {}, '남은 주사위 ' + s.free + '개'));
-      if (mine) kids.push(h('div', { class: 'sv-btns' }, btn('🎲 남은 ' + s.free + '개 굴리기', () => onMove({ k: 'roll' }), 'gold big'), btn('✋ 그만 · ' + g + '점 받기', () => onMove({ k: 'stop' }), 'big'))); }
-    else if (s.ph === 'out') { const o = OUTN[s.out] || ['', '', ''], pay = A(s.pay), J = { mad: '⭐ 만능만으로 보석 완성! 대박', grin: '🧱 아래 두 층만 가득! +10', full: '🌟 피라미드를 완벽하게 쌓음! +20' };
-      kids.push(h('h3', { class: 'mk-out ' + s.out }, o[0] + ' ' + o[1] + '!'), h('p', {}, name(T) + ' +' + (s.gain || 0) + '점' + (s.jack ? ' · ' + J[s.jack] : '')), h('p', {}, pay.length ? '예측 성공: ' + pay.map(x => name(x.by) + ' +' + x.v).join(' · ') : '예측을 맞힌 친구가 없어요'), btn('▶ 다음 사람', () => onMove({ k: 'next' }), 'gold')); }
+    else if (s.ph === 'roll') { const r = M.gain(s, 'stop'), g = r.g + '점' + (r.cube ? ' · 🔄 ' + r.cube + '장' : '');
+      kids.push(h('h3', {}, s.must ? (mine ? '다시 굴려요!' : iga(name(T)) + ' 다시 굴려요') : mine ? '또 굴릴까요, 그만할까요?' : iga(name(T)) + ' 고민하는 중…'), h('p', {}, '굴릴 주사위 ' + s.free + '개' + (!mine && me >= 0 && M.betsOf(s, me) < 2 ? ' · 지금 예측을 걸 수 있어요' : '')));
+      if (mine) kids.push(h('div', { class: 'sv-btns' }, btn('🎲 남은 ' + s.free + '개 굴리기', () => onMove({ k: 'roll' }), 'gold big'), s.must ? null : btn('✋ 그만 · ' + g + ' 받기', () => onMove({ k: 'stop' }), 'big'))); }
+    else if (s.ph === 'out') { const o = OUTN[s.out] || ['', '', ''], pay = A(s.pay), J = { mad: '⭐ 별만으로 보석 완성! 대박', grin: '🦷 1·2층만 가득! 대박', full: '🏛️ 완전한 피라미드! 대박' };
+      kids.push(h('h3', { class: 'mk-out ' + s.out }, o[0] + ' ' + o[1] + '!'), h('p', {}, name(T) + ' +' + (s.gain || 0) + '점' + (s.cube ? ' · 🔄 표 +' + s.cube : '') + (s.jack ? ' · ' + J[s.jack] : '')), s.dry ? h('p', {}, '⚙ 점수 더미가 다 떨어졌어요. 게임 끝!') : null, h('p', {}, pay.length ? '예측 성공: ' + Object.entries(pay.reduce((a, x) => { a[x.by] = (a[x.by] || 0) + x.v; return a; }, {})).map(([i, v]) => name(+i) + ' +' + v).join(' · ') : '예측을 맞힌 친구가 없어요'), btn('▶ 다음 사람', () => onMove({ k: 'next' }), 'gold')); }
     else if (s.ph === 'end') { const rk = M.ranking(s); kids.push(h('h3', {}, '🎉 ' + name(s.win) + ' 승리! (' + pts(s.win) + '점)'), h('div', { class: 'sv-rank' }, rk.map((r, k) => h('span', { class: k === 0 ? 'top' : '' }, (k + 1) + '. ' + name(r.i) + ' ', h('b', {}, r.v + '점'))))); }
     put(act, kids); act.className = 'mk-act' + (mine && s.ph !== 'out' && s.ph !== 'end' ? ' mine' : '') + (s.ph === 'out' ? ' out' : '');
     // 예측판
-    const myBets = me >= 0 ? M.betsOf(s, me) : 2, canBet = betting && !ctx.host && me >= 0 && me !== T && myBets < 2;
-    put(bets, s.ph === 'dice' || s.ph === 'end' ? null : [h('h4', {}, '🔮 예측판', betting && me >= 0 && me !== T ? h('small', {}, ' 내 칩 ' + (2 - myBets) + '개 남음') : null), M.OUTS.map(o => { const list = bl.filter(b => b.o === o), n = OUTN[o], hit = s.ph === 'out' && M.hit(o, s.out);
-      const kids2 = [h('span', { class: 'mk-bn' }, n[0] + ' ', h('b', {}, n[1]), h('small', {}, n[2])), betting ? h('span', { class: 'mk-bp' }, '지금 걸면 +' + M.betPay(o, list.length)) : h('span', { class: 'mk-bp' }, hit ? '⭕ 맞음' : ''), h('span', { class: 'mk-chips' }, list.map((b, k) => h('i', { class: b.by === me ? 'me' : '', title: name(b.by) }, name(b.by).slice(0, 3), h('small', {}, '+' + M.betPay(o, k)))))];
-      return canBet ? h('button', { class: 'mk-bet go', type: 'button', onclick: () => onMove({ k: 'bet', o }) }, kids2) : h('div', { class: 'mk-bet' + (hit ? ' hit' : s.ph === 'out' ? ' miss' : '') }, kids2); })]);
+    const myBets = me >= 0 ? M.betsOf(s, me) : 2, player = !ctx.host && me >= 0 && me !== T;
+    put(bets, s.ph === 'dice' || s.ph === 'end' ? null : [h('h4', {}, '🔮 예측판', open && player ? h('small', {}, ' 내 칩 ' + (2 - myBets) + '개 남음') : null), M.BET_ORDER.map(o => { const list = bl.filter(b => b.o === o), n = BETN[o], ok = s.ph === 'out' && M.hit(o, s.out, s), can = player && M.canBet(s, me, o), full = M.slotsLeft(s, o) <= 0;
+      const kids2 = [h('span', { class: 'mk-bn' }, n[0] + ' ', h('b', {}, n[1]), h('small', {}, n[2])), s.ph === 'out' ? h('span', { class: 'mk-bp' }, ok ? '⭕ 맞음' : '') : h('span', { class: 'mk-bp' }, full ? '자리 없음' : '+' + M.betPay(o, list.length)), h('span', { class: 'mk-chips' }, list.map((b, k) => h('i', { class: b.by === me ? 'me' : '', title: name(b.by) }, name(b.by).slice(0, 3), h('small', {}, '+' + M.betPay(o, k)))))];
+      return can ? h('button', { class: 'mk-bet go', type: 'button', onclick: () => onMove({ k: 'bet', o }) }, kids2) : h('div', { class: 'mk-bet' + (ok ? ' hit' : s.ph === 'out' ? ' miss' : '') }, kids2); })]);
     const rk = M.ranking(s);
     put(score, rk.map(r => h('span', { class: 'sx-u' + (r.i === me ? ' me' : '') + (s.ph !== 'end' && r.i === T ? ' on' : '') + (s.ph === 'end' && r.i === s.win ? ' top' : ''), style: p.mode === 'team' ? { '--tc': TEAMC[r.i % TEAMC.length] } : {} }, h('b', {}, name(r.i)), ' ' + r.v + '점', rr(r.i) ? h('i', {}, '🔄' + rr(r.i)) : null)));
     if (!ctx.host && me < 0) score.append(h('p', { class: 'yt-log' }, '이번 게임은 구경만 할 수 있어요'));

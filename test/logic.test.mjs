@@ -374,24 +374,38 @@ for (const n of [2, 5, 10, 18]) { let g = S.init(n, 2, 0), k = 0; while (g.ph !=
   assert.equal(g.ph, 'end'); assert.equal(g.pen[g.win], Math.min(...g.pen)); }
 // 보석 탈
 const seq = arr => { let i = 0; return () => (arr[i++ % arr.length] - 1) / 6 + 0.01; };   // 주사위 눈을 정해 준다
-let m = M.init(3, 1, 15, 0); assert.equal(M.move(m, 1, { k: 'dice', n: 3 }, 0), null); assert.equal(M.move(m, 0, { k: 'dice', n: 7 }, 0).pts[0], 1, '주사위 7개는 4점'); 
-m = M.move(m, 0, { k: 'dice', n: 3 }, 0); assert.equal(m.ph, 'bet'); assert.equal(M.move(m, 0, { k: 'bet', o: 'bust' }, 1), null, '굴리는 사람은 예측 못 함'); assert.equal(M.move(m, 0, { k: 'roll' }, 1), null, '예측 시간이 안 끝남');
-m = M.move(thin(m), 1, { k: 'bet', o: 'stop' }, 1); m = M.move(thin(m), 2, { k: 'bet', o: 'stop' }, 1); m = M.move(thin(m), 1, { k: 'bet', o: 'bust' }, 1); assert.equal(M.move(thin(m), 1, { k: 'bet', o: 'gem' }, 1), null, '칩은 2개');
-m = M.move(thin(m), 2, { k: 'bet', o: 'dbl' }, 1); assert.ok(M.allBet(m)); m = M.move(thin(m), 0, { k: 'roll' }, 2, seq([2, 2, 4])); assert.equal(m.ph, 'place'); assert.deepEqual(m.roll, [2, 2, 4]);
+{ let g = S.init(4, 0, 0), k = 0, rds = 0; while (g.ph !== 'end' && k++ < 5000) { g = thin(g); if (g.ph === 'choose') { const a = S.auto(g); g = S.move(g, a.seat, a.mv, k); } else g = S.reveal(g, {}, g.cnt, k); rds = Math.max(rds, g.rd); if (g.ph !== 'end' && g.t === 1 && g.rd > 1) assert.ok(Math.max(...g.pen) < 66, '66점이 넘었는데 새 판'); }
+  assert.equal(g.ph, 'end'); assert.ok(Math.max(...g.pen) >= 66, '원작: 66점이 될 때까지'); assert.ok(rds > 1); assert.equal(g.pen[g.win], Math.min(...g.pen)); }
+// 에메랄드 스컬 — 원작 룰북 대조(2026-12-23)
+assert.deepEqual(M.COST, { 3: 0, 4: 1, 5: 3, 6: 6, 7: 10 }, '주사위 값'); assert.deepEqual([M.BETS.pick, M.BETS.mad, M.BETS.grin, M.BETS.full, M.BETS.fowl, M.BETS.gem, M.BETS.run, M.BETS.dbl], [[10, 8, 5], [8, 5, 3], [5, 3, 2], [10, 8, 5], [5, 3, 2], [2, 1], [2, 1], [5, 3, 2]], '예측 점수');
+let m = M.init(3, 0, 15, 0); assert.deepEqual(m.pts, [0, 0, 0], '0점으로 시작'); assert.equal(m.sup, 120, '점수 더미 = 사람 수 × 40'); assert.equal(M.move(m, 1, { k: 'dice', n: 3 }, 0), null); assert.equal(M.move(m, 0, { k: 'dice', n: 4 }, 0), null, '점수가 없으면 3개만');
+m = M.move(m, 0, { k: 'dice', n: 3 }, 0); assert.equal(m.ph, 'bet'); assert.equal(M.move(m, 0, { k: 'bet', o: 'fowl' }, 1), null, '굴리는 사람은 예측 못 함'); assert.equal(M.move(m, 0, { k: 'roll' }, 1), null, '예측 시간이 안 끝남');
+m = M.move(thin(m), 1, { k: 'bet', o: 'fowl' }, 1); assert.equal(M.move(thin(m), 1, { k: 'bet', o: 'fowl' }, 1), null, '같은 칸에 두 번 못 검'); m = M.move(thin(m), 2, { k: 'bet', o: 'fowl' }, 1);
+m = M.move(thin(m), 0, { k: 'roll', force: true }, 2, seq([2, 2, 4])); assert.equal(m.ph, 'place'); assert.deepEqual(m.roll, [2, 2, 4]); assert.equal(M.move(thin(m), 0, { k: 'bust' }, 2), null, '놓을 수 있으면 꽝을 못 고름');
 assert.ok(M.canPut(m, 2, [0, 1])); assert.ok(!M.canPut(m, 2, [0, 2])); assert.ok(!M.canPut(m, 3, [0]));
 m = M.move(thin(m), 0, { k: 'put', v: 2, idx: [0, 1] }, 3); assert.equal(m.ph, 'roll'); assert.equal(m.free, 1); assert.equal(m.hi, 2);
-m = M.move(thin(m), 0, { k: 'stop' }, 4); assert.equal(m.out, 'stop'); assert.equal(m.gain, 2); assert.deepEqual(m.pts, [7, 7, 6], '그만: 먼저 건 친구 2점 · 다음 친구 1점'); m = M.move(thin(m), 2, { k: 'next' }, 5); assert.equal(m.turn, 1); assert.equal(m.ph, 'dice');
-const st = (o) => Object.assign({ n: 2, laps: 1, lap: 1, turn: 0, bs: 15, pts: [5, 5], rr: [0, 0], cnt: 0, hi: 0, nose: 0, bets: [], put: [], roll: [], free: 3, nd: 3 }, o);
+m = M.move(thin(m), 1, { k: 'bet', o: 'run' }, 3); assert.ok(m, '또 굴리기 전에도 걸 수 있다'); assert.equal(M.move(thin(m), 1, { k: 'bet', o: 'gem' }, 3), null, '칩은 한 차례에 2개');
+m = M.move(thin(m), 0, { k: 'stop' }, 4); assert.equal(m.out, 'stop'); assert.equal(m.gain, 2); assert.deepEqual(m.pts, [2, 5, 3], '꽝 또는 그만: 먼저 건 친구 5점 · 다음 친구 3점'); assert.equal(m.sup, 110); m = M.move(thin(m), 2, { k: 'next' }, 5); assert.equal(m.turn, 1); assert.equal(m.ph, 'dice');
+m = M.move(thin(m), 1, { k: 'dice', n: 5 }, 6); assert.equal(m.pts[1], 2, '주사위 5개는 3점'); assert.equal(m.sup, 113, '낸 점수는 더미로');
+const st = (o) => Object.assign({ n: 2, laps: 1, lap: 1, turn: 0, tn: 1, bs: 15, pts: [5, 5], rr: [0, 0], lt: [0, 0], cnt: 0, hi: 0, nose: 0, bets: [], put: [], roll: [], free: 3, nd: 3 }, o);
 m = M.move(st({ ph: 'roll', hi: 4, put: [{ v: 4, w: false }], free: 2 }), 0, { k: 'roll' }, 1, seq([1, 3])); assert.equal(m.out, 'bust', '아래층만 나오면 꽝'); assert.equal(m.gain, 0);
-m = M.move(st({ ph: 'roll', hi: 4, put: [{ v: 4, w: false }], free: 2, rr: [1, 0] }), 0, { k: 'roll' }, 1, seq([1, 3])); assert.equal(m.ph, 'place', '🔄 표가 있으면 기회'); m = M.move(thin(m), 0, { k: 'again' }, 2, seq([5, 5, 1])); assert.equal(m.free, 3); assert.equal(m.rr[0], 0);
-assert.ok(!M.canPut(m, 5, [0, 1]), '보석은 하나만'); m = M.move(thin(m), 0, { k: 'put', v: 5, idx: [0] }, 3); assert.equal(m.out, 'gem'); assert.equal(m.gain, 8);
-m = M.move(st({ ph: 'place', roll: [6, 6, 6] }), 0, { k: 'put', v: 5, idx: [1] }, 1); assert.equal(m.jack, undefined); assert.equal(m.gain, 5);
-m = M.move(st({ ph: 'place', roll: [6, 2], free: 2, hi: 4, put: [{ v: 4, w: true }] }), 0, { k: 'put', v: 5, idx: [0] }, 1); assert.equal(m.jack, 'mad'); assert.equal(m.gain, 10, '만능만으로 보석: 한 개에 5점');
-m = M.move(st({ ph: 'place', roll: [1, 1, 1] }), 0, { k: 'put', v: 1, idx: [0, 1, 2] }, 1); assert.equal(m.out, 'run'); assert.equal(m.gain, 16, '이만 가득: 3 + 3 + 10');
-m = M.move(st({ ph: 'place', roll: [5], free: 1, hi: 4, put: [{ v: 1 }, { v: 2 }, { v: 2 }, { v: 3 }, { v: 4 }, { v: 4, w: true }] }), 0, { k: 'put', v: 5, idx: [0] }, 1); assert.equal(m.out, 'dbl'); assert.equal(m.jack, 'full'); assert.equal(m.gain, 3 + 1 + 6 + 5 + 5 + 20); assert.equal(m.rr[0], 1, '코를 놓으면 🔄 표');
-m = M.move(st({ ph: 'place', roll: [1, 1], free: 2, hi: 3, put: [{ v: 3, w: false }] }), 0, { k: 'nose' }, 1, seq([3, 3, 4])); assert.equal(m.free, 3); assert.equal(m.put.length, 0); assert.equal(m.nose, 1);
-for (const n of [2, 6, 18]) { let g = M.init(n, 2, 15, 0), k = 0; while (g.ph !== 'end' && k++ < 6000) { g = thin(g); if (g.ph === 'bet' && Math.random() < 0.7) { const b = M.move(g, 1 + Math.floor(Math.random() * (n - 1)), { k: 'bet', o: M.OUTS[Math.floor(Math.random() * 5)] }, k); if (b) { g = b; continue; } } const a = M.auto(g); g = M.move(g, a.seat, a.mv, k); assert.ok(g, '수가 막힘'); }
-  assert.equal(g.ph, 'end'); assert.equal(g.pts[g.win], Math.max(...g.pts)); }
+m = M.move(st({ ph: 'roll', hi: 4, put: [{ v: 4, w: false }], free: 2, rr: [1, 0] }), 0, { k: 'roll' }, 1, seq([1, 3])); assert.equal(m.ph, 'place', '🔄 표가 있으면 기회'); m = M.move(thin(m), 0, { k: 'again' }, 2); assert.equal(m.ph, 'roll'); assert.equal(m.must, 1); assert.equal(m.free, 3); assert.equal(m.rr[0], 0);
+assert.equal(M.move(thin(m), 0, { k: 'stop' }, 2), null, '다시 굴리기를 골랐으면 꼭 굴린다'); assert.ok(M.move(thin(m), 1, { k: 'bet', o: 'gem' }, 2), '다시 굴리기 전에도 걸 수 있다'); m = M.move(thin(m), 0, { k: 'roll' }, 2, seq([5, 5, 1]));
+assert.ok(!M.canPut(m, 5, [0, 1]), '보석은 하나만'); m = M.move(thin(m), 0, { k: 'put', v: 5, idx: [0] }, 3); assert.equal(m.out, 'gem'); assert.equal(m.gain, 5, '보석 완성: 석상 2 + 보석 3');
+m = M.move(st({ ph: 'place', roll: [6, 2], free: 2, hi: 4, put: [{ v: 4, w: true }] }), 0, { k: 'put', v: 5, idx: [0] }, 1); assert.equal(m.jack, 'mad'); assert.equal(m.gain, 10, '별만으로 보석: 한 개에 5점');
+m = M.move(st({ ph: 'place', roll: [1, 1, 6] }), 0, { k: 'put', v: 1, idx: [0, 1, 2] }, 1); assert.equal(m.out, 'run'); assert.equal(m.jack, 'grin'); assert.equal(m.gain, 6, '1·2층만 가득: 만능 빼고 한 개에 3점');
+m = M.move(st({ ph: 'place', roll: [4, 4], free: 2, hi: 2, put: [{ v: 2 }, { v: 3 }, { v: 3, w: true }] }), 0, { k: 'put', v: 4, idx: [0, 1] }, 1); assert.equal(m.out, 'run'); assert.equal(m.gain, 12, '다 놓음: 2층 2 + 석상 5 × 2'); assert.equal(m.cube, 1, '3층은 🔄 표(만능은 다 놓음에서 안 침)'); assert.equal(m.rr[0], 1);
+m = M.move(st({ ph: 'place', roll: [5], free: 1, hi: 4, put: [{ v: 1 }, { v: 2 }, { v: 2 }, { v: 3 }, { v: 4 }, { v: 4, w: true }], bets: [{ by: 1, o: 'full' }, { by: 1, o: 'gem' }] }), 0, { k: 'put', v: 5, idx: [0] }, 1); assert.equal(m.out, 'dbl'); assert.equal(m.jack, 'full'); assert.equal(m.gain, 30, '완전한 피라미드 대박 30'); assert.equal(m.rr[0], 0, '대박은 기본 보상 대신'); assert.equal(m.pts[1], 5 + 10 + 2, '완전한 피라미드 10 + 보석 완성 2(완벽도 맞음)');
+m = M.move(st({ ph: 'place', roll: [1, 1], free: 2, hi: 3, put: [{ v: 3, w: false }] }), 0, { k: 'nose' }, 1); assert.equal(m.free, 3); assert.equal(m.put.length, 0); assert.equal(m.nose, 1); assert.equal(m.must, 1);
+m = M.move(thin(m), 1, { k: 'bet', o: 'pick' }, 1); m = M.move(thin(m), 0, { k: 'roll' }, 2, seq([1, 2, 2])); assert.equal(m.out, 'bust', '돌을 뺀 뒤에도 3층 아래는 못 놓음'); assert.equal(m.pts[1], 15, '돌 빼고 꽝 10점');
+// 6명까지는 칸 수만큼만(보석 완성은 2칸), 더 많으면 맨 끝 점수를 계속
+m = st({ n: 4, ph: 'bet', pts: [0, 0, 0, 0], rr: [0, 0, 0, 0], lt: [0, 0, 0, 0] }); m = M.move(m, 1, { k: 'bet', o: 'gem' }, 1); m = M.move(m, 2, { k: 'bet', o: 'gem' }, 1); assert.equal(M.move(m, 3, { k: 'bet', o: 'gem' }, 1), null, '칸이 찼다'); assert.equal(M.slotsLeft(st({ n: 9, bets: [{ by: 1, o: 'gem' }, { by: 2, o: 'gem' }] }), 'gem'), 99); assert.equal(M.betPay('gem', 5), 1);
+// 점수 더미가 떨어지면 받을 수 있는 만큼만 받고 바로 끝. 동점이면 🔄 표
+m = M.move(Object.assign(st({ ph: 'place', roll: [4, 4, 1], laps: 0, sup: 11, bets: [{ by: 1, o: 'run' }] }), {}), 0, { k: 'put', v: 4, idx: [0, 1] }, 1); assert.equal(m.ph, 'roll'); m = M.move(thin(m), 0, { k: 'roll' }, 2, seq([4])); assert.equal(m.out, 'bust');
+m = M.move(st({ ph: 'place', roll: [4, 4], free: 2, laps: 0, sup: 11, bets: [{ by: 1, o: 'run' }] }), 0, { k: 'put', v: 4, idx: [0, 1] }, 1); assert.equal(m.gain, 10); assert.equal(m.sup, 0); assert.deepEqual(m.pts, [15, 6], '더미에 남은 1점만 받는다'); assert.equal(m.dry, 1); m = M.move(thin(m), 0, { k: 'next' }, 2); assert.equal(m.ph, 'end'); assert.equal(m.win, 0);
+assert.equal(M.move(Object.assign(st({ ph: 'out', laps: 0, sup: 0, dry: 1, pts: [7, 7], rr: [0, 2] }), {}), 0, { k: 'next' }, 1).win, 1, '동점이면 🔄 표가 많은 쪽');
+for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, laps, 15, 0), k = 0; while (g.ph !== 'end' && k++ < 20000) { g = thin(g); if (M.betOpen(g) && Math.random() < 0.6) { const b = M.move(g, Math.floor(Math.random() * n), { k: 'bet', o: M.BET_ORDER[Math.floor(Math.random() * 8)] }, k); if (b) { g = b; continue; } } const a = M.auto(g); g = M.move(g, a.seat, a.mv, k); assert.ok(g, '수가 막힘'); assert.ok(g.pts.every(v => v >= 0)); if (!laps) assert.equal(g.sup + g.pts.reduce((a, b) => a + b, 0), n * 40, '점수는 더미에서만 나온다'); }
+  assert.equal(g.ph, 'end'); assert.equal(g.pts[g.win], Math.max(...g.pts)); if (!laps) assert.equal(g.sup, 0); }
 }
 console.log('✅ logic tests passed');
 
@@ -403,10 +417,5 @@ console.log('✅ logic tests passed');
   for (let k = 0; k < 4; k++) { s.turn = 0; s.ph = 'start'; s = F.move(s, 0, { k: 'give', i: 0, to: 1, claim: 3 }); s = F.move(s, 1, { k: 'call', t: 0 }); if (k < 3 && s.win != null) throw new Error('둘이 할 때 4장에 끝남'); }
   if (s.win != null) throw new Error('둘이 할 때 4장에 끝남'); s.turn = 0; s.ph = 'start'; s = F.move(s, 0, { k: 'give', i: 0, to: 1, claim: 3 }); s = F.move(s, 1, { k: 'call', t: 0 });
   if (s.loser !== 1 || s.why !== 'four') throw new Error('둘이 할 때 5장에 안 끝남');
-  if (!(MK.hit('gem', 'dbl') && MK.hit('run', 'dbl') && MK.hit('dbl', 'dbl') && !MK.hit('dbl', 'gem') && !MK.hit('stop', 'dbl') && !MK.hit('gem', 'run'))) throw new Error('예측 판정');
-  // 주사위 3개: 1·1 놓고 → 5 놓아 완벽. 보석 완성에 건 칩이 점수를 받는다
-  let m = MK.init(3, 1, 15, 0); m = MK.move(m, 0, { k: 'dice', n: 3 }, 0); m = MK.move(m, 1, { k: 'bet', o: 'gem' }, 0); m = MK.move(m, 2, { k: 'bet', o: 'stop' }, 0);
-  const seq = [0.1, 0.1, 0.7]; let q = 0; m = MK.move(m, 0, { k: 'roll', force: true }, 0, () => seq[q++ % 3]);
-  m = MK.move(m, 0, { k: 'put', v: 1, idx: [0, 1] }, 0); m = MK.move(m, 0, { k: 'roll' }, 0, () => 0.7); m = MK.move(m, 0, { k: 'put', v: 5, idx: [0] }, 0);
-  if (m.out !== 'dbl' || m.pts[1] !== 5 + MK.betPay('gem', 0) || m.pts[2] !== 5) throw new Error('완벽일 때 보석 완성 예측 ' + JSON.stringify([m.out, m.pts]));
+  if (!(MK.hit('gem', 'dbl') && MK.hit('run', 'dbl') && MK.hit('dbl', 'dbl') && !MK.hit('dbl', 'gem') && !MK.hit('fowl', 'dbl') && !MK.hit('gem', 'run'))) throw new Error('예측 판정');
 }
