@@ -28,7 +28,7 @@ export const GAMES = {
   quest: { id: 'quest', name: '아발론', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
   // 아래 다섯은 '다 같이 하는 게임'(반 전체 · TV)과 같은 규칙·화면을 테이블에서도 쓴다(party: true — 봇전 없음, 방법은 📖 방법 창, 상자 그림 대신 이모지)
   yut: { id: 'yut', name: '윷놀이', icon: '🎋', sub: '윷을 던져 내 말 2개를 먼저 들여보내요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 윷을 던지고 말을 골라요', rules: yut, party: true },
-  bingo: { id: 'bingo', name: '주제 빙고', icon: '🔤', sub: '주제에 맞는 낱말을 채우고 돌아가며 불러요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 내 판의 낱말 하나를 불러요', rules: bingo, party: true, nobot: true },   // 봇은 낱말을 못 지어서 봇전 없음
+  bingo: { id: 'bingo', name: '주제 빙고', icon: '🔤', sub: '주제에 맞는 낱말을 채우고 돌아가며 불러요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 내 판의 낱말 하나를 불러요', rules: bingo, party: true },
   seven: { id: 'seven', name: '플립 7', icon: '🃏', sub: '한 장 더? 멈춰? 같은 숫자가 나오면 꽝!', min: 2, max: 6, tm: 1, hint: '내 차례! 한 장 더 받거나 멈춰요', rules: seven, party: true },
   six: { id: 'six', name: '젝스님트', icon: '🌶', sub: '여섯 번째 카드가 되면 줄을 가져가요', min: 2, max: 8, tm: 1.5, hint: '카드 한 장을 골라요', rules: six, party: true },
   mask: { id: 'mask', name: '에메랄드 스컬', icon: '🎭', sub: '주사위로 피라미드를 쌓고, 결과를 예측해요', min: 2, max: 6, tm: 1.5, hint: '판 아래 단추를 눌러요', rules: mask, party: true },

@@ -428,7 +428,7 @@ console.log('✅ logic tests passed');
   for (const pg of ['index.html', 'host.html']) { const vs = new Set(fs.readFileSync(path.join(root, pg), 'utf8').match(/2026\d{4}[a-z]/g)); if (vs.size !== 1) throw new Error(pg + ' 버전 글자가 여러 가지: ' + [...vs].join()); } }
 
 // 23. 다 같이 하는 게임을 테이블에서(껍데기 규칙) · 학급 단체전 테이블
-{ const BG = await import('../js/games/bingo/rules.js'), SX = await import('../js/games/six/rules.js'), { openClassTable } = await import('../js/core.js');
+{ const PB = await import('../js/party/bingo.js'), BG = await import('../js/games/bingo/rules.js'), SX = await import('../js/games/six/rules.js'), { openClassTable } = await import('../js/core.js');
   // 빙고: 채우기 → 시작 → 돌아가며 부르기 → 2줄이면 끝
   let b = Object.assign(BG.init(3), { ta: 1000 }); assert.equal(BG.turn(b), -1); assert.equal(BG.sec(b, 20), BG.FILL);
   const W = ['가', '나', '다', '라', '마', '바', '사', '아', '자'];
@@ -438,6 +438,7 @@ console.log('✅ logic tests passed');
   b = JSON.parse(JSON.stringify(BG.move(b, 2, { k: 'start' }, 5000))); assert.equal(b.p.ph, 'call'); assert.equal(BG.turn(b), 0); assert.equal(BG.sec(b, 20), 20); assert.equal(BG.move(b, 1, { k: 'call', w: '가' }, 6000), null, '차례가 아니면 못 부름');
   let k = 0; while (b.win == null && k++ < 30) { const t = BG.turn(b); b = JSON.parse(JSON.stringify(BG.move(b, t, BG.auto(b, t), 6000 + k))); }
   assert.ok(b.win != null && b.pts.length === 3 && b.p.ph === 'end', '빙고가 끝난다'); assert.ok(k <= 9);
+  assert.ok(Object.values(BG.WORDS).every(w => w.length >= 12 && new Set(w).size === w.length), '주제마다 봇 낱말 12개 이상, 겹치지 않게'); assert.ok(Object.keys(BG.WORDS).every(t => PB.TOPICS.includes(t)), '주제 이름은 party/bingo.js 와 같다');
   // 젝스님트: 모두 고르면 바로 공개, 시간이 되면 안 고른 사람은 가장 작은 카드
   let x = Object.assign(SX.init(3), { ta: 0 }); const h0 = x.p.hand[0][3]; x = SX.move(x, 0, { k: 'pick', c: h0 }, 100); assert.equal(x.p.ph, 'pick'); assert.equal(x.x[0], h0); assert.equal(SX.move(x, 0, { k: 'pick', c: 999 }, 100), null, '없는 카드');
   assert.equal(SX.move(x, 1, { k: 'reveal' }, 100), null, '너무 일찍 공개 못 함'); const y = SX.move(JSON.parse(JSON.stringify(x)), 1, { k: 'reveal' }, 99999); assert.ok(y && y.x == null && y.p.hand.every(h => h.length === 9), '시간이 되면 공개');
