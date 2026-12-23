@@ -3,18 +3,8 @@
 // 테이블 화면 = 나무 테두리(이름표·시간·판 정보) + 가운데 초록 천(게임 판). 게임마다 다른 건 가운데뿐이다
 import { connect } from './fb.js';
 import { $, h, clear, store, sfx, confetti, toast, ask, unlockAudio, teamColor } from './util.js';
-import { GAMES, MODES, SEATC, P, GRACE_MS, cfgOf, secOf, peopleText, newId, botCount, botMove, makeRoom, joinRoom, readyRoom, leaveRoom, startRoom, roomReady, roomFull, roomUids, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts } from './core.js';
-import { mount as four } from './games/four/view.js';
-import { mount as dobble } from './games/dobble/view.js';
-import { mount as davinci } from './games/davinci/view.js';
-import { mount as blocks } from './games/blocks/view.js';
-import { mount as quest } from './games/quest/view.js';
-import { mount as marble } from './games/marble/view.js';
-import { mount as baseball } from './games/baseball/view.js';
-import { mount as bluff } from './games/bluff/view.js';
-import { mount as rummy } from './games/rummy/view.js';
-
-const VIEWS = { four, dobble, davinci, blocks, quest, marble, baseball, bluff, rummy };
+import { GAMES, MODES, MD_NAME, SEATC, P, GRACE_MS, cfgOf, secFor, peopleText, newId, botCount, botMove, makeRoom, joinRoom, readyRoom, leaveRoom, startRoom, roomReady, roomFull, roomUids, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts } from './core.js';
+import { VIEWS, partyHow } from './games/views.js';
 import { openGuide, askHelper } from './helper.js';
 import { mountYut, mountBingo, mountSeven, mountSix, mountMask, orderOf } from './party/view.js';
 import * as X from './party/six.js';
@@ -128,10 +118,10 @@ function draw() {
   const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).map(g => {
     const now = c.mode !== 'free' && c.game === g.id, rooms = c.mode === 'free' ? roomList(g.id) : [];
     return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
-      h('div', { class: 'gbox-art' }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
+      h('div', { class: 'gbox-art' + (g.party ? ' emo' : '') }, g.party ? h('i', {}, g.icon) : h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
       h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
-      h('div', { class: 'gbox-sub' }, h('button', { class: 'btn small gbox-bot', onclick: () => openGuide(g.id, VIEWS) }, '🦉 방법 보기'),
-        c.mode === 'free' ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null),   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
+      h('div', { class: 'gbox-sub' }, h('button', { class: 'btn small gbox-bot', onclick: g.party ? partyHow(g.id) : () => openGuide(g.id, VIEWS) }, g.party ? '📖 방법 보기' : '🦉 방법 보기'),
+        c.mode === 'free' && !g.nobot ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null),   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
       c.mode === 'free' ? [rooms.length ? h('div', { class: 'gbox-rooms' }, rooms.map(roomBtn)) : null, h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); openRoom(g.id); } }, '🚪 방 만들기')]
         : h('p', { class: 'gbox-wait' }, now ? '⏳ 라운드 시작을 기다려요' : '이번 라운드 게임이 아니에요'));
   }));
@@ -143,7 +133,7 @@ function draw() {
   const all = c.mode === 'free' ? Object.keys(GAMES).flatMap(roomList) : [];
   const openRooms = all.length ? h('section', { class: 'panel rooms' }, h('h3', {}, '🚪 친구를 기다리는 방 ' + all.length + '개'), h('div', { class: 'rooms-list' }, all.map(r => roomBtn(r, true)))) : null;
   clear(app).append(top, h('main', { class: 'lobby' }, banner, openRooms, sec('테이블 게임 (' + Object.keys(GAMES).length + '종)', ' — 방을 만들거나 봇과 겨뤄요'), shelf,
-    sec('다 같이 하는 게임 (' + PARTY.length + '종)', ' — 선생님이 TV에서 시작하면 모두 함께 해요'), pshelf, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
+    sec('학급 단체전', ' — 선생님이 TV에서 시작하면 반 전체가 함께 해요(위의 테이블 게임도 팀으로 나눠 단체전을 할 수 있어요)'), pshelf, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
 }
 
 // 방 목록(오래된 방부터) · 방 단추 · 방 안 화면
@@ -262,21 +252,21 @@ const namesOf = t => Object.values(t.nm || {});
 function buildTable() {
   const t = ME.table, G = GAMES[t.g], names = namesOf(t);
   ME.view = VIEWS[t.g]({ onMove: mv => { sfx.tick(); play(ME.api, ME.code, ME.tid, t.g, ME.seat, mv).catch(() => toast('다시 눌러 봐요')); }, onLeave: () => { if (ME.phase === 'table' && !ME.ended) leaveTable(false); } });   // onLeave: 판 도중에 나가기(부루마블 파산 뒤)
-  const plate = i => { const info = h('small'); return { i, info, el: h('div', { class: 'plate' + (i === ME.seat ? ' me' : ''), style: { '--sc': SEATC[i % SEATC.length] } }, h('i', { class: 'dot' }), h('b', {}, names[i]), i === ME.seat ? h('em', {}, '나') : null, info) }; };
+  const plate = i => { const info = h('small'); return { i, info, el: h('div', { class: 'plate' + (i === ME.seat ? ' me' : ''), style: { '--sc': SEATC[i % SEATC.length] } }, h('i', { class: 'dot' }), h('b', {}, names[i]), i === ME.seat ? h('em', {}, t.md === 'class' ? '우리 팀' : '나') : null, info) }; };
   const stat = (label, val) => { const l = h('small', {}, label), v = h('b', {}, val); return { l, v, el: h('div', { class: 'stat' }, l, v) }; };
   const E = ME.els = {
     plates: names.map((_, i) => plate(i)), msg: h('div', { class: 'tmsg', 'aria-live': 'polite' }),
-    game: stat('게임', G.icon + ' ' + G.name), mode: stat('방식', t.md === 'bot' ? '🤖 봇전' : MODES[t.md || 'free'] + (t.rd ? ' ' + t.rd + 'R' : '')), extra: stat('', ''), cafe: stat('카페', ME.code),
+    game: stat('게임', G.icon + ' ' + G.name), mode: stat('방식', t.md === 'bot' ? '🤖 봇전' : MD_NAME[t.md || 'free'] + (t.rd ? ' ' + t.rd + 'R' : '')), extra: stat('', ''), cafe: stat('카페', ME.code),
     sec: h('b', { class: 'clock-n' }, ''), bar: h('i'), score: stat('오늘 내 승점', myScore() + '점'),
   };
   // 위 띠 = 게임·방식·인원 + 안내 + 시간 / 양옆 = 이름표(나부터, 인원수에 따라 반씩 나눈다 — 7명부터는 작게) / 가운데 = 천
   const n = names.length, order = [ME.seat, ...names.map((_, i) => i).filter(i => i !== ME.seat)], half = Math.ceil(n / 2);
   clear(app).append(h('main', { class: 'tbl g-' + t.g + ' n' + n + (n >= 7 ? ' many' : '') },
     h('header', { class: 'tbar' }, h('b', { class: 'tbar-t' }, '☕ ', h('span', {}, '보드게임 카페')),
-      h('span', { class: 'tbar-g' }, G.icon + ' ' + G.name, h('small', {}, ' · ' + E.mode.v.textContent + ' · ' + n + '명')),
+      h('span', { class: 'tbar-g' }, G.icon + ' ' + G.name, h('small', {}, ' · ' + E.mode.v.textContent + ' · ' + n + (t.md === 'class' ? '팀' : '명'))),
       E.msg,
       h('div', { class: 'tclock' }, '⏱ ', E.sec, h('div', { class: 'clock-bar' }, E.bar)),
-      h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉', h('span', {}, ' 도우미')),
+      G.party ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: partyHow(t.g) }, '📖', h('span', {}, ' 방법')) : h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉', h('span', {}, ' 도우미')),
       t.md === 'bot' ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: quitBot }, '🚪', h('span', {}, ' 나가기')) : null),
     h('div', { class: 'rail left' }, order.slice(0, half).map(i => E.plates[i].el), E.extra.el),
     h('div', { class: 'felt' }, ME.view.el),
@@ -286,16 +276,16 @@ function buildTable() {
 function paintTable() {
   const t = ME.table, s = t.s, R = GAMES[t.g].rules, E = ME.els, names = namesOf(t), turn = R.turn(s);
   const over = s.win != null, ready = ME.api.now() < s.ta && s.n === 0, mine = turn < 0 || turn === ME.seat;
-  ME.view.update(s, { canPlay: mine && !over && !ready, seat: ME.seat, names, colors: SEATC, qs: ME.qs });
+  ME.view.update(s, { canPlay: mine && !over && !ready, seat: ME.seat, names, colors: SEATC, qs: ME.qs, now: ME.api.now(), sec: secFor(ME.cafe, t.g, s) });
   const pts = over ? names.map((_, i) => myPts(s, i)) : null, top = over ? Math.max(...pts) : 0;
   E.plates.forEach(p => { p.el.classList.toggle('on', over ? top > 0 && pts[p.i] === top : turn === p.i); p.info.textContent = R.info(s, p.i); });
   const st = R.stat(s); E.extra.l.textContent = st[0]; E.extra.v.textContent = st[1];
-  if (!over) { E.msg.textContent = ready ? '준비… 곧 시작해요!' : mine ? GAMES[t.g].hint : names[turn] + ' 차례예요'; E.msg.className = 'tmsg' + (mine && !ready ? ' mine' : ''); }
+  if (!over) { E.msg.textContent = ready ? '준비… 곧 시작해요!' : mine ? (t.md === 'class' && turn >= 0 ? '우리 팀 차례! 팀원 누구나 둘 수 있어요' : (R.hint && R.hint(s, ME.seat)) || GAMES[t.g].hint) : names[turn] + ' 차례예요'; E.msg.className = 'tmsg' + (mine && !ready ? ' mine' : ''); }
 }
 
 function tickTable() {
   const t = ME.table; if (!t || ME.phase !== 'table' || t.s.win != null) return;
-  const s = t.s, R = GAMES[t.g].rules, E = ME.els, sec = secOf(ME.cafe, t.g), now = ME.api.now(), left = s.ta + sec * 1000 - now, turn = R.turn(s);
+  const s = t.s, R = GAMES[t.g].rules, E = ME.els, sec = secFor(ME.cafe, t.g, s), now = ME.api.now(), left = s.ta + sec * 1000 - now, turn = R.turn(s);
   if (now < s.ta) { E.bar.style.width = '100%'; E.sec.textContent = Math.ceil((s.ta - now) / 1000); return; }
   if (s.n === 0 && E.msg.textContent.startsWith('준비')) paintTable();
   E.bar.style.width = Math.max(0, Math.min(100, left / (sec * 10))) + '%';
@@ -309,6 +299,9 @@ function tickTable() {
     const mv = R.tick && R.tick(s, now, sec); if (mv && ME.autoN !== s.n) { ME.autoN = s.n; go(mv).catch(() => { ME.autoN = -1; }); }
     return;
   }
+  // 학급 단체전: 같은 팀 기기가 한꺼번에 '저절로 두기'를 하지 않게, 팀에서 접속해 있는 친구 가운데 한 명(uid 가 가장 앞선 친구)만 맡는다
+  const cap = seat => { const us = Object.keys(t.u).filter(u => t.u[u] === seat && (ME.players[u] || {}).on).sort(); return !us.length || us[0] === ME.api.uid; };
+  if (t.md === 'class' && !cap(ME.seat)) return;
   // 내 시간이 다 되면 저절로 둔다
   if (turn === ME.seat && left <= 0 && ME.autoN !== s.n) {
     ME.autoN = s.n; const mv = R.auto(s, ME.seat);
@@ -318,7 +311,7 @@ function tickTable() {
   // 친구가 시간이 지나도 한참 안 두면(끊김·화면 꺼짐): 둘이 하는 판은 내가 이기고, 여럿이 하는 판은 대신 넘겨 준다
   if (turn !== ME.seat && left < -GRACE_MS && ME.claimN !== s.n) {
     ME.claimN = s.n;
-    if (namesOf(t).length === 2) endTable(ME.api, ME.code, ME.tid, ME.seat, s.n, 'time').catch(() => { ME.claimN = -1; });
+    if (namesOf(t).length === 2 && t.md !== 'class') endTable(ME.api, ME.code, ME.tid, ME.seat, s.n, 'time').catch(() => { ME.claimN = -1; });
     else { const mv = R.auto(s, turn); if (mv != null) go(mv).catch(() => { ME.claimN = -1; }); }
   }
 }

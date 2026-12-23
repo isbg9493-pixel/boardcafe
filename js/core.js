@@ -9,6 +9,11 @@ import * as rummy from './games/rummy/rules.js';
 import * as marble from './games/marble/rules.js';
 import * as baseball from './games/baseball/rules.js';
 import * as bluff from './games/bluff/rules.js';
+import * as yut from './games/yut/rules.js';
+import * as bingo from './games/bingo/rules.js';
+import * as seven from './games/seven/rules.js';
+import * as six from './games/six/rules.js';
+import * as mask from './games/mask/rules.js';
 
 // 게임 선반: 새 게임은 여기에 한 줄 + js/games/{id}/rules.js·view.js
 // min~max = 한 테이블 인원 · tm = 한 수 시간 배수 · hint = 내 차례에 보이는 말
@@ -21,6 +26,12 @@ export const GAMES = {
   bluff: { id: 'bluff', name: '바퀴벌레 포커', icon: '🪳', sub: '참일까 뻥일까? 표정을 읽고 벌레 카드를 떠넘겨요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 가운데에서 골라요', rules: bluff },
   rummy: { id: 'rummy', name: '루미큐브', icon: '🔢', sub: '숫자 타일로 묶음을 만들어 먼저 다 털어 내요', min: 2, max: 4, tm: 4, hint: '내 차례! 타일을 골라 묶음을 만들거나 한 장 뽑아요', rules: rummy },
   quest: { id: 'quest', name: '아발론', icon: '⚔️', sub: '원탁의 기사들 속에 숨은 악의 하수인을 찾아라! 멀린과 암살자의 눈치 싸움', min: 5, max: 10, tm: 2, hint: '가운데 판에서 골라요', rules: quest },
+  // 아래 다섯은 '다 같이 하는 게임'(반 전체 · TV)과 같은 규칙·화면을 테이블에서도 쓴다(party: true — 봇전 없음, 방법은 📖 방법 창, 상자 그림 대신 이모지)
+  yut: { id: 'yut', name: '윷놀이', icon: '🎋', sub: '윷을 던져 내 말 2개를 먼저 들여보내요', min: 2, max: 4, tm: 1.5, hint: '내 차례! 윷을 던지고 말을 골라요', rules: yut, party: true },
+  bingo: { id: 'bingo', name: '주제 빙고', icon: '🔤', sub: '주제에 맞는 낱말을 채우고 돌아가며 불러요', min: 2, max: 6, tm: 1.5, hint: '내 차례! 내 판의 낱말 하나를 불러요', rules: bingo, party: true, nobot: true },   // 봇은 낱말을 못 지어서 봇전 없음
+  seven: { id: 'seven', name: '플립 7', icon: '🃏', sub: '한 장 더? 멈춰? 같은 숫자가 나오면 꽝!', min: 2, max: 6, tm: 1, hint: '내 차례! 한 장 더 받거나 멈춰요', rules: seven, party: true },
+  six: { id: 'six', name: '젝스님트', icon: '🌶', sub: '여섯 번째 카드가 되면 줄을 가져가요', min: 2, max: 8, tm: 1.5, hint: '카드 한 장을 골라요', rules: six, party: true },
+  mask: { id: 'mask', name: '에메랄드 스컬', icon: '🎭', sub: '주사위로 피라미드를 쌓고, 결과를 예측해요', min: 2, max: 6, tm: 1.5, hint: '판 아래 단추를 눌러요', rules: mask, party: true },
   marble: { id: 'marble', name: '부루마블', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
 };
 export const SEATC = ['#ff6a4d', '#ffc21a', '#36d99a', '#6f8cff', '#c77dff', '#ff8fc0'];   // 자리 색
@@ -28,9 +39,11 @@ export const secOf = (cafe, g) => Math.round(cfgOf(cafe).sec * (GAMES[g].tm || 1
 export const peopleText = G => (G.min === G.max ? G.min + '명' : G.min + '~' + G.max + '명');
 export const DEFAULT_CFG = { mode: 'free', game: 'four', sec: 20, teamN: 2 };   // mode: free(자유 매칭) | league(리그전) | team(팀 대 팀)
 export const MODES = { free: '자유 매칭', league: '리그전', team: '팀 대 팀' };
+export const MD_NAME = Object.assign({ class: '학급 단체전', bot: '봇전' }, MODES);   // 테이블에 붙는 방식 이름
 export const PT = { w: 3, d: 1, l: 0 };
 const BOT_NAMES = ['콩이', '밤이', '솔이', '달이', '별이'];
 // 봇전 인원: 둘이 하는 게임은 봇 1, 여럿이 하는 게임은 모두 3명(원정대는 최소 인원 5명)
+export const secFor = (cafe, g, s) => { const base = secOf(cafe, g), R = GAMES[g].rules; return R.sec ? R.sec(s, base) : base; };   // 게임이 단계마다 시간을 달리 줄 때(빙고의 채우기 시간)
 export const botCount = G => Math.max(G.min, Math.min(G.max, 3)) - 1;
 export const READY_MS = 3000;   // 테이블이 열리고 첫 수까지 준비 시간
 export const GRACE_MS = 8000;   // 시간이 지나도 안 두면(끊김·화면 꺼짐) 상대가 이기기까지 기다리는 시간
@@ -91,10 +104,17 @@ export async function openTable(api, code, g, uids, names, extra = {}) {
   await api.set(P(code, 'tables/' + tid), t);
   return tid;
 }
+// 🏫 학급 단체전: 반 전체가 한 테이블(TV 가 공용 판). 자리 = 팀 — 같은 팀 학생은 모두 그 자리의 화면을 보고, 차례가 오면 팀원 누구나 둔다
+// teams = [[uid…], …] (자리 순서). 결과는 순위표에 넣지 않는다(자리가 사람이 아니라 팀이라서)
+export async function openClassTable(api, code, g, teams) {
+  const tid = newId(), u = {}; teams.forEach((us, seat) => us.forEach(x => { u[x] = seat; }));
+  await api.set(P(code, 'tables/' + tid), { g, md: 'class', at: api.now(), u, nm: teams.map((_, i) => (i + 1) + '팀'), s: Object.assign(GAMES[g].rules.init(teams.length), { ta: api.now() + READY_MS }) });
+  return tid;
+}
 // 수 두기 — 규칙에 맞을 때만 판이 바뀐다 (!s 면 null 을 돌려줘야 서버 값으로 다시 돈다)
 export const play = (api, code, tid, g, seat, mv) => api.tx(P(code, 'tables/' + tid + '/s'), s => {
   if (!s) return s;
-  const r = GAMES[g].rules.move(s, seat, mv); if (!r) return;
+  const r = GAMES[g].rules.move(s, seat, mv, api.now()); if (!r) return;
   if (r.ta == null) r.ta = api.now();   // 규칙이 ta 를 들고 오면(모두가 차례로 내는 투표 중) 시계를 다시 돌리지 않는다
   return r;
 });
@@ -106,7 +126,7 @@ export const endTable = (api, code, tid, win, n, why) => api.tx(P(code, 'tables/
 });
 // 결과 한 줄 — 테이블당 한 번만 써진다(보안 규칙). 두 사람이 다 불러도 된다. 진행자가 중단한 판은 남기지 않는다
 export function saveResult(api, code, tid, t) {
-  if (!t || !t.s || t.s.win == null || t.s.why === 'host' || t.bot) return Promise.resolve();   // 봇과 한 판은 순위표에 넣지 않는다
+  if (!t || !t.s || t.s.win == null || t.s.why === 'host' || t.bot || t.md === 'class') return Promise.resolve();   // 봇과 한 판·학급 단체전은 순위표에 넣지 않는다
   const r = { g: t.g, md: t.md || 'free', p: seatsOf(t), w: t.s.win, at: api.now() };
   if (t.s.pts) r.pt = t.s.pts;   // 여러 명 게임: 자리별 승점
   if (t.rd) r.rd = t.rd;

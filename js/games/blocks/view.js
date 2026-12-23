@@ -52,7 +52,7 @@ export function mount({ onMove }) {
   function draw() {
     const s = S, c = C, sz = s.sz, me = c.seat, used = arr(s.used)[me] || '';
     const ghost = sel && sel.placed ? cellsAt(sel.p, sel.o, sel.x, sel.y) : null, ok = ghost ? valid(s, me, ghost) : false;
-    const gset = new Set((ghost || []).map(([x, y]) => y * sz + x)), lp = new Set(arr(s.lp)), st = startOf(sz, me), stI = st[1] * sz + st[0];
+    const gset = new Set((ghost || []).map(([x, y]) => y * sz + x)), lp = new Set(arr(s.lp)), st = me >= 0 ? startOf(sz, me) : null, stI = st ? st[1] * sz + st[0] : -1;   // 구경하는 자리(-1 · 단체전 TV)는 시작 칸 표시가 없다
     boardEl.classList.toggle('aim', !!(c.canPlay && sel)); boardEl.classList.toggle('float', !!(sel && sel.placed && !sel.pin));
     for (let i = 0; i < sz * sz; i++) cells[i].className = 'k' + s.b[i] + (lp.has(i) ? ' lp' : '') + (gset.has(i) ? (ok ? ' g ok' : ' g bad') : '') + (i === stI && s.b[i] === '0' ? ' st' : '');
     clear(ctl);

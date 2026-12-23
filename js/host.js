@@ -2,7 +2,8 @@
 // 카페 열기 → QR·번호 → 모드(자유 매칭 / 리그전 / 팀 대 팀) → 진행 중 테이블 중계 · 순위표
 import { connect } from './fb.js';
 import { $, h, clear, store, toast, ask, modal, shuffle, teamColor } from './util.js';
-import { GAMES, MODES, SEATC, P, cfgOf, newId, peopleText, openTable, endTable, rank, board, teamBoard, groupUp, myPts } from './core.js';
+import { GAMES, MODES, SEATC, P, cfgOf, secFor, newId, peopleText, openTable, openClassTable, play, endTable, rank, board, teamBoard, groupUp, myPts } from './core.js';
+import { VIEWS } from './games/views.js';
 import { miniBoard } from './games/four/view.js';
 import { SUBJECTS, listUnits, build as buildQs } from './bank.js';
 import { mountYut, mountBingo, mountSeven, mountSix, mountMask, orderOf } from './party/view.js';
@@ -132,7 +133,7 @@ function sweep() {
   const now = H.api.now(), up = {};
   const ps = (H.cafe && H.cafe.players) || {};
   for (const [tid, t] of Object.entries(tables())) {
-    if (t && t.s && t.s.win != null && now - (t.s.ta || t.at) > 20000) up['tables/' + tid] = null;
+    if (t && t.s && t.s.win != null && now - (t.s.ta || t.at) > 20000 && (t.md !== 'class' || t.s.why === 'host')) up['tables/' + tid] = null;   // 단체전 결과 화면은 선생님이 닫을 때까지 둔다
     // 주인 없는 봇 판(「봇과 하기」를 여러 번 눌러 생긴 판 · 새로 고침으로 버려진 판)도 치운다: 그 학생이 지금 그 테이블에 앉아 있지 않거나, 접속이 끊긴 지 2분이 넘었을 때
     else if (t && t.md === 'bot' && now - (t.at || 0) > 15000) { const p = ps[Object.keys(t.u || {})[0]]; if (!p || p.tb !== tid || (!p.on && now - ((t.s && t.s.ta) || t.at || 0) > 120000)) up['tables/' + tid] = null; }
   }
@@ -143,6 +144,9 @@ function sweep() {
 function draw() {
   if (H.cafe.party) return drawParty();
   H.pv = null; clearInterval(H.ptick); H.ptick = 0;
+  const cls = Object.entries(tables()).find(e => e[1] && e[1].md === 'class' && e[1].s && e[1].u);
+  if (cls) return drawClass(cls[0], cls[1]);
+  H.cv = null; clearInterval(H.ctick); H.ctick = 0;
   const c = cfg(), isOpen = H.cafe.status === 'open';
   const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'index.html?c=' + H.code + (H.api.fbParam ? '&fb=' + encodeURIComponent(H.api.fbParam) : '') + demoQ();
   if (!H.qr || H.qrUrl !== url) {   // QR 은 한 번만 만든다(수가 놓일 때마다 화면을 다시 그리므로)
@@ -158,10 +162,12 @@ function draw() {
       h('div', { class: 'chips' }, Object.entries(MODES).map(([k, n]) => h('button', { class: 'chip hmode' + (c.mode === k ? ' on' : ''), onclick: () => setMode(k) }, h('i', {}, { free: '🎲', league: '🏆', team: '🤝' }[k] || ''), n))),
       h('p', { class: 'hint' }, c.mode === 'free' ? '학생이 방을 만들면 친구들이 골라 들어가요. 모두 「준비 완료」를 누르면 시작해요.' : c.mode === 'league' ? '라운드마다 덜 만난 친구끼리 짝을 지어 줘요.' : '팀을 나누고, 라운드마다 다른 팀 친구와 겨뤄요. 팀원이 딴 승점을 더해요.'),
       c.mode === 'team' ? h('div', { class: 'row' }, h('span', {}, '팀 수'), [2, 3, 4].map(n => h('button', { class: 'chip sm' + (c.teamN === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { teamN: n }) }, n)), h('button', { class: 'btn small', onclick: makeTeams }, '🎲 팀 나누기')) : null,
-      c.mode !== 'free' ? h('div', { class: 'gpick' }, Object.values(GAMES).map(g => h('button', { class: 'gpick-b g-' + g.id + (c.game === g.id ? ' on' : ''), type: 'button', onclick: () => H.api.update(path('cfg'), { game: g.id }) }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: '' }), h('span', {}, g.name)))) : null,
+      c.mode !== 'free' ? h('div', { class: 'gpick' }, Object.values(GAMES).map(g => h('button', { class: 'gpick-b g-' + g.id + (c.game === g.id ? ' on' : ''), type: 'button', onclick: () => H.api.update(path('cfg'), { game: g.id }) }, boxArt(g), h('span', {}, g.name)))) : null,
       c.mode !== 'free' ? h('button', { class: 'btn gold big wide', disabled: !isOpen, onclick: startRound }, '▶ ' + ((H.cafe.rd || 0) + 1) + '라운드 시작 (' + GAMES[c.game].name + ')') : null),
-    h('section', { class: 'panel' }, h('h3', {}, '🎉 다 같이 하기'), h('p', { class: 'hint' }, '반 전체가 이 화면(TV)을 보며 하는 게임이에요. 이 화면에서도, 자기 아이패드에서도 조작할 수 있어요.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupYut }, '🎋 윷놀이'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupBingo }, '🔤 주제 빙고'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupSeven }, '🃏 플립 7'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupSix }, '🌶 젝스님트'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupMask }, '🎭 에메랄드 스컬'))),
+    h('section', { class: 'panel' }, h('h3', {}, '🏫 학급 단체전'), h('p', { class: 'hint' }, '반 전체가 이 화면(TV)을 보며 하는 게임이에요. 이 화면에서도, 자기 아이패드에서도 조작할 수 있어요. (이 다섯 게임은 학생들이 방을 만들어 몇 명이 따로 할 수도 있어요.)'),
+      h('div', { class: 'row' }, h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupYut }, '🎋 윷놀이'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupBingo }, '🔤 주제 빙고'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupSeven }, '🃏 플립 7'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupSix }, '🌶 젝스님트'), h('button', { class: 'btn gold', disabled: !isOpen, onclick: setupMask }, '🎭 에메랄드 스컬')),
+      h('p', { class: 'hint' }, '테이블 게임도 반 전체가 팀으로 나눠 이 화면 한 판에서 겨룰 수 있어요. 차례인 팀은 팀원 누구나 자기 아이패드로 둬요.'),
+      h('button', { class: 'btn gold wide', disabled: !isOpen, onclick: setupClass }, '🏫 테이블 게임 단체전')),
     h('section', { class: 'panel' }, h('h3', {}, '📝 문제 범위'), h('p', { class: 'hint' }, '부루마블에서 건물을 짓거나 통행료를 깎을 때 푸는 문제예요.'),
       h('p', {}, h('b', {}, H.cafe.qlabel || '기본 문제(두 자리 × 한 자리)'), H.cafe.qs ? ' · ' + Object.keys(H.cafe.qs).length + '문제' : ''),
       h('button', { class: 'btn small', onclick: pickQs }, '문제 고르기')),
@@ -190,11 +196,67 @@ function draw() {
   clear(app).append(top, h('main', { class: 'host' }, side, mid, h('aside', { class: 'h-right' }, c.mode === 'team' ? teamPanel() : null, rankPanel(), peoplePanel())));
 }
 
+// 게임 상자 그림(다 같이 하는 게임 다섯 가지는 그림 대신 이모지)
+const boxArt = G => (G.party ? h('i', { class: 'emo-art' }, G.icon) : h('img', { src: 'img/box/' + G.id + '.svg?v=2', alt: '' }));
+
+/* ---------- 🏫 학급 단체전(테이블 게임): 반 전체가 팀으로 나눠 이 화면(TV) 한 판에서. 자리 = 팀, 차례인 팀은 팀원 누구나 자기 아이패드로 둔다 ---------- */
+function setupClass() {
+  const list = Object.values(GAMES).filter(g => !g.party), ids = onIds(), o = { g: 'four', n: 2 }, box = h('div', { class: 'hp' });
+  const range = () => { const G = GAMES[o.g], lo = G.min, hi = Math.min(G.max, 6, Math.max(G.min, ids.length)); return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i); };
+  function paint() {
+    const r = range(); if (!r.includes(o.n)) o.n = r[0];
+    clear(box).append(h('p', {}, '반 전체가 팀으로 나눠 한 판을 해요. 같은 팀은 같은 화면(패)을 보고, 차례가 오면 팀원 누구나 둘 수 있어요. 점수는 순위표에 넣지 않아요.'),
+      h('h4', {}, '게임'), h('div', { class: 'gpick' }, list.map(g => h('button', { class: 'gpick-b g-' + g.id + (o.g === g.id ? ' on' : ''), type: 'button', onclick: () => { o.g = g.id; paint(); } }, boxArt(g), h('span', {}, g.name)))),
+      h('h4', {}, '팀 수'), h('div', { class: 'chips' }, r.map(n => h('button', { class: 'chip sm' + (o.n === n ? ' on' : ''), type: 'button', onclick: () => { o.n = n; paint(); } }, n + '팀'))),
+      h('p', { class: 'hint' }, '지금 들어온 학생 ' + ids.length + '명 → 한 팀에 ' + (ids.length ? Math.floor(ids.length / o.n) + '~' + Math.ceil(ids.length / o.n) : 0) + '명. ' + (ids.length < o.n ? '학생이 팀 수보다 적어서 시작할 수 없어요.' : '「팀 나누기」로 나눈 팀이 있고 팀 수가 같으면 그 팀 그대로, 아니면 새로 섞어요.')));
+  }
+  paint();
+  modal('🏫 테이블 게임 단체전', box, [{ label: '닫기' }, { label: '▶ 시작', kind: 'pri', fn: () => startClass(o.g, o.n) }]);
+}
+async function startClass(g, n) {
+  const ids = onIds(); if (ids.length < n) return toast('학생이 팀 수보다 적어요');
+  const { up } = teamUp(n, false), tOf = u => (up['players/' + u + '/t'] != null ? up['players/' + u + '/t'] : players()[u].t), teams = Array.from({ length: n }, () => []);
+  ids.forEach(u => teams[tOf(u)].push(u));
+  if (teams.some(t => !t.length)) return toast('팀을 다시 나눠야 해요. 한 번 더 눌러 봐요');
+  try {
+    // 하던 판·열린 방은 닫고(점수에 안 넣음) 모두 이 테이블로 부른다
+    for (const [tid, t] of Object.entries(tables())) if (t && t.s && t.s.win == null) { up['tables/' + tid + '/s/win'] = -1; up['tables/' + tid + '/s/why'] = 'host'; }
+    for (const k of Object.keys(GAMES)) up['q/' + k + '/r'] = null;
+    const tid = await openClassTable(H.api, H.code, g, teams);
+    for (const u of ids) up['q/' + g + '/m/' + u] = tid;
+    await H.api.update(path(), up);
+  } catch (e) { console.warn('[class]', e); toast('시작하지 못했어요. 다시 눌러 봐요'); }
+}
+function drawClass(tid, t) {
+  const G = GAMES[t.g], R = G.rules, s = t.s, names = Object.values(t.nm || {}), n = names.length, over = s.win != null, turn = R.turn(s), now = H.api.now(), sec = secFor(H.cafe, t.g, s);
+  if (!H.cv || H.cvTid !== tid) {   // 판 화면은 한 번만 만든다. TV 는 구경하는 자리(-1)라 숨긴 패는 안 보인다
+    H.cvTid = tid; H.cv = VIEWS[t.g]({ onMove: mv => { const x = tables()[tid]; if (x && x.s) play(H.api, H.code, tid, t.g, Math.max(0, GAMES[t.g].rules.turn(x.s)), mv).catch(() => { }); }, onLeave: () => { } });
+    const plate = i => { const info = h('small'), mem = h('span', { class: 'cl-mem' }); return { i, info, mem, el: h('div', { class: 'plate', style: { '--sc': SEATC[i % SEATC.length] } }, h('i', { class: 'dot' }), h('b', {}, names[i]), info, mem) }; };
+    const E = H.ce = { plates: names.map((_, i) => plate(i)), msg: h('div', { class: 'tmsg', 'aria-live': 'polite' }), sec: h('b', { class: 'clock-n' }, ''), bar: h('i'), ctl: h('div', { class: 'cl-ctl' }) }, half = Math.ceil(n / 2);
+    clear(app).append(h('main', { class: 'tbl cl-host g-' + t.g + ' n' + n },
+      h('header', { class: 'tbar' }, h('b', { class: 'tbar-t' }, '☕ ', h('span', {}, '보드게임 카페')), h('span', { class: 'tbar-g' }, G.icon + ' ' + G.name, h('small', {}, ' · 학급 단체전 · ' + n + '팀')), E.msg,
+        h('div', { class: 'tclock' }, '⏱ ', E.sec, h('div', { class: 'clock-bar' }, E.bar)), E.ctl),
+      h('div', { class: 'rail left' }, E.plates.slice(0, half).map(p => p.el)), h('div', { class: 'felt' }, H.cv.el), h('div', { class: 'rail right' }, E.plates.slice(half).map(p => p.el))));
+    clearInterval(H.ctick); H.ctick = setInterval(() => { const x = tables()[H.cvTid]; if (x && x.s && H.ce) clock(x); }, 500);
+  }
+  const E = H.ce, pts = over ? names.map((_, i) => myPts(s, i)) : null, top = over ? Math.max(...pts) : 0, flat = over && pts.every(v => v === pts[0]);
+  H.cv.update(s, { canPlay: false, seat: -1, names, colors: SEATC, qs: H.cafe.qs || null, now, sec });
+  E.plates.forEach(p => { p.el.classList.toggle('on', over ? !flat && pts[p.i] === top : turn === p.i); p.info.textContent = R.info(s, p.i); p.mem.textContent = Object.keys(t.u).filter(u => t.u[u] === p.i).map(u => (players()[u] || {}).n || '').filter(Boolean).join(' · '); });
+  E.msg.textContent = over ? (s.why === 'host' ? '✋ 끝냈어요' : flat ? '🤝 비겼어요!' : '🏆 ' + names.filter((_, i) => pts[i] === top).join(', ') + ' 승리!') : turn >= 0 ? names[turn] + ' 차례예요' : '모두 함께!';
+  E.msg.className = 'tmsg' + (over ? ' mine' : '');
+  const btn = (txt, fn, cls) => h('button', { class: 'btn small ' + (cls || ''), type: 'button', onclick: fn }, txt);
+  clear(E.ctl).append(...(over ? [btn('🔁 한 판 더', async () => { const teams = names.map((_, i) => Object.keys(t.u).filter(u => t.u[u] === i)); await H.api.remove(path('tables/' + tid)); const up = {}, nt = await openClassTable(H.api, H.code, t.g, teams); teams.flat().forEach(u => { up['q/' + t.g + '/m/' + u] = nt; }); H.api.update(path(), up); }, 'gold'), btn('✖ 카페로', () => H.api.remove(path('tables/' + tid)), 'red')]
+    : [btn('🤖 대신 두기', () => { const mv = turn >= 0 ? R.auto(s, turn) : R.tick && R.tick(s, now + 1e7, 1); if (mv != null) play(H.api, H.code, tid, t.g, Math.max(0, turn), mv).catch(() => { }); }),
+      btn('✖ 끝내기', async () => { if (await ask('이 단체전을 끝낼까요?')) endTable(H.api, H.code, tid, -1, s.n, 'host'); }, 'red')]));
+  clock(t);
+  function clock(x) { const st = x.s, left = (st.ta || 0) + secFor(H.cafe, x.g, st) * 1000 - H.api.now(); if (st.win != null) { E.sec.textContent = '끝'; E.bar.style.width = '0%'; return; } E.sec.textContent = Math.max(0, Math.ceil((H.api.now() < st.ta ? st.ta - H.api.now() : left) / 1000)); E.bar.style.width = Math.max(0, Math.min(100, left / (secFor(H.cafe, x.g, st) * 10))) + '%'; }
+}
+
 function tableCard(tid, t) {
   const s = t.s, G = GAMES[t.g], R = G.rules, over = s.win != null, names = Object.values(t.nm || {}), turn = R.turn(s);
   const pts = over ? names.map((_, i) => myPts(s, i)) : [], top = Math.max(0, ...pts), flat = over && pts.every(v => v === pts[0]);
   return h('div', { class: 'tcard2' + (over ? ' over' : '') },
-    h('div', { class: 'tc-art g-' + t.g }, h('img', { src: 'img/box/' + t.g + '.svg?v=2', alt: '' }), h('b', {}, G.name), t.md === 'bot' ? h('em', {}, '🤖 봇전') : t.rd ? h('em', {}, t.rd + 'R') : null),
+    h('div', { class: 'tc-art g-' + t.g }, boxArt(G), h('b', {}, G.name), t.md === 'bot' ? h('em', {}, '🤖 봇전') : t.rd ? h('em', {}, t.rd + 'R') : null),
     h('div', { class: 'tnames' }, names.map((n, i) => h('span', { class: 'tn' + (!over && turn === i ? ' on' : '') + (over && !flat && pts[i] === top ? ' won' : '') }, h('i', { class: 'stone', style: { background: SEATC[i % SEATC.length] } }), n, h('small', {}, R.info(s, i))))),
     MINI[t.g] ? MINI[t.g](s) : null,
     over ? h('small', {}, s.why === 'host' ? '✋ 선생님이 끝냄' : flat ? '🤝 비김' : '🏆 ' + names.filter((_, i) => pts[i] === top).join(', ') + ' 승')

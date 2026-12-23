@@ -79,7 +79,7 @@ export function mountYut({ onMove }) {
     const act = h('div', { class: 'yt-act', style: { '--tc': col(s.win != null ? s.win : team) } });
     const add = (...k) => act.append(...k.flat().filter(x => x != null && x !== false));
     if (s.win != null) add(h('h3', {}, '🎉 ' + name(s.win) + ' 승리!'));
-    else { add(h('h3', {}, h('i', { class: 'yt-dot' }), name(team) + ' 차례', me === team ? h('em', {}, '우리 팀!') : null));
+    else { add(h('h3', {}, h('i', { class: 'yt-dot' }), name(team) + ' 차례', me === team ? h('em', {}, p.mode === 'solo' ? '나!' : '우리 팀!') : null));
       if (s.ph === 'throw') add(can ? h('button', { class: 'btn gold big yt-throw', type: 'button', onclick: () => onMove({ k: 'throw' }) }, '🎋 윷 던지기') : h('p', {}, '윷을 던지는 중…'), s.bonus ? h('small', {}, '💥 잡아서 한 번 더 던져요!') : null, pend.length ? h('small', {}, '모아 둔 것: ' + pend.map(r => Y.NAME[r]).join(' · ') + ' → 한 번 더!') : null);
       else { add(h('div', { class: 'yt-pend' }, pend.map((r, i) => h('button', { class: 'yt-chip' + (i === pi ? ' on' : ''), type: 'button', disabled: !can, onclick: () => { pi = i; update(p, ctx); } }, h('b', {}, Y.NAME[r]), h('small', {}, r > 0 ? r + '칸' : '뒤로')))),
         can ? h('p', {}, pend.length > 1 ? '① 쓸 것을 고르고 ② 반짝이는 말을 눌러요' : '반짝이는 말을 눌러요. 점선 동그라미가 도착하는 곳!') : h('p', {}, '어느 말을 움직일지 고르는 중…'));
@@ -90,7 +90,7 @@ export function mountYut({ onMove }) {
     const mini = (t, kind) => h('i', { class: 'yt-mini ' + kind, style: { '--tc': col(t) } }, kind === 'done' ? '🏁' : MARK[t % 4]);
     const teams = h('div', { class: 'yt-teams' }, order.map((k, t) => { const hc = Y.homeCount(s, t), dc = Y.doneCount(s, t), on = s.k - hc - dc;
       return h('div', { class: 'yt-team' + (t === s.turn && s.win == null ? ' on' : '') + (t === me ? ' me' : '') + (s.win === t ? ' win' : ''), style: { '--tc': col(t) } },
-        h('b', {}, mini(t, 'home'), name(t), t === me ? h('em', {}, '우리 팀') : null),
+        h('b', {}, mini(t, 'home'), name(t), t === me ? h('em', {}, p.mode === 'solo' ? '나' : '우리 팀') : null),
         h('div', { class: 'yt-row' }, h('small', {}, '집'), h('span', {}, Array.from({ length: hc }, () => mini(t, 'home'))), h('small', {}, '판 위 ' + on), h('small', {}, '들어옴'), h('span', {}, Array.from({ length: dc }, () => mini(t, 'done')), Array.from({ length: s.k - dc }, () => h('i', { class: 'yt-mini slot' })))));
     }));
     teamsEl.style.setProperty('--n', n); put(teamsEl, teams);

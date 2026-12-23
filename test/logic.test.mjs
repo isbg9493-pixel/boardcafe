@@ -257,7 +257,7 @@ for (const n of [2, 3, 4, 5, 6]) for (let r = 0; r < 20; r++) { let f = F.init(n
   assert.equal(T.nm.length, 5); assert.equal(Object.keys(T.u).length, 1); assert.equal(T.bot.length, 4); assert.ok(!T.bot.includes(T.u.a)); assert.equal(T.s.roles.length, 5); assert.ok(T.nm.filter(n => n.startsWith('🤖')).length === 4);
   T.s.win = -1; T.s.pts = [3, 3, 3, 0, 0]; await saveResult(api('a'), C, 'tb1', T); assert.equal(Object.keys(getAt(P(C, 'res')) || {}).length, 0, '봇 판은 순위표에 안 들어간다');
   assert.equal(botCount(GAMES.four), 1); assert.equal(botCount(GAMES.dobble), 2); assert.equal(botCount(GAMES.quest), 4); }
-for (const g of Object.keys(GAMES)) { const G = GAMES[g], n = botCount(G) + 1, all = Array.from({ length: n }, (_, i) => i); let s = Object.assign(G.rules.init(n), { ta: 0 }), now = 0, k = 0;
+for (const g of Object.keys(GAMES).filter(g => !GAMES[g].nobot)) { const G = GAMES[g], n = botCount(G) + 1, all = Array.from({ length: n }, (_, i) => i); let s = Object.assign(G.rules.init(n), { ta: 0 }), now = 0, k = 0;
   while (s.win == null) { now += 4000; s = JSON.parse(JSON.stringify(s)); let b = botMove(g, s, all, now); if (!b || b.mv == null) { const tk = G.rules.tick && G.rules.tick(s, now + 1e7, 1); assert.ok(tk, g + ': 봇이 멈춤'); b = { seat: 0, mv: tk }; }
     const r = G.rules.move(s, b.seat, b.mv); assert.ok(r, g + ': 봇이 둘 수 없는 수를 냄 ' + JSON.stringify(b)); if (r.ta == null) r.ta = now; s = r; assert.ok(++k < 3000, g + ': 끝나지 않음'); } }
 // 사목 봇: 이길 수 있으면 이기고, 질 자리는 막는다
@@ -426,3 +426,24 @@ console.log('✅ logic tests passed');
   const want = walk('js').sort(), have = JSON.parse(fs.readFileSync(path.join(root, 'js/files.json'), 'utf8')).slice().sort();
   if (JSON.stringify(want) !== JSON.stringify(have)) throw new Error('js/files.json 을 고쳐야 해요: ' + want.filter(f => !have.includes(f)).concat(have.filter(f => !want.includes(f))).join(', '));
   for (const pg of ['index.html', 'host.html']) { const vs = new Set(fs.readFileSync(path.join(root, pg), 'utf8').match(/2026\d{4}[a-z]/g)); if (vs.size !== 1) throw new Error(pg + ' 버전 글자가 여러 가지: ' + [...vs].join()); } }
+
+// 23. 다 같이 하는 게임을 테이블에서(껍데기 규칙) · 학급 단체전 테이블
+{ const BG = await import('../js/games/bingo/rules.js'), SX = await import('../js/games/six/rules.js'), { openClassTable } = await import('../js/core.js');
+  // 빙고: 채우기 → 시작 → 돌아가며 부르기 → 2줄이면 끝
+  let b = Object.assign(BG.init(3), { ta: 1000 }); assert.equal(BG.turn(b), -1); assert.equal(BG.sec(b, 20), BG.FILL);
+  const W = ['가', '나', '다', '라', '마', '바', '사', '아', '자'];
+  assert.equal(BG.move(b, 0, { k: 'start' }, 2000), null, '시간도 안 됐고 다 안 채웠으면 시작 못 함'); assert.equal(BG.tick(b, 2000), null); assert.deepEqual(BG.tick(b, 1000 + BG.FILL * 1000 + 1), { k: 'start' });
+  for (const seat of [0, 1, 2]) for (let i = 0; i < 9; i++) { b = JSON.parse(JSON.stringify(BG.move(b, seat, { k: 'w', i, w: W[(i + seat) % 9] }, 2000))); assert.equal(b.ta, 1000, '채우는 동안 시계는 그대로'); }
+  assert.equal(BG.move(b, 0, { k: 'w', i: 0, w: '가' }, 2000), null, '같은 낱말을 또 쓰면 바뀌는 게 없다'); assert.equal(BG.info(b, 1), '9칸 채움'); assert.deepEqual(BG.tick(b, 5000), { k: 'start' }, '다 채우면 바로 시작');
+  b = JSON.parse(JSON.stringify(BG.move(b, 2, { k: 'start' }, 5000))); assert.equal(b.p.ph, 'call'); assert.equal(BG.turn(b), 0); assert.equal(BG.sec(b, 20), 20); assert.equal(BG.move(b, 1, { k: 'call', w: '가' }, 6000), null, '차례가 아니면 못 부름');
+  let k = 0; while (b.win == null && k++ < 30) { const t = BG.turn(b); b = JSON.parse(JSON.stringify(BG.move(b, t, BG.auto(b, t), 6000 + k))); }
+  assert.ok(b.win != null && b.pts.length === 3 && b.p.ph === 'end', '빙고가 끝난다'); assert.ok(k <= 9);
+  // 젝스님트: 모두 고르면 바로 공개, 시간이 되면 안 고른 사람은 가장 작은 카드
+  let x = Object.assign(SX.init(3), { ta: 0 }); const h0 = x.p.hand[0][3]; x = SX.move(x, 0, { k: 'pick', c: h0 }, 100); assert.equal(x.p.ph, 'pick'); assert.equal(x.x[0], h0); assert.equal(SX.move(x, 0, { k: 'pick', c: 999 }, 100), null, '없는 카드');
+  assert.equal(SX.move(x, 1, { k: 'reveal' }, 100), null, '너무 일찍 공개 못 함'); const y = SX.move(JSON.parse(JSON.stringify(x)), 1, { k: 'reveal' }, 99999); assert.ok(y && y.x == null && y.p.hand.every(h => h.length === 9), '시간이 되면 공개');
+  x = SX.move(x, 1, { k: 'pick', c: x.p.hand[1][0] }, 200); x = SX.move(x, 2, { k: 'pick', c: x.p.hand[2][0] }, 300); assert.ok(x.x == null && x.p.hand[0].length === 9 && !x.p.hand[0].includes(h0), '모두 고르면 바로 공개'); assert.equal(x.ta, 300);
+  // 학급 단체전: 자리 = 팀(여러 uid 가 한 자리) · 순위표에는 안 들어간다
+  setAt(P(C, 'res'), null); const ct = await openClassTable(api('a'), C, 'four', [['a', 'b', 'c'], ['d', 'e']]), T = getAt(P(C, 'tables/' + ct));
+  assert.equal(T.md, 'class'); assert.deepEqual([T.u.a, T.u.b, T.u.c, T.u.d, T.u.e], [0, 0, 0, 1, 1]); assert.deepEqual(Object.values(T.nm), ['1팀', '2팀']);
+  assert.ok((await play(api('c'), C, ct, 'four', 0, 3)).committed, '팀원 누구나 둔다'); assert.equal((await play(api('a'), C, ct, 'four', 0, 3)).committed, false, '상대 팀 차례');
+  const T2 = getAt(P(C, 'tables/' + ct)); T2.s.win = 0; await saveResult(api('a'), C, ct, T2); assert.equal(Object.keys(getAt(P(C, 'res')) || {}).length, 0, '단체전은 순위표에 안 들어간다'); setAt(P(C, 'tables/' + ct), null); }

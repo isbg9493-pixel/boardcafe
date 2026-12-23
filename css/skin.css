@@ -300,3 +300,14 @@ body { background: var(--grain); background-attachment: fixed; }
 .room-msg { font-weight: 800; margin: 10px 0 14px; }
 
 .h-live h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .h-live h3 small { font-weight: 700; opacity: .8; font-size: .8em; } .h-endall { margin-left: auto; }
+
+/* 다 같이 하는 게임을 테이블에서(2026-12-23): 상자 그림 대신 이모지 · 테이블 천 위에 놓이는 party 화면 */
+.gbox-art.emo { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff7df, #f1dcae); } .gbox-art.emo > i { font-style: normal; font-size: 4.2rem; line-height: 1; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .15)); }
+.emo-art { font-style: normal; font-size: 2rem; line-height: 1; display: grid; place-items: center; min-height: 44px; }
+.pt-tbl { width: 100%; min-height: 0; padding: 0; background: none; flex: 1; display: flex; flex-direction: column; } .pt-tbl > * { flex: 1; min-height: 0; }
+.felt:has(> .pt-tbl) { padding: 8px; align-items: stretch; }
+/* 🏫 학급 단체전 TV: 학생 테이블과 같은 틀 + 팀 이름표에 팀원 이름 */
+.cl-host .plate { flex-wrap: wrap; } .cl-mem { flex-basis: 100%; font-size: .78rem; font-weight: 700; opacity: .85; line-height: 1.3; white-space: normal; }
+.cl-ctl { display: flex; gap: 6px; } .cl-ctl .btn { width: auto; margin: 0; white-space: nowrap; }
+.cl-host .plate.on { outline: 3px solid var(--gold, #f2b632); outline-offset: 2px; }
+.tc-art .emo-art { font-size: 1.5rem; min-height: 0; } .gpick-b .emo-art { min-height: 46px; }
