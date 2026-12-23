@@ -119,6 +119,14 @@ function guard() {
   if (H.cafe.away) H.api.update(path(), { status: 'open', away: null }).catch(() => { });
 }
 
+// ⏹ 모두 끝내기: 하고 있는 판을 한꺼번에 끝내고(점수에 안 넣음 — 학생 화면에 "선생님이 이 판을 끝냈어요"), 열려 있는 방도 닫는다. 모두 대기실로 돌아온다
+async function endAll() {
+  const live = Object.entries(tables()).filter(e => e[1] && e[1].s && e[1].s.win == null);
+  if (!(await ask('하고 있는 판 ' + live.length + '곳을 모두 끝낼까요?\n점수에는 넣지 않고, 학생들은 대기실로 돌아가요. 열려 있는 방도 닫혀요.'))) return;
+  const up = {}; for (const g of Object.keys(GAMES)) up['q/' + g + '/r'] = null;
+  for (const [tid, t] of live) { up['tables/' + tid + '/s/win'] = -1; up['tables/' + tid + '/s/why'] = 'host'; }
+  try { await H.api.update(path(), up); toast('모두 끝냈어요'); } catch (e) { console.warn('[endAll]', e); toast('끝내지 못했어요. 다시 눌러 봐요'); }
+}
 // 끝난 지 20초 지난 테이블은 치운다(결과는 res 에 남아 있다)
 function sweep() {
   const now = H.api.now(), up = {};
@@ -168,7 +176,9 @@ function draw() {
 
   const live = Object.entries(tables()).filter(e => e[1] && e[1].s).sort((a, b) => a[1].at - b[1].at);
   const playing = live.filter(e => e[1].s.win == null).length, on = Object.values(players()).filter(p => p.on).length;
-  const mid = h('section', { class: 'h-live' }, h('h3', {}, '🎮 지금 테이블 ', h('b', {}, playing), '곳'),
+  const roomN = Object.values(H.cafe.q || {}).reduce((a, q) => a + Object.keys((q && q.r) || {}).length, 0);
+  const mid = h('section', { class: 'h-live' }, h('h3', {}, '🎮 지금 테이블 ', h('b', {}, playing), '곳', roomN ? h('small', {}, ' · 친구를 기다리는 방 ' + roomN + '개') : null,
+    playing || roomN ? h('button', { class: 'btn small h-endall', type: 'button', onclick: endAll }, '⏹ 모두 끝내기') : null),
     live.length ? h('div', { class: 'tgrid' }, live.map(([tid, t]) => tableCard(tid, t)))
       : h('div', { class: 'h-empty' }, h('div', { class: 'h-empty-art' }, ['four', 'dobble', 'marble'].map(g => h('img', { src: 'img/box/' + g + '.svg?v=2', alt: '' }))),
         h('p', {}, c.mode === 'free' ? '학생들이 방에서 게임을 시작하면 여기에 테이블이 생겨요.' : '「라운드 시작」을 누르면 테이블이 차려져요.')));
