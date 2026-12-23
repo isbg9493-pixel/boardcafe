@@ -235,21 +235,21 @@ assert.ok(Y.okNum('012')); assert.ok(!Y.okNum('112')); assert.ok(!Y.okNum('12'))
   let z = f, k = 0; while (z.win == null) { z = Y.move(JSON.parse(JSON.stringify(z)), z.turn, Y.auto()); assert.ok(z && ++k <= Y.MAXG * 2); } }
 
 // 15. 바퀴벌레 포커
-{ const mk = (extra) => Object.assign({ hands: [[0, 1, 2], [3, 4, 5], [6, 7, 0]], up: ['00000000', '00000000', '00000000'], turn: 0, ph: 'start', lastTo: [-1, -1, -1], n: 0 }, extra);
+{ const mk = (extra) => Object.assign({ hands: [[0, 1, 2], [3, 4, 5], [6, 7, 0]], up: ['00000000', '00000000', '00000000'], turn: 0, ph: 'start', n: 0 }, extra);
   let f = mk(); assert.equal(F.move(f, 1, { k: 'give', i: 0, to: 2, claim: 0 }), null, '차례 아님'); assert.equal(F.move(f, 0, { k: 'give', i: 0, to: 0, claim: 0 }), null, '나에게는 못 줌'); assert.equal(F.move(f, 0, { k: 'give', i: 5, to: 1, claim: 0 }), null);
-  let g = F.move(f, 0, { k: 'give', i: 1, to: 1, claim: 7 }); assert.deepEqual(g.hands[0], [0, 2]); assert.equal(g.p.c, 1); assert.equal(g.turn, 1); assert.equal(g.ph, 'answer'); assert.equal(g.lastTo[0], 1);
+  let g = F.move(f, 0, { k: 'give', i: 1, to: 1, claim: 7 }); assert.deepEqual(g.hands[0], [0, 2]); assert.equal(g.p.c, 1); assert.equal(g.turn, 1); assert.equal(g.ph, 'answer');
   // 뻥(진짜 1, 말은 7): "뻥이야" 하면 맞힘 → 건넨 사람이 가져감 / "진짜야" 하면 틀림 → 내가 가져감
   let a = F.move(g, 1, { k: 'call', t: 0 }); assert.equal(a.up[0], '01000000'); assert.equal(a.turn, 0); assert.equal(a.ph, 'start'); assert.equal(a.lg.taker, 0); assert.equal(a.p, undefined);
   let b = F.move(g, 1, { k: 'call', t: 1 }); assert.equal(b.up[1], '01000000'); assert.equal(b.turn, 1);
-  // 보호 규칙: 방금 준 친구에게 연달아 못 줌(3명 이상)
-  assert.equal(F.move(a, 0, { k: 'give', i: 0, to: 1, claim: 0 }), null); assert.ok(F.move(a, 0, { k: 'give', i: 0, to: 2, claim: 0 }));
+  // 원작대로: 줄 사람에 제한이 없다(방금 준 친구에게 또 줘도 된다)
+  assert.ok(F.move(a, 0, { k: 'give', i: 0, to: 1, claim: 0 })); assert.ok(F.move(a, 0, { k: 'give', i: 0, to: 2, claim: 0 }));
   // 몰래 보고 넘기기: 본 사람에게는 못 넘김, 모두 봤으면 못 넘김
   assert.equal(F.move(g, 1, { k: 'pass', to: 0, claim: 2 }), null, '이미 본 사람'); let ps = F.move(g, 1, { k: 'pass', to: 2, claim: 1 }); assert.equal(ps.turn, 2); assert.equal(ps.p.from, 1); assert.deepEqual(ps.p.seen, [0, 1]); assert.deepEqual(F.passTo(ps, 2), []);
   assert.equal(F.move(ps, 2, { k: 'pass', to: 0, claim: 1 }), null); const tr = F.move(ps, 2, { k: 'call', t: 0 }); assert.equal(tr.up[2], '01000000', '참말인데 뻥이라 함 → 내가 가져감');
   // 같은 벌레 4장 → 그 사람이 짐
   const ls = F.move(mk({ up: ['03000000', '00000000', '00000000'], ph: 'answer', turn: 1, p: { c: 1, claim: 7, from: 0, to: 1, seen: [0] } }), 1, { k: 'call', t: 0 }); assert.equal(ls.loser, 0); assert.deepEqual(ls.pts, [0, 2, 2]); assert.equal(ls.win, -1); }
-for (const n of [2, 3, 4, 5, 6]) for (let r = 0; r < 20; r++) { let f = F.init(n), k = 0; assert.ok(f.hands.every(h => h.length === Math.min(F.HAND, Math.floor(64 / n))));
-  while (f.win == null) { f = JSON.parse(JSON.stringify(f)); const t = F.turn(f), cp = f.ph === 'answer' && r % 2 ? F.passTo(f, t) : []; f = F.move(f, t, cp.length ? { k: 'pass', to: cp[0], claim: k % 8 } : F.auto(f, t)); assert.ok(f && ++k < 500); }
+for (const n of [2, 3, 4, 5, 6]) for (let r = 0; r < 20; r++) { let f = F.init(n), k = 0; assert.ok(f.hands.every(h => h.length === { 2: 27, 3: 21, 4: 16, 5: 12, 6: 10 }[n]), '원작: 다 나눠 준다(둘이면 10장 빼고)');
+  while (f.win == null) { f = JSON.parse(JSON.stringify(f)); const t = F.turn(f), cp = f.ph === 'answer' && r % 2 ? F.passTo(f, t) : []; f = F.move(f, t, cp.length ? { k: 'pass', to: cp[0], claim: k % 8 } : F.auto(f, t)); assert.ok(f && ++k < 900); }
   assert.equal(f.pts.filter(v => v === 0).length, 1); assert.equal(f.pts.filter(v => v === 2).length, n - 1); }
 
 // 16. 봇전: 봇 자리 테이블 · 순위표 제외 · 봇만으로도 모든 게임이 끝난다

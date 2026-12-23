@@ -282,3 +282,6 @@ body { background: var(--grain); background-attachment: fixed; }
 .mk-bets:empty { display: none; }
 .mk-bets { gap: 5px; padding: 10px 10px 11px; } .mk-bets .mk-bet { padding: 5px 10px; gap: 1px 8px; border-radius: 11px; min-height: 0; } .mk-bets .mk-bn { font-size: .95rem; line-height: 1.2; } .mk-bets .mk-bn b { font-size: 1rem; } .mk-bets .mk-bn small { display: block; font-size: .72rem; opacity: .85; line-height: 1.2; } .mk-bets .mk-chips i { padding: 1px 7px; font-size: .78rem; }
 @media (max-height: 860px) and (min-width: 901px) { .mk-bets .mk-bn small { display: none; } .mk-bets .mk-bet { padding: 7px 10px; } }
+
+/* 바퀴벌레 포커 손패 묶음: 장수 배지 */
+.bl-hand .bl-card { position: relative; } .bl-card em { position: absolute; top: -8px; right: -8px; min-width: 26px; padding: 1px 6px; border-radius: 99px; background: #2b2540; color: #fff; font: 800 .82rem/1.5 var(--display, inherit); font-style: normal; text-align: center; box-shadow: 0 2px 0 rgba(0, 0, 0, .3); }

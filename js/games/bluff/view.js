@@ -2,9 +2,9 @@
 import { h, clear } from '../../util.js';
 import { KINDS, loseAt, targets, passTo } from './rules.js';
 import { arr } from '../place.js';
-const card = (k, cls, fn) => h(fn ? 'button' : 'span', { class: 'bl-card ' + (cls || ''), type: fn ? 'button' : null, onclick: fn }, k == null ? h('i', {}, '?') : [h('i', {}, KINDS[k][0]), h('small', {}, KINDS[k][1])]);
+const card = (k, cls, fn, cnt) => h(fn ? 'button' : 'span', { class: 'bl-card ' + (cls || ''), type: fn ? 'button' : null, onclick: fn }, k == null ? h('i', {}, '?') : [h('i', {}, KINDS[k][0]), h('small', {}, KINDS[k][1]), cnt ? h('em', {}, '×' + cnt) : null]);
 export function mount({ onMove }) {
-  const piles = h('div', { class: 'bl-piles' }), mid = h('div', { class: 'bl-mid' }), hand = h('div', { class: 'bl-hand' }), el = h('div', { class: 'bl' }, piles, mid, h('small', { class: 'bl-lab' }, '내 손패'), hand);
+  const piles = h('div', { class: 'bl-piles' }), mid = h('div', { class: 'bl-mid' }), hand = h('div', { class: 'bl-hand' }), el = h('div', { class: 'bl' }, piles, mid, h('small', { class: 'bl-lab' }, '내 손패(같은 벌레끼리 모아 놨어요)'), hand);
   let S = null, C = null, sel = { i: -1, to: -1, claim: -1, peek: false }, lastN = -1;
   const chip = (i, on, fn) => h('button', { class: 'qs-chip' + (on ? ' on' : ''), type: 'button', style: { '--sc': C.colors[i % C.colors.length] }, onclick: fn }, C.names[i]);
   const say = k => '"이건 ' + KINDS[k][0] + ' ' + KINDS[k][1] + '야!"';
@@ -20,7 +20,7 @@ export function mount({ onMove }) {
     else if (s.ph === 'start') {
       if (!c.canPlay) add(h('h3', {}, c.names[s.turn] + '이(가) 건넬 카드를 고르는 중…'));
       else if (sel.i < 0) add(h('h3', {}, '① 아래 손패에서 건넬 카드를 골라요'));
-      else add(h('div', { class: 'bl-row' }, card(my[sel.i], 'open'), h('div', { class: 'bl-form' }, pick(targets(s, me), '② 누구에게 줄까요?' + (n >= 3 && arr(s.lastTo)[me] >= 0 ? ' (방금 준 친구는 쉬어요)' : '')),
+      else add(h('div', { class: 'bl-row' }, card(my[sel.i], 'open'), h('div', { class: 'bl-form' }, pick(targets(s, me), '② 누구에게 줄까요?'),
         h('button', { class: 'btn gold', type: 'button', disabled: sel.to < 0 || sel.claim < 0, onclick: () => { const mv = { k: 'give', i: sel.i, to: sel.to, claim: sel.claim }; onMove(mv); } }, '🫴 엎어서 건네기'))));
     } else if (p) {
       const can = passTo(s, me);
@@ -32,7 +32,8 @@ export function mount({ onMove }) {
         h('button', { class: 'btn gold', type: 'button', disabled: sel.to < 0 || sel.claim < 0, onclick: () => onMove({ k: 'pass', to: sel.to, claim: sel.claim }) }, '🫴 넘기기'))));
     }
     const canPick = c.canPlay && s.ph === 'start' && !over;
-    clear(hand).append(...my.map((k, i) => card(k, 'open' + (sel.i === i ? ' sel' : ''), canPick ? () => { sel = { i, to: -1, claim: -1, peek: false }; draw(); } : null)));
+    // 손패는 같은 벌레끼리 한 묶음으로(원작대로 다 나눠 주면 둘이 할 때 27장이라) — 묶음을 누르면 그 벌레 한 장을 고른다
+    clear(hand).append(...KINDS.map((_, k) => { const cnt = my.filter(x => x === k).length, i = my.indexOf(k); return cnt ? card(k, 'open' + (sel.i >= 0 && my[sel.i] === k ? ' sel' : ''), canPick ? () => { sel = { i, to: -1, claim: -1, peek: false }; draw(); } : null, cnt) : null; }).filter(Boolean));
     if (!my.length) hand.append(h('small', {}, '손패가 없어요'));
   }
   function update(s, ctx) { if (s.n !== lastN) { sel = { i: -1, to: -1, claim: -1, peek: false }; lastN = s.n; } S = s; C = ctx; draw(); }
