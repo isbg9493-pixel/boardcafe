@@ -25,6 +25,8 @@ export const betsOf = (s, seat) => A(s.bets).filter(b => b.by === seat).length;
 export const allBet = s => { for (let i = 0; i < s.n; i++) if (i !== s.turn && betsOf(s, i) < 2) return false; return true; };
 // 예측이 맞으면 받는 점수: 그 칸에 건 순서대로 기본 − 0, −1, −2(그 뒤로는 계속 −2), 적어도 1
 export const betPay = (o, order) => Math.max(1, BET[o] - Math.min(order, 2));
+// 예측이 맞았나: 보석 완성·다 놓음에 건 칩은 '완벽'(둘 다 한 것)일 때도 맞은 것으로 친다
+export const hit = (o, out) => o === out || (out === 'dbl' && (o === 'gem' || o === 'run'));
 function finish(s, out, now) {
   const T = s.turn, put = s.put; let g = 0, jack = null;
   if (out !== 'bust') {
@@ -35,7 +37,7 @@ function finish(s, out, now) {
     if (put.some(d => d.v === 3 && !d.w)) s.rr[T] = Math.min(3, s.rr[T] + 1);   // 코(3)를 놓고 끝내면 🔄 표 하나
   }
   s.pts[T] += g; const seen = {}; s.pay = [];
-  for (const b of s.bets) { const k = seen[b.o] || 0; seen[b.o] = k + 1; if (b.o === out) { const v = betPay(out, k); s.pts[b.by] += v; s.pay.push({ by: b.by, v }); } }
+  for (const b of s.bets) { const k = seen[b.o] || 0; seen[b.o] = k + 1; if (hit(b.o, out)) { const v = betPay(b.o, k); s.pts[b.by] += v; s.pay.push({ by: b.by, v }); } }
   s.out = out; s.gain = g; if (jack) s.jack = jack; else delete s.jack; s.ph = 'out'; s.ta = now || 0; return s;
 }
 function doRoll(s, now, rnd) {

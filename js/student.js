@@ -73,7 +73,13 @@ function intro(msg) {
 
 function nameForm() {
   const inp = h('input', { class: 'inp big tag', maxlength: 12, placeholder: '내 이름', autocomplete: 'off', 'aria-label': '내 이름' });
-  const go = e => { e.preventDefault(); const n = inp.value.trim(); if (!n) return toast('이름을 써요'); unlockAudio(); join(n); };
+  const go = async e => {
+    e.preventDefault(); const n = inp.value.trim(); if (!n) return toast('이름을 써요'); unlockAudio();
+    // 지금 들어와 있는 친구와 같은 이름은 막는다(나갔다가 다른 기기로 다시 오는 아이는 막지 않게, 접속 중인 이름만)
+    const ps = await ME.api.get(path('players')).catch(() => null) || {};
+    if (Object.keys(ps).some(u => u !== ME.api.uid && ps[u] && ps[u].on && String(ps[u].n || '').trim() === n)) return toast('이미 있는 이름이에요. 다른 이름을 써요');
+    join(n);
+  };
   door(h('p', { class: 'lid-kicker' }, ME.code + '번 카페'), h('h1', {}, '이름표 만들기'),
     h('form', { class: 'lid-form', onsubmit: go }, h('label', { class: 'lid-label' }, '내 이름'), inp,
       h('p', { class: 'hint' }, '친구들이 알아볼 수 있게 써요.'), h('button', { class: 'btn gold big wide', type: 'submit' }, '입장하기')));

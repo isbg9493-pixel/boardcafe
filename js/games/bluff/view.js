@@ -1,6 +1,6 @@
 // 🪳 바퀴벌레 포커 화면 — 모두의 펼친 카드(위) · 지금 오가는 카드(가운데) · 내 손패(아래)
 import { h, clear } from '../../util.js';
-import { KINDS, LOSE, targets, passTo } from './rules.js';
+import { KINDS, loseAt, targets, passTo } from './rules.js';
 import { arr } from '../place.js';
 const card = (k, cls, fn) => h(fn ? 'button' : 'span', { class: 'bl-card ' + (cls || ''), type: fn ? 'button' : null, onclick: fn }, k == null ? h('i', {}, '?') : [h('i', {}, KINDS[k][0]), h('small', {}, KINDS[k][1])]);
 export function mount({ onMove }) {
@@ -13,10 +13,10 @@ export function mount({ onMove }) {
   function draw() {
     const s = S, c = C, me = c.seat, n = c.names.length, my = arr(arr(s.hands)[me]), p = s.p, over = s.win != null;
     clear(piles).append(...c.names.map((nm, i) => h('div', { class: 'bl-pile' + (i === me ? ' me' : '') + (s.loser === i ? ' lost' : ''), style: { '--sc': c.colors[i % c.colors.length] } }, h('b', {}, nm + (i === me ? ' (나)' : '')),
-      h('div', {}, [...(arr(s.up)[i] || '')].map((v, k) => (+v ? h('span', { class: 'bl-up' + (+v >= LOSE - 1 ? ' warn' : '') }, KINDS[k][0], h('em', {}, '×' + v)) : null)).filter(Boolean), [...(arr(s.up)[i] || '')].every(v => v === '0') ? h('small', {}, '아직 없음') : null))));
+      h('div', {}, [...(arr(s.up)[i] || '')].map((v, k) => (+v ? h('span', { class: 'bl-up' + (+v >= loseAt(s) - 1 ? ' warn' : '') }, KINDS[k][0], h('em', {}, '×' + v)) : null)).filter(Boolean), [...(arr(s.up)[i] || '')].every(v => v === '0') ? h('small', {}, '아직 없음') : null))));
     clear(mid); const add = (...k) => mid.append(...k.flat().filter(x => x != null && x !== false));
     const g = s.lg; if (g) add(h('div', { class: 'bl-res' }, card(g.c, 'open'), h('span', {}, c.names[g.by] + ': ' + (g.said ? '"진짜야!"' : '"뻥이야!"') + ' → 진짜는 ' + KINDS[g.c][1] + (g.c === g.claim ? ' (참말)' : ' (뻥)') + ' · ' + c.names[g.taker] + '이(가) 가져가요')));
-    if (over) add(h('h3', {}, '😵 ' + c.names[s.loser] + (s.why === 'four' ? '에게 같은 벌레 ' + LOSE + '장이 모였어요!' : '의 손패가 다 떨어졌어요!')));
+    if (over) add(h('h3', {}, '😵 ' + c.names[s.loser] + (s.why === 'four' ? '에게 같은 벌레 ' + loseAt(s) + '장이 모였어요!' : '의 손패가 다 떨어졌어요!')));
     else if (s.ph === 'start') {
       if (!c.canPlay) add(h('h3', {}, c.names[s.turn] + '이(가) 건넬 카드를 고르는 중…'));
       else if (sel.i < 0) add(h('h3', {}, '① 아래 손패에서 건넬 카드를 골라요'));

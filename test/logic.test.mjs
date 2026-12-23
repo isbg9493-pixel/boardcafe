@@ -394,3 +394,19 @@ for (const n of [2, 6, 18]) { let g = M.init(n, 2, 15, 0), k = 0; while (g.ph !=
   assert.equal(g.ph, 'end'); assert.equal(g.pts[g.win], Math.max(...g.pts)); }
 }
 console.log('✅ logic tests passed');
+
+// 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음
+{
+  const { loseAt } = await import('../js/games/bluff/rules.js'); const MK = await import('../js/party/mask.js');
+  let s = F.init(2); s.turn = 0; s.hands[0] = [3, 3, 3, 3, 3, 3, 1]; s.hands[1] = [1, 1, 1];
+  console.assert(loseAt(s) === 5 && loseAt(F.init(4)) === 4, '둘이면 5장');
+  for (let k = 0; k < 4; k++) { s.turn = 0; s.ph = 'start'; s = F.move(s, 0, { k: 'give', i: 0, to: 1, claim: 3 }); s = F.move(s, 1, { k: 'call', t: 0 }); if (k < 3 && s.win != null) throw new Error('둘이 할 때 4장에 끝남'); }
+  if (s.win != null) throw new Error('둘이 할 때 4장에 끝남'); s.turn = 0; s.ph = 'start'; s = F.move(s, 0, { k: 'give', i: 0, to: 1, claim: 3 }); s = F.move(s, 1, { k: 'call', t: 0 });
+  if (s.loser !== 1 || s.why !== 'four') throw new Error('둘이 할 때 5장에 안 끝남');
+  if (!(MK.hit('gem', 'dbl') && MK.hit('run', 'dbl') && MK.hit('dbl', 'dbl') && !MK.hit('dbl', 'gem') && !MK.hit('stop', 'dbl') && !MK.hit('gem', 'run'))) throw new Error('예측 판정');
+  // 주사위 3개: 1·1 놓고 → 5 놓아 완벽. 보석 완성에 건 칩이 점수를 받는다
+  let m = MK.init(3, 1, 15, 0); m = MK.move(m, 0, { k: 'dice', n: 3 }, 0); m = MK.move(m, 1, { k: 'bet', o: 'gem' }, 0); m = MK.move(m, 2, { k: 'bet', o: 'stop' }, 0);
+  const seq = [0.1, 0.1, 0.7]; let q = 0; m = MK.move(m, 0, { k: 'roll', force: true }, 0, () => seq[q++ % 3]);
+  m = MK.move(m, 0, { k: 'put', v: 1, idx: [0, 1] }, 0); m = MK.move(m, 0, { k: 'roll' }, 0, () => 0.7); m = MK.move(m, 0, { k: 'put', v: 5, idx: [0] }, 0);
+  if (m.out !== 'dbl' || m.pts[1] !== 5 + MK.betPay('gem', 0) || m.pts[2] !== 5) throw new Error('완벽일 때 보석 완성 예측 ' + JSON.stringify([m.out, m.pts]));
+}
