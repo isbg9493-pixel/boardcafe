@@ -250,3 +250,30 @@ body { background: var(--grain); background-attachment: fixed; }
 @media (max-width: 900px) { .mk-3d { height: clamp(200px, 38dvh, 320px); } }
 @media (min-width: 901px) { .mk-main:has(.three) { grid-template-columns: minmax(320px, 1.5fr) minmax(280px, 1.05fr) minmax(230px, .9fr); } }
 .yt-under .yt-row small { white-space: nowrap; } .yt-under .yt-row { gap: 4px; }
+/* 🔺 에메랄드 스컬 배치(3D): 피라미드를 가운데 크게 — 왼쪽 = 지금 할 일(주사위·단추), 오른쪽 = 예측판, 아래 = 층 단추와 점수 */
+@media (min-width: 901px) {
+  .mk { width: min(1560px, 100%); } .mk-main:has(.three) { grid-template-columns: minmax(250px, .82fr) minmax(380px, 1.9fr) minmax(250px, .88fr); grid-template-areas: "act board bets"; align-items: stretch; gap: 14px; }
+  .mk-main:has(.three) > .mk-board { grid-area: board; } .mk-main:has(.three) > .mk-act { grid-area: act; align-self: start; min-height: 0; padding: 14px 12px; gap: 10px; } .mk-main:has(.three) > .mk-bets { grid-area: bets; align-self: start; }
+  .mk-board.three .mk-3d { height: clamp(320px, calc(100dvh - 400px), 640px); } .pt-host .mk-board.three .mk-3d { height: clamp(360px, calc(100dvh - 380px), 760px); }
+  .mk-main:has(.three) .mk-act .sv-btns { flex-direction: column; align-items: stretch; width: 100%; } .mk-main:has(.three) .mk-act .sv-btns .btn { width: 100%; min-width: 0; } .mk-main:has(.three) .mk-act .sv-btns .big { font-size: 1.3rem; padding: 14px 10px; }
+}
+.mk-board.three h4 { font-size: 1.45rem; margin: 0; } .mk-board.three { gap: 6px; }
+.mk-board.three .mk-tiers { gap: 8px; max-width: 760px; margin: 0 auto; } .mk-board.three .mk-tier { min-height: 62px; padding: 7px 6px; border-radius: 12px; border-width: 2px; }
+.mk-board.three .mk-tn { font-size: .92rem; font-weight: 800; } .mk-board.three .mk-tn b { font-size: 1.5rem; line-height: 1; } .mk-board.three .mk-tn small { font-size: .76rem; } .mk-board.three .mk-tier em { font-size: .86rem; }
+.mk-board.three .mk-tier.low { opacity: .38; } .mk-act h3 { font-size: 1.4rem; line-height: 1.3; } .mk-act p { font-size: 1.05rem; } .mk-act small { font-size: .9rem; }
+.mk-roll .mk-d { width: 62px; height: 62px; font-size: 2rem; border-radius: 12px; } .mk-bets { padding: 12px; gap: 8px; } .mk-bets h4 { font-size: 1.25rem; } .mk-bn { font-size: 1.02rem; } .mk-bn b { font-size: 1.1rem; } .mk-bn small { font-size: .78rem; } .mk-bp { font-size: .95rem; } .mk-chips i { font-size: .82rem; padding: 2px 9px; } .mk-bet { padding: 8px 10px; }
+.pt-host .mk-act h3 { font-size: 1.75rem; } .pt-host .mk-act p { font-size: 1.25rem; } .pt-host .mk-roll .mk-d { width: 76px; height: 76px; font-size: 2.5rem; } .pt-host .mk-bn { font-size: 1.15rem; } .pt-host .mk-bn b { font-size: 1.3rem; } .pt-host .mk-chips i { font-size: 1rem; } .pt-host .mk-board.three .mk-tn { font-size: 1.05rem; } .pt-host .mk-board.three .mk-tn b { font-size: 1.8rem; } .pt-host .mk > .sx-score .sx-u { font-size: 1.2rem; padding: 6px 14px; }
+@media (max-width: 900px) { .mk-main:has(.three) > .mk-board { order: -2; } .mk-main:has(.three) > .mk-act { order: -1; } .mk-board.three .mk-3d { height: clamp(220px, 40dvh, 360px); } .mk-board.three .mk-tier { min-height: 50px; padding: 4px 2px; } .mk-board.three .mk-tn { font-size: .68rem; } .mk-board.three .mk-tn b { font-size: 1.15rem; } .mk-board.three .mk-tn small { display: none; } .mk-roll .mk-d { width: 52px; height: 52px; font-size: 1.7rem; } }
+/* 🌍 부루마블: 말판(마름모)이 천을 가득 채운다 — 이름표는 위 두 모서리, 기록은 왼쪽 아래, 단추는 오른쪽 아래(마름모라 네 모서리가 빈다) */
+@media (min-width: 761px) {
+  .tbl.g-marble:not(.sim) { grid-template: "bar" auto "felt" minmax(0, 1fr) / minmax(0, 1fr); }
+  .tbl.g-marble:not(.sim) > .rail { position: absolute; z-index: 4; top: 82px; width: 196px; max-height: 44%; overflow: visible; padding: 0; pointer-events: none; } .tbl.g-marble:not(.sim) > .rail > * { pointer-events: auto; }
+  .tbl.g-marble:not(.sim) > .rail.left { left: 34px; } .tbl.g-marble:not(.sim) > .rail.right { right: 34px; } .tbl.g-marble:not(.sim) > .rail .stat { margin-top: 0; }
+  .tbl.g-marble:not(.sim) > .felt { padding: 0; overflow: hidden; display: block; } .tbl.g-marble:not(.sim) > .felt::before { display: none; }
+  .tbl.g-marble:not(.sim) .mb { position: relative; width: 100%; height: 100%; display: block; }
+  .tbl.g-marble:not(.sim) .mb-wrap { position: absolute; inset: 0; width: auto; display: block; } .tbl.g-marble:not(.sim) .mb-stage { width: 100%; height: 100%; min-height: 0; }
+  .tbl.g-marble:not(.sim) .mb-log { position: absolute; z-index: 3; left: 16px; bottom: 16px; width: min(290px, 27%); text-align: left; background: var(--pn); color: var(--cream); border: 1.5px solid var(--pn-line); box-shadow: 0 6px 12px rgba(0, 0, 0, .35); padding: 10px 14px; font-size: 1rem; line-height: 1.45; }
+  .tbl.g-marble:not(.sim) .mb-ctl { position: absolute; z-index: 3; right: 16px; bottom: 16px; width: min(330px, 30%); background: var(--pn); border: 1.5px solid var(--pn-line); border-radius: 14px; padding: 10px; box-shadow: 0 6px 12px rgba(0, 0, 0, .35); min-height: 0; gap: 8px; }
+  .tbl.g-marble:not(.sim) .mb-ctl:empty { display: none; } .tbl.g-marble:not(.sim) .mb-ctl .btn { flex: 1 1 auto; } .tbl.g-marble:not(.sim) .mb-builds { gap: 6px; } .tbl.g-marble:not(.sim) .mb-q { font-size: 1rem; }
+  .tbl.g-marble:not(.sim) .mb-reset { right: auto; left: 50%; transform: translateX(-50%); top: 10px; } .tbl.g-marble:not(.sim) .mb-tip { left: 50%; transform: translateX(-50%); top: auto; bottom: 8px; white-space: nowrap; }
+}

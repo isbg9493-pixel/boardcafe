@@ -24,7 +24,7 @@ export function mount({ onMove, onLeave }) {
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 0.1, 100), rd = new T.WebGLRenderer({ antialias: true, alpha: true });
     rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rd.shadowMap.enabled = true; stage.append(rd.domElement);
     const orb = { th: Math.PI / 4, ph: 0.77, zoom: 1, far: 1 }, R0 = 17.9;   // th 돌리기 · ph 기울기(0 = 바로 위) · zoom 확대
-    const setCam = () => { const r = R0 * orb.far / orb.zoom, sp = Math.sin(orb.ph); cam.position.set(r * sp * Math.sin(orb.th), r * Math.cos(orb.ph), r * sp * Math.cos(orb.th)); cam.lookAt(0, 0, 0); };
+    const setCam = () => { const r = R0 * orb.far / orb.zoom, sp = Math.sin(orb.ph); cam.position.set(r * sp * Math.sin(orb.th), r * Math.cos(orb.ph), r * sp * Math.cos(orb.th)); const k = 0.95 * orb.far / orb.zoom; cam.lookAt(Math.sin(orb.th) * k, 0, Math.cos(orb.th) * k); };   // 판이 화면 한가운데 오게 조금 앞쪽을 본다(앞 모서리가 잘리지 않게)
     setCam();
     scene.add(new T.HemisphereLight(0xffffff, 0x8a6a45, 1.15));
     const sun = new T.DirectionalLight(0xfff2d6, 1.6); sun.position.set(5, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); scene.add(sun);
@@ -64,7 +64,7 @@ export function mount({ onMove, onLeave }) {
     g.float = (text, color, pos) => { const sp = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false, map: tex((c, w, hh) => { c.font = '700 84px Jua, sans-serif'; c.textAlign = 'center'; c.lineWidth = 14; c.strokeStyle = '#fff'; c.strokeText(text, w / 2, 96); c.fillStyle = color; c.fillText(text, w / 2, 96); }, 512, 128) })); sp.scale.set(3.6, 0.9, 1); sp.position.set(pos.x, 1.6, pos.z); sp.renderOrder = 9; scene.add(sp); g.fx.push({ m: sp, t: 0, life: 1.5, kind: 'float' }); };
     g.coins = (from, to) => { for (let k = 0; k < 7; k++) { const c = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.05, 14), new T.MeshStandardMaterial({ color: 0xffc928, metalness: 0.5, roughness: 0.3 })); c.position.copy(from); scene.add(c); g.fx.push({ m: c, t: -k * 0.07, life: 0.75, kind: 'coin', from: from.clone(), to: to.clone() }); } };
     g.pop = m => { m.scale.setScalar(0.01); g.fx.push({ m, t: 0, life: 0.5, kind: 'pop' }); };
-    const fit = () => { const w = stage.clientWidth || 600, hh = stage.clientHeight || 420; rd.setSize(w, hh); cam.aspect = w / hh; orb.far = w / hh < 1.05 ? 1.45 : w / hh < 1.4 ? 1.15 : 1; setCam(); cam.updateProjectionMatrix(); };
+    const fit = () => { const w = stage.clientWidth || 600, hh = stage.clientHeight || 420; rd.setSize(w, hh); cam.aspect = w / hh; orb.far = w / hh < 1.05 ? 1.45 : w / hh < 1.4 ? 1.15 : 1.04; setCam(); cam.updateProjectionMatrix(); };
     fit(); new ResizeObserver(fit).observe(stage);
     const clock = new T.Clock();
     (function loop() {

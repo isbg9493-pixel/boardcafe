@@ -42,7 +42,7 @@ export async function mount3d(stage, root) {
     if (k < per * 2) { const side = k % 2 ? -1 : 1, step = Math.floor(k / 2); return [side * (0.85 + step * 0.5), y, zc]; }
     return [zc, y, W[i] / 2 - 1.0 - (k - per * 2) * 0.5];
   };
-  const fit = () => { const w = stage.clientWidth || 420, hh = stage.clientHeight || 380; rd.setSize(w, hh); cam.aspect = w / hh; const far = w / hh < 0.9 ? 1.6 : w / hh < 1.15 ? 1.38 : w / hh < 1.5 ? 1.24 : 1.12; cam.position.set(6.6 * far, 8.4 * far, 11.8 * far); cam.lookAt(0, 1.45, 0); cam.updateProjectionMatrix(); };
+  const fit = () => { const w = stage.clientWidth || 420, hh = stage.clientHeight || 380; rd.setSize(w, hh); cam.aspect = w / hh; const r = w / hh, far = r < 0.9 ? 1.5 : r < 1.15 ? 1.26 : r < 1.5 ? 1.08 : 0.98; cam.position.set(5.2 * far, 8.2 * far, 12.4 * far); cam.lookAt(0, 1.55, 0); cam.updateProjectionMatrix(); };
   fit(); new ResizeObserver(fit).observe(stage);
   let go = [], out = null, started = false; const clock = new T.Clock();
   const loop = () => {
