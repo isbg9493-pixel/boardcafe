@@ -351,3 +351,11 @@ body { background: var(--grain); background-attachment: fixed; }
 .pt-tbl .sv.ring { gap: 8px; } .pt-tbl .sv .bg-head > div { padding: 3px 12px; } .pt-tbl .sv-act { padding: 8px 12px; gap: 6px; } .pt-tbl .sv-btns { gap: 8px; } .pt-tbl .sv-btns .big { padding: 10px 20px; font-size: 1.35rem; min-width: 170px; }
 .pt-tbl .sv-p { padding: 6px 10px; gap: 4px; } .pt-tbl .sv.ring .sv-cards { min-height: 72px; } .pt-tbl .sv.ring .sv-bot .sv-cards { min-height: 92px; }
 .mk-tier, .mk-tn { word-break: keep-all; } .pt-tbl .mk-board.three .mk-tn { font-size: .8rem; line-height: 1.2; } .pt-tbl .mk-board.three .mk-tn small { font-size: .68rem; }
+
+/* 젝스님트: 소머리 수를 카드 아래 띠에 크게(1 회색 · 2 파랑 · 3 노랑 · 5 빨강 · 7 보라) */
+.sx-c:not(.boom):not(.slot) { align-content: space-evenly; padding: 2px 0; }
+.sx-c:not(.boom) small, .pt-host .sx-c:not(.boom) small { display: flex; align-items: center; justify-content: center; gap: 1px; width: 88%; border-radius: 99px; padding: 1px 0; background: #e6dcc4; color: #3a2413; font-size: clamp(.72rem, calc(var(--ch, 66px) * .22), 1.25rem); font-weight: 900; line-height: 1.15; letter-spacing: 0; }
+.sx-c small u { text-decoration: none; font-family: var(--display); font-size: 1.25em; }
+.sx-c.h2:not(.boom) small { background: #3f8fe0; color: #fff; } .sx-c.h3:not(.boom) small { background: #f2b632; color: #3a2413; } .sx-c.h5:not(.boom) small { background: #e2472f; color: #fff; } .sx-c.h7:not(.boom) small { background: #7a3fd0; color: #fff; }
+.sx-row .sx-c b { font-size: calc(var(--ch) * .38); } .sx-hb .sx-c small { font-size: 1.05rem; } .sx-hb .sx-c b { font-size: 1.9rem; }
+@media (max-width: 760px) { .sx-hb .sx-c small { font-size: .72rem; } .sx-hb .sx-c b { font-size: 1.25rem; } }

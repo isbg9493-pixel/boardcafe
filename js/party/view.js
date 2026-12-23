@@ -206,7 +206,7 @@ export function mountSeven({ onMove }) {
 /* ───────── 🐮 젝스님트 ───────── */
 export const SIX_TIPS = ['줄 끝의 수보다 조금만 큰 카드가 가장 안전해요. 바로 옆에 붙으니까요.', '카드가 5장 찬 줄은 위험해요. 그 줄에 붙을 카드는 피해요.', '아주 작은 카드는 소머리가 적은 줄이 있을 때 일찍 써요. 줄을 골라 가져가도 벌점이 적어요.', '55 와 11·22·33 같은 카드는 소머리가 많아요. 그런 카드가 있는 줄은 가져가지 않게 조심해요.', '다른 친구들도 같은 줄을 노려요. 내 카드가 여섯 번째가 될 수 있다는 걸 생각해요.'];
 export const SIX_GUIDE = ['모두 동시에 내 카드 가운데 한 장을 골라요. 다른 친구가 뭘 골랐는지는 몰라요.', '다 고르면 작은 수부터 차례로 줄에 붙여요. 내 카드보다 작으면서 가장 가까운 수 옆에 붙어요. (줄 끝이 20, 35, 60 일 때 → 내 카드 40 은 35 옆에)', '조심! 한 줄에 카드는 5장까지예요. 내 카드가 여섯 번째가 되면 그 줄 5장을 내가 다 가져가요. 내 카드는 새 줄의 첫 장이 돼요.', '가져간 카드의 소머리(🐮) 수가 벌점이에요. 소머리가 많은 카드: 55 는 7개, 11·22·33… 은 5개, 10·20·30… 은 3개, 5·15·25… 는 2개.', '내 카드가 모든 줄 끝보다 작으면, 줄 하나를 골라서 가져가야 해요. 소머리가 적은 줄을 골라요.', '카드를 다 쓰면 끝! 벌점(소머리)이 가장 적은 사람이 이겨요.'];
-const sixCard = (c, cls, d) => h('i', { class: 'sx-c h' + X.heads(c) + (cls ? ' ' + cls : ''), style: d ? { '--d': d } : null }, h('b', {}, c), h('small', {}, '🐮' + (X.heads(c) > 1 ? '×' + X.heads(c) : '')));
+const sixCard = (c, cls, d) => h('i', { class: 'sx-c h' + X.heads(c) + (cls ? ' ' + cls : ''), style: d ? { '--d': d } : null }, h('b', {}, c), h('small', {}, '🐮 ', h('u', {}, X.heads(c))));
 export function mountSix({ onPick, onTake }) {
   const head = h('div', { class: 'bg-head' }), tip = h('p', { class: 'bg-tip' }), rowsEl = h('div', { class: 'sx-rows' }), logEl = h('div', { class: 'sx-log' }), handEl = h('div', { class: 'sx-hand' }), score = h('div', { class: 'sx-score' }), el = h('div', { class: 'sx' }, head, tip, rowsEl, logEl, handEl, score);
   let sig = '', timeEl = null, shown = -1;
