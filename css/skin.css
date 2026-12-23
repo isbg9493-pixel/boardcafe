@@ -482,3 +482,17 @@ button.un-card { cursor: pointer; } button.un-card:disabled { filter: brightness
   .tbl.g-marble:not(.sim) .mb-ctl.mid .mb-ask { font-size: 1.7rem; } .tbl.g-marble:not(.sim) .mb-ctl.mid .mb-q { font-size: 1.1rem; width: 100%; text-align: center; } .tbl.g-marble:not(.sim) .mb-ctl.mid .btn { min-height: 56px; font-size: 1.15rem; }
 }
 @keyframes mbmid { from { transform: translate(-50%, -50%) scale(.7); opacity: 0; } }
+/* ── 부루마블: 진행 글은 가운데 위쪽에 떴다 사라지고, 왼쪽 아래는 재산 순위 ── */
+.mb-rank { display: grid; gap: 5px; padding: 9px 11px 10px; border-radius: 14px; background: var(--pn); border: 1.5px solid var(--pn-line); color: var(--cream); box-shadow: 0 6px 12px rgba(0, 0, 0, .35); width: min(360px, 100%); }
+.mb-rh { font-weight: 800; opacity: .9; } .mb-rh i { font-style: normal; font-weight: 700; opacity: .7; font-size: .85em; margin-left: 4px; }
+.mb-rr { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 7px; align-items: center; padding: 4px 9px 4px 6px; border-radius: 9px; background: rgba(255, 255, 255, .07); overflow: hidden; font-weight: 800; }
+.mb-rr::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--sc); opacity: .3; border-radius: 9px; } .mb-rr > * { position: relative; }
+.mb-rr em { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--sc); color: #fff; display: grid; place-items: center; font-size: .82rem; border: 1.5px solid rgba(255, 255, 255, .7); } .mb-rr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mb-rr small { font-weight: 700; opacity: .8; font-size: .78rem; white-space: nowrap; } .mb-rr b { font-family: var(--display); font-weight: 400; font-size: 1.1rem; color: #ffd94a; }
+.mb-rr.me { box-shadow: inset 0 0 0 2px #ffd94a; } .mb-rr.out { opacity: .5; }
+.mb-warn { margin: 2px 0 0; font-size: .86rem; font-weight: 700; line-height: 1.4; color: #ffd9c9; word-break: keep-all; } .mb-warn b { color: #ffb199; } .mb-warn.ok { color: #c9f2d6; }
+@media (min-width: 761px) {
+  .tbl.g-marble:not(.sim) .mb-rank { position: absolute; z-index: 3; left: 16px; bottom: 16px; width: min(330px, 31%); }
+  .tbl.g-marble:not(.sim) .mb-log { left: 50%; bottom: auto; top: 15%; width: auto; max-width: min(560px, 60%); transform: translate(-50%, -12px); text-align: center; font-size: 1.15rem; padding: 10px 20px; border-radius: 99px; border: 2px solid var(--gold, #f6c445); opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; z-index: 4; word-break: keep-all; }
+  .tbl.g-marble:not(.sim) .mb-log.show { opacity: 1; transform: translate(-50%, 0); }
+}
+.mb-who { display: inline-block; margin-right: 8px; padding: 1px 10px; border-radius: 99px; background: var(--sc); color: #fff; font-weight: 800; border: 1.5px solid rgba(255, 255, 255, .7); }

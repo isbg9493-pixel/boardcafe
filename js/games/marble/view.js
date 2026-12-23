@@ -1,6 +1,6 @@
 // 🌍 부루마블 화면(모두의마블풍: 밝은 하늘색 판 · 나라 깃발 칸 · 별장/빌딩/호텔) — three.js 3D 판(칸 24개 · 말 · 집 · 주사위) + 아래 단추. 계산은 rules.js, 여기서는 받은 상태만 그린다
 import { h, clear, sfx } from '../../util.js';
-import { TILES, toll, cost, hasB, BUILD, OFF, REVIVE_Q, REVIVE_MONEY, KEYS } from './rules.js';
+import { TILES, toll, cost, hasB, BUILD, OFF, REVIVE_Q, REVIVE_MONEY, KEYS, assets } from './rules.js';
 import { check } from '../../check.js';
 
 // 문제 묶음(선생님이 고른 범위)이 없을 때 쓰는 기본 문제: 두 자리 × 한 자리
@@ -13,9 +13,9 @@ const xy = i => { const m = N - 1, k = i % 24, s = Math.floor(k / m), o = k % m,
   return s === 0 ? [e - o * SZ, e] : s === 1 ? [-e, e - o * SZ] : s === 2 ? [-e + o * SZ, -e] : [e, -e + o * SZ]; };
 
 export function mount({ onMove, onLeave }) {
-  const stage = h('div', { class: 'mb-stage' }), log = h('div', { class: 'mb-log', 'aria-live': 'polite' }), ctl = h('div', { class: 'mb-ctl' }), quiz = h('div', { class: 'mb-quiz' }), keyCard = h('div', { class: 'mb-key', hidden: true, 'aria-live': 'polite' }), wallet = h('div', { class: 'mb-wallet', hidden: true }); let walletM = null; let keyN = -1, keyT = 0, seenN = -1;
+  const stage = h('div', { class: 'mb-stage' }), log = h('div', { class: 'mb-log', 'aria-live': 'polite' }), ctl = h('div', { class: 'mb-ctl' }), quiz = h('div', { class: 'mb-quiz' }), keyCard = h('div', { class: 'mb-key', hidden: true, 'aria-live': 'polite' }), wallet = h('div', { class: 'mb-wallet', hidden: true }), rank = h('div', { class: 'mb-rank' }); let logT = 0, logLast = null, prevTurn = null; let walletM = null; let keyN = -1, keyT = 0, seenN = -1;
   const reset = h('button', { class: 'mb-reset', type: 'button', title: '처음 각도로', onclick: () => { if (G) { Object.assign(G.orb, { th: Math.PI / 4, ph: 0.77, zoom: 1 }); G.setCam(); } } }, '↺ 처음 각도');
-  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, reset, h('small', { class: 'mb-tip' }, '한 손가락: 돌리기·기울이기 · 두 손가락: 확대'), quiz, keyCard), log, ctl, wallet);
+  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, reset, h('small', { class: 'mb-tip' }, '한 손가락: 돌리기·기울이기 · 두 손가락: 확대'), quiz, keyCard), log, ctl, wallet, rank);
   let T = null, G = null, S = null, C = null, lastN = -1;
   import('../../../vendor/three.module.min.js').then(m => { T = m; try { G = build(); if (S) paint(); } catch (e) { console.warn('[3d]', e); stage.textContent = '이 기기에서는 3D 판을 켤 수 없어요. 아래 글과 단추로 할 수 있어요.'; } });
 
@@ -143,16 +143,26 @@ export function mount({ onMove, onLeave }) {
       keyT = setTimeout(() => { clear(keyCard).append(h('small', {}, '🔑 황금열쇠 · ' + who), h('b', {}, K[0]), h('p', {}, K[1])); keyCard.hidden = false; keyCard.classList.remove('in'); void keyCard.offsetWidth; keyCard.classList.add('in'); if (fresh) sfx.fanfare(); keyT = setTimeout(() => { keyCard.hidden = true; }, 3600); }, 0); }
     seenN = s.n;
     const me = ctx.seat, i = arr(s.pos)[me], t = TILES[i];
-    log.textContent = s.log || (s.n ? '' : '주사위를 굴려 세계를 한 바퀴! 땅을 사고, 문제를 맞혀 건물을 지으면 통행료를 받아요.');
+    { const tx = s.log || (s.n ? '' : '주사위를 굴려 세계를 한 바퀴! 땅을 사고, 문제를 맞혀 건물을 지으면 통행료를 받아요.'), who = s.ph === 'roll' ? prevTurn : s.turn;   // 누구 일인지: 굴릴 차례로 넘어온 글은 바로 앞 사람 것
+      clear(log); if (s.log && who != null && who >= 0 && ctx.names[who]) log.append(h('b', { class: 'mb-who', style: { '--sc': ctx.colors[who % ctx.colors.length] } }, ctx.names[who])); log.append(tx); prevTurn = s.turn; }
+    // 진행 글은 판 가운데 위쪽에 떴다가 사라진다(2026-12-24 — 왼쪽 아래는 잘 안 봐서). 같은 글이면 다시 띄우지 않는다
+    if (log.textContent !== logLast) { logLast = log.textContent; log.classList.remove('show'); void log.offsetWidth; log.classList.add('show'); clearTimeout(logT); logT = setTimeout(() => log.classList.remove('show'), 4600); }
+    // 🏆 왼쪽 아래: 재산 순위(이기는 기준 = 돈 + 땅 + 건물) + 내 앞길 주의
+    { const N = ctx.names.length, own = arr(s.own), lvs = arr(s.lv), out = arr(s.out), rows = ctx.names.map((nm, k) => ({ k, nm, a: Math.round(assets(s, k)), land: own.filter(o => o === k).length, bd: own.reduce((x, o, j) => x + (o === k ? [1, 2, 3].filter(b => hasB(lvs[j], b)).length : 0), 0), out: !!out[k] })).sort((x, y) => (x.out - y.out) || (y.a - x.a)), top = Math.max(1, ...rows.map(r => r.a));
+      let warn = null; if (me >= 0 && !out[me] && s.win == null) { const p = arr(s.pos)[me], risk = []; for (let d = 2; d <= 12; d++) { const j = (p + d) % 24, o = own[j]; if (o != null && o >= 0 && o !== me && !out[o]) risk.push([toll(j, lvs[j]), TILES[j].name, d]); }
+        risk.sort((x, y) => y[0] - x[0]); warn = risk.length ? h('p', { class: 'mb-warn' }, '⚠️ 앞 12칸에 남의 땅 ' + risk.length + '곳 · 가장 비싼 곳 ', h('b', {}, risk[0][1] + ' ' + risk[0][0] + '만'), ' (' + risk[0][2] + '칸 앞)') : h('p', { class: 'mb-warn ok' }, '✅ 앞 12칸에는 남의 땅이 없어요'); }
+      clear(rank).append(h('small', { class: 'mb-rh' }, '🏆 재산 순위 ', h('i', {}, '돈 + 땅 + 건물')), ...rows.map((r, x) => h('div', { class: 'mb-rr' + (r.k === me ? ' me' : '') + (r.out ? ' out' : ''), style: { '--sc': ctx.colors[r.k % ctx.colors.length], '--w': Math.max(4, Math.round(r.a / top * 100)) + '%' } },
+        h('em', {}, r.out ? '💸' : String(x + 1)), h('span', {}, r.nm), h('small', {}, r.out ? '파산' : '땅 ' + r.land + ' · 건물 ' + r.bd), h('b', {}, r.out ? '—' : r.a + '만'))), ...(warn ? [warn] : [])); }
     clear(ctl); clear(quiz); quiz.classList.toggle('on', s.ph === 'quiz' && s.win == null);
-    ctl.classList.toggle('mid', !!ctx.canPlay && s.win == null && (s.ph === 'buy' || s.ph === 'build'));   // 살까요? · 지을까요? 는 가운데에 크게(오른쪽 아래에서는 잘 안 보였다)
+    ctl.classList.toggle('mid', !!ctx.canPlay && s.win == null && (s.ph === 'buy' || s.ph === 'build'));
+    if (ctl.classList.contains('mid')) log.classList.remove('show');   // 가운데 창이 같은 말을 하니 진행 글은 겹쳐 띄우지 않는다   // 살까요? · 지을까요? 는 가운데에 크게(오른쪽 아래에서는 잘 안 보였다)
     // 💵 내 지갑: 가진 돈을 지폐(50만 · 10만 · 5만 · 1만)로 보여 준다
     { const m = me >= 0 && !arr(s.out)[me] ? Math.round(arr(s.money)[me] || 0) : null; wallet.hidden = m == null;
       if (m != null && m !== walletM) { let left = Math.max(0, m); const diff = walletM == null ? 0 : m - walletM;
         clear(wallet).append(h('div', { class: 'mb-wh' }, h('small', {}, '💵 내 지갑'), h('b', {}, m + '만'), diff ? h('em', { class: diff > 0 ? 'up' : 'down' }, (diff > 0 ? '+' : '') + diff + '만') : ''),
           h('div', { class: 'mb-bills' }, m <= 0 ? h('small', {}, '텅 비었어요…') : [[50, 'b50'], [10, 'b10'], [5, 'b5'], [1, 'b1']].map(([v, c]) => { const k = Math.floor(left / v); left -= k * v; const show = Math.min(k, 5);
             return k ? h('span', { class: 'mb-stack', title: v + '만 원 ' + k + '장' }, Array.from({ length: show }, (_, j) => h('i', { class: 'mb-bill ' + c, style: { '--j': j } }, j === show - 1 ? h('b', {}, String(v)) : '')), h('em', {}, '×' + k)) : ''; })));
-        if (diff) { wallet.classList.remove('up', 'down'); void wallet.offsetWidth; wallet.classList.add(diff > 0 ? 'up' : 'down'); } walletM = m; } }
+        if (diff) { wallet.classList.remove('up', 'down'); void wallet.offsetWidth; wallet.classList.add(diff > 0 ? 'up' : 'down'); clearTimeout(wallet._t); wallet._t = setTimeout(() => { const e = wallet.querySelector('.mb-wh em'); if (e) e.remove(); }, 5000); } walletM = m; } }
     if (arr(s.out)[me] && s.win == null) {   // 💸 파산: 재기 문제(A) 또는 나가기(D)를 고른다 — 차례와 상관없이
       const rv = arr(s.rv)[me]; quiz.classList.add('on');
       if (rv === 0) quiz.append(h('div', { class: 'mb-qt' }, '💸 파산했어요!'), h('small', {}, '어떻게 할까요?'),
@@ -172,7 +182,7 @@ export function mount({ onMove, onLeave }) {
       const z = s.qz, q = pickQ(ctx.qs, z.qi), mine = ctx.canPlay, send = v => onMove({ k: 'ans', ok: check(q, v) ? 1 : 0, a: q.a });
       const body = h('div', { class: 'mb-qt' }); body.innerHTML = (q.v || '') + q.t;
       const inp = h('input', { class: 'inp', autocomplete: 'off', inputmode: /^[\d\s./-]+$/.test(q.a) ? 'decimal' : 'text', placeholder: q.h ? '초성: ' + q.h : '답 쓰기', 'aria-label': '답' });
-      quiz.append(...[h('small', {}, z.why === 'build' ? '🔨 맞히면 ' + TILES[z.i].name + '에 건물을 지어요' : '🎫 맞힐 때마다 통행료 ' + OFF + '% 할인 · 지금 ' + z.off + '% · 남은 문제 ' + z.left), body,
+      quiz.append(...[h('small', {}, z.why === 'build' ? '🔨 맞히면 ' + TILES[z.i].name + '에 건물을 지어요' : '🎫 ' + TILES[z.i].name + ' 통행료 ' + toll(z.i, arr(s.lv)[z.i]) + '만 · 맞힐 때마다 ' + OFF + '% 할인 · 지금 ' + z.off + '% · 남은 문제 ' + z.left), body,
         !mine ? h('p', { class: 'mb-wait' }, ctx.names[s.turn] + ' 푸는 중…')
           : q.o ? h('div', { class: 'mb-opts' }, Object.values(q.o).map(o => { const b = h('button', { class: 'btn', type: 'button', onclick: () => send(o) }); b.innerHTML = o; return b; }))
             : h('form', { class: 'mb-ans', onsubmit: e => { e.preventDefault(); if (inp.value.trim()) send(inp.value); } }, inp, h('button', { class: 'btn gold', type: 'submit' }, '확인')),
