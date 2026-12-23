@@ -465,3 +465,20 @@ button.un-card { cursor: pointer; } button.un-card:disabled { filter: brightness
 }
 /* 윷놀이 테이블판: 천이 TV 보다 좁아서 윷판 + 오른쪽 칸이 천 밖으로 넘쳤다 → 윷판을 천 너비에 맞춘다 */
 @media (min-width: 761px) { .pt-tbl .yt { grid-template-columns: auto minmax(240px, 1fr); gap: 12px 14px; width: 100%; } .pt-tbl .yt-board { width: min(calc(100dvh - 400px), calc(100vw - 760px), 620px); min-width: 0; } .pt-tbl .yt-side { min-width: 0; } }
+/* ── 부루마블: 내 지갑(지폐) · 살까요? 는 가운데 ── */
+.mb-wallet { display: grid; gap: 6px; padding: 8px 12px 10px; border-radius: 14px; background: var(--pn); border: 1.5px solid var(--pn-line); color: var(--cream); box-shadow: 0 6px 12px rgba(0, 0, 0, .35); } .mb-wallet[hidden] { display: none; }
+.mb-wh { display: flex; align-items: baseline; gap: 8px; } .mb-wh small { font-weight: 800; opacity: .85; } .mb-wh > b { font-family: var(--display); font-weight: 400; font-size: 1.5rem; color: #ffd94a; margin-left: auto; } .mb-wh em { font-style: normal; font-weight: 800; font-size: .9rem; border-radius: 99px; padding: 1px 8px; } .mb-wh em.up { background: #1f7a48; } .mb-wh em.down { background: #a3331f; }
+.mb-bills { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; min-height: 58px; }
+.mb-stack { position: relative; display: inline-flex; align-items: flex-end; height: 58px; padding-right: 2px; } .mb-stack em { font-style: normal; font-weight: 800; font-size: 1rem; margin-left: 6px; align-self: center; }
+.mb-bill { display: grid; place-items: center; width: 74px; height: 40px; border-radius: 6px; border: 1.5px solid rgba(0, 0, 0, .45); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); margin-left: -64px; transform: translateY(calc(var(--j) * -4px)) rotate(calc((var(--j) - 2) * 1.5deg)); position: relative; background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .6) 0 13px, transparent 13.5px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .16) 0 2px, transparent 2px 6px); }
+.mb-bill:first-child { margin-left: 0; } .mb-bill { outline: 1.5px solid rgba(255, 255, 255, .45); outline-offset: -5px; } .mb-bill b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; color: #2b2540; line-height: 1; }
+.mb-bill.b50 { background-color: #b58be6; } .mb-bill.b10 { background-color: #6cc98a; } .mb-bill.b5 { background-color: #f0b14a; } .mb-bill.b1 { background-color: #7fb6ee; }
+.mb-wallet.up { animation: mbwal .6s; } .mb-wallet.down { animation: mbwal .6s; } @keyframes mbwal { 30% { transform: scale(1.07); box-shadow: 0 0 0 3px #ffd94a, 0 6px 12px rgba(0, 0, 0, .35); } }
+.mb-ask { font-family: var(--title); font-weight: 400; font-size: 1.25rem; width: 100%; text-align: center; color: #ffd94a; }
+@media (min-width: 761px) {
+  .tbl.g-marble:not(.sim) .mb-wallet { position: absolute; z-index: 3; right: 16px; bottom: 16px; width: min(360px, 34%); min-height: 118px; }
+  .tbl.g-marble:not(.sim) .mb-ctl { bottom: 146px; }   /* 주사위 단추는 지갑 위에 */
+  .tbl.g-marble:not(.sim) .mb-ctl.mid { right: auto; bottom: auto; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(460px, 62%); padding: 18px 18px 16px; gap: 12px; z-index: 5; border: 2.5px solid var(--gold, #f6c445); box-shadow: 0 0 0 5px rgba(0, 0, 0, .25), 0 20px 36px rgba(0, 0, 0, .55); animation: mbmid .3s cubic-bezier(.2, 1.4, .4, 1); }
+  .tbl.g-marble:not(.sim) .mb-ctl.mid .mb-ask { font-size: 1.7rem; } .tbl.g-marble:not(.sim) .mb-ctl.mid .mb-q { font-size: 1.1rem; width: 100%; text-align: center; } .tbl.g-marble:not(.sim) .mb-ctl.mid .btn { min-height: 56px; font-size: 1.15rem; }
+}
+@keyframes mbmid { from { transform: translate(-50%, -50%) scale(.7); opacity: 0; } }

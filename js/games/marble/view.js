@@ -13,9 +13,9 @@ const xy = i => { const m = N - 1, k = i % 24, s = Math.floor(k / m), o = k % m,
   return s === 0 ? [e - o * SZ, e] : s === 1 ? [-e, e - o * SZ] : s === 2 ? [-e + o * SZ, -e] : [e, -e + o * SZ]; };
 
 export function mount({ onMove, onLeave }) {
-  const stage = h('div', { class: 'mb-stage' }), log = h('div', { class: 'mb-log', 'aria-live': 'polite' }), ctl = h('div', { class: 'mb-ctl' }), quiz = h('div', { class: 'mb-quiz' }), keyCard = h('div', { class: 'mb-key', hidden: true, 'aria-live': 'polite' }); let keyN = -1, keyT = 0, seenN = -1;
+  const stage = h('div', { class: 'mb-stage' }), log = h('div', { class: 'mb-log', 'aria-live': 'polite' }), ctl = h('div', { class: 'mb-ctl' }), quiz = h('div', { class: 'mb-quiz' }), keyCard = h('div', { class: 'mb-key', hidden: true, 'aria-live': 'polite' }), wallet = h('div', { class: 'mb-wallet', hidden: true }); let walletM = null; let keyN = -1, keyT = 0, seenN = -1;
   const reset = h('button', { class: 'mb-reset', type: 'button', title: '처음 각도로', onclick: () => { if (G) { Object.assign(G.orb, { th: Math.PI / 4, ph: 0.77, zoom: 1 }); G.setCam(); } } }, '↺ 처음 각도');
-  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, reset, h('small', { class: 'mb-tip' }, '한 손가락: 돌리기·기울이기 · 두 손가락: 확대'), quiz, keyCard), log, ctl);
+  const el = h('div', { class: 'mb' }, h('div', { class: 'mb-wrap' }, stage, reset, h('small', { class: 'mb-tip' }, '한 손가락: 돌리기·기울이기 · 두 손가락: 확대'), quiz, keyCard), log, ctl, wallet);
   let T = null, G = null, S = null, C = null, lastN = -1;
   import('../../../vendor/three.module.min.js').then(m => { T = m; try { G = build(); if (S) paint(); } catch (e) { console.warn('[3d]', e); stage.textContent = '이 기기에서는 3D 판을 켤 수 없어요. 아래 글과 단추로 할 수 있어요.'; } });
 
@@ -123,7 +123,7 @@ export function mount({ onMove, onLeave }) {
   }
   // 받은 상태를 차례대로 보여 준다(2026-12-23): 주사위가 멈추고 말이 도착한 뒤에야 그 수의 글·단추(살까요? 등)가 뜨고, 그다음 수는 그 뒤에 시작한다
   // — 예전에는 상태가 오는 대로 바로 그려서, 말이 가는 중에 '살까요?'가 뜨고 다음 사람(봇) 말이 같이 움직였다
-  ctl.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => clear(ctl), 0); });   // 누른 단추는 바로 치운다(두 번 누르기 방지 — 수가 안 들어갔으면 1초 안에 다시 뜬다)
+  ctl.addEventListener('click', e => { const bt = e.target.closest('button'); if (bt && ctl.contains(bt)) clear(ctl); });   // 단, 누르자마자 새 단추가 그려졌으면(누른 단추가 이미 화면에 없으면) 건드리지 않는다 — 안 그러면 방금 뜬 '지을까요?'를 지워 버린다   // 누른 단추는 바로 치운다(두 번 누르기 방지)
   const Q = []; let cur = null, shown = true, restUntil = 0, lastKey = '', due = 0;   // due: 느린 기기에서 움직임이 너무 오래 걸리면 기다리지 않고 보여 준다
   const busy = () => !!G && (G.roll > 0 || G.hold > 0 || G.pawns.some(p => p && p.at !== p.to));
   function pump() {
@@ -145,6 +145,14 @@ export function mount({ onMove, onLeave }) {
     const me = ctx.seat, i = arr(s.pos)[me], t = TILES[i];
     log.textContent = s.log || (s.n ? '' : '주사위를 굴려 세계를 한 바퀴! 땅을 사고, 문제를 맞혀 건물을 지으면 통행료를 받아요.');
     clear(ctl); clear(quiz); quiz.classList.toggle('on', s.ph === 'quiz' && s.win == null);
+    ctl.classList.toggle('mid', !!ctx.canPlay && s.win == null && (s.ph === 'buy' || s.ph === 'build'));   // 살까요? · 지을까요? 는 가운데에 크게(오른쪽 아래에서는 잘 안 보였다)
+    // 💵 내 지갑: 가진 돈을 지폐(50만 · 10만 · 5만 · 1만)로 보여 준다
+    { const m = me >= 0 && !arr(s.out)[me] ? Math.round(arr(s.money)[me] || 0) : null; wallet.hidden = m == null;
+      if (m != null && m !== walletM) { let left = Math.max(0, m); const diff = walletM == null ? 0 : m - walletM;
+        clear(wallet).append(h('div', { class: 'mb-wh' }, h('small', {}, '💵 내 지갑'), h('b', {}, m + '만'), diff ? h('em', { class: diff > 0 ? 'up' : 'down' }, (diff > 0 ? '+' : '') + diff + '만') : ''),
+          h('div', { class: 'mb-bills' }, m <= 0 ? h('small', {}, '텅 비었어요…') : [[50, 'b50'], [10, 'b10'], [5, 'b5'], [1, 'b1']].map(([v, c]) => { const k = Math.floor(left / v); left -= k * v; const show = Math.min(k, 5);
+            return k ? h('span', { class: 'mb-stack', title: v + '만 원 ' + k + '장' }, Array.from({ length: show }, (_, j) => h('i', { class: 'mb-bill ' + c, style: { '--j': j } }, j === show - 1 ? h('b', {}, String(v)) : '')), h('em', {}, '×' + k)) : ''; })));
+        if (diff) { wallet.classList.remove('up', 'down'); void wallet.offsetWidth; wallet.classList.add(diff > 0 ? 'up' : 'down'); } walletM = m; } }
     if (arr(s.out)[me] && s.win == null) {   // 💸 파산: 재기 문제(A) 또는 나가기(D)를 고른다 — 차례와 상관없이
       const rv = arr(s.rv)[me]; quiz.classList.add('on');
       if (rv === 0) quiz.append(h('div', { class: 'mb-qt' }, '💸 파산했어요!'), h('small', {}, '어떻게 할까요?'),
@@ -174,10 +182,10 @@ export function mount({ onMove, onLeave }) {
     }
     if (!ctx.canPlay) return;
     if (s.ph === 'roll') ctl.append(h('button', { class: 'btn gold big', type: 'button', onclick: () => onMove({ k: 'roll' }) }, arr(s.isl)[me] > 0 ? '🏝️ 무인도에서 쉬기' : '🎲 주사위 굴리기'));
-    else if (s.ph === 'buy') ctl.append(h('span', { class: 'mb-q' }, t.flag + ' ' + t.name + ' · 값 ' + t.price + '만 · 통행료 ' + toll(i, 0) + '만'),
+    else if (s.ph === 'buy') ctl.append(h('b', { class: 'mb-ask' }, t.flag + ' ' + t.name + '에 도착! 살까요?'), h('span', { class: 'mb-q' }, '값 ' + t.price + '만 · 통행료 ' + toll(i, 0) + '만'),
       h('button', { class: 'btn gold', type: 'button', onclick: () => onMove({ k: 'yes' }) }, '🏠 살래요'), h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'no' }) }, '그냥 지나가기'));
     else { const lv = arr(s.lv)[i], money = arr(s.money)[me], free = arr(s.miss)[me] >= 3, have = [1, 2, 3].filter(k => hasB(lv, k)).map(k => BUILD[k]).join('·');   // 별장·빌딩·호텔 — 한 땅에 종류별로 하나씩, 올 때마다 하나
-      ctl.append(h('span', { class: 'mb-q' }, t.flag + ' ' + t.name + (have ? ' · 지은 것: ' + have : '') + ' · ' + (free ? '🔨 이번엔 문제 없이 지어요' : '📝 문제를 맞히면 지어요')),
+      ctl.append(h('b', { class: 'mb-ask' }, t.flag + ' ' + t.name + '에 건물을 지을까요?'), h('span', { class: 'mb-q' }, (have ? '지은 것: ' + have + ' · ' : '') + (free ? '🔨 이번엔 문제 없이 지어요' : '📝 문제를 맞히면 지어요')),
         h('div', { class: 'mb-builds' }, [1, 2, 3].map(k => { const c = cost(i, k), done = hasB(lv, k); return h('button', { class: 'btn gold mb-build', type: 'button', disabled: done || money < c, onclick: () => onMove({ k: 'yes', lv: k }) }, h('b', {}, ['', '🏠', '🏢', '🏨'][k] + ' ' + BUILD[k]), h('small', {}, done ? '지었어요 ✔' : c + '만 · 통행료 +' + (toll(i, lv | (1 << (k - 1))) - toll(i, lv)) + '만')); })),
         h('button', { class: 'btn', type: 'button', onclick: () => onMove({ k: 'no' }) }, '안 지을래요')); }
   }

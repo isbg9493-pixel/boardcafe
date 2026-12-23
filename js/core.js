@@ -48,7 +48,7 @@ export const GAMES = {
   seven: { id: 'seven', cat: 'card', name: '플립 7', icon: '🃏', sub: '한 장 더? 멈춰? 같은 숫자가 나오면 꽝!', min: 2, max: 6, tm: 1, hint: '내 차례! 한 장 더 받거나 멈춰요', rules: seven, party: true },
   six: { id: 'six', cat: 'card', name: '젝스님트', icon: '🐮', sub: '여섯 번째 카드가 되면 줄을 가져가요', min: 2, max: 8, tm: 1.5, hint: '카드 한 장을 골라요', rules: six, party: true },
   mask: { id: 'mask', cat: 'board', name: '에메랄드 스컬', icon: '🎭', sub: '주사위로 피라미드를 쌓고, 결과를 예측해요', min: 2, max: 6, tm: 1.5, hint: '판 아래 단추를 눌러요', rules: mask, party: true },
-  marble: { id: 'marble', botMs: s => (s.mvd ? 5200 : 2600), cat: 'board', name: '부루마블', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 판 아래 단추를 눌러요', rules: marble },
+  marble: { id: 'marble', botMs: s => (s.mvd ? 5200 : 2600), cat: 'board', name: '부루마블', icon: '🌍', sub: '세계 수도를 돌며 땅을 사고, 문제를 맞혀 건물을 지어요 (3D)', min: 2, max: 4, tm: 1.5, hint: '내 차례! 단추를 눌러요', rules: marble },
 };
 export const SEATC = ['#ff6a4d', '#ffc21a', '#36d99a', '#6f8cff', '#c77dff', '#ff8fc0'];   // 자리 색
 export const secOf = (cafe, g) => Math.round(cfgOf(cafe).sec * (GAMES[g].tm || 1));
