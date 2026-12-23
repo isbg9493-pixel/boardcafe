@@ -41,37 +41,43 @@ export const cfgOf = cafe => Object.assign({}, DEFAULT_CFG, (cafe && cafe.cfg) |
 export const seatsOf = t => Object.entries(t.u || {}).sort((a, b) => a[1] - b[1]).map(e => e[0]);
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/* ---------- 자유 큐 ----------
-   q/{g}/w/{uid} = { at, last }  기다리는 사람(last = 방금 같이 한 상대)
-   q/{g}/m/{uid} = tid           상대가 정해짐 → 그 테이블로 간다
-   둘을 한 transaction 으로 바꿔서 동시에 눌러도 한 사람이 두 테이블에 잡히지 않는다. */
-// 테이블이 짜였으면 { tid, uids }(나 포함), 아니면 대기 줄에 서고 null.
-// 2명 게임: 기다리는 사람이 있으면 바로(방금 한 상대는 피함 — relax 면 받는다). 여러 명 게임: max 명이 차면 바로, relax(오래 기다림)면 min 명만 돼도 연다
-export async function seekMatch(api, code, g, last, relax) {
-  const G = GAMES[g]; let made = null;
-  const r = await api.tx(P(code, 'q/' + g), q => {
-    made = null;
-    q = q || {};
-    const w = q.w || {}, m = q.m || {}, me = api.uid;
-    if (m[me]) return;                                   // 이미 누가 나를 잡았다
-    const others = Object.keys(w).filter(u => u !== me && !m[u]).sort((a, b) => (w[a].at || 0) - (w[b].at || 0));
-    let pick = null;
-    if (G.max === 2) { const p = others.find(u => u !== last && w[u].last !== me) || (relax ? others[0] : null); if (p) pick = [p]; }
-    else if (others.length + 1 >= G.max) pick = others.slice(0, G.max - 1);
-    else if (relax && others.length + 1 >= G.min) pick = others;
-    if (pick) {
-      const tid = newId(), uids = [...pick, me];
-      for (const u of uids) { delete w[u]; m[u] = tid; }
-      made = { tid, uids };
-    } else {
-      if (w[me]) return;                                 // 이미 줄 서 있다
-      w[me] = { at: api.now(), last: last || '' };
-    }
-    return { w, m };
-  }, false);   // 꼭 false: 기기에 미리 적용하면(낡은 줄을 보고 짠 결과) m/{나} 가 잠깐 생겨 없는 테이블로 들어갔다가 8초 뒤 다시 줄을 서게 된다(2026-12-23 실제 교실에서 생긴 일)
-  return r && r.committed ? made : null;
+/* ---------- 방(자유 매칭 · 2026-12-23 부터) ----------
+   q/{g}/r/{rid} = { at, host: 방장 uid, u: { uid: { n 이름, r 준비(1/0), at } } }   방장은 늘 준비된 것으로 친다
+   q/{g}/m/{uid} = tid   시작됨 → 그 테이블로 간다(리그전·팀전 라운드 배정도 같은 자리)
+   먼저 「방 만들기」를 누른 사람이 방장. 다른 친구는 대기실에 보이는 방을 골라 들어가 「준비 완료」.
+   모두 준비되고 사람이 꽉 차면 저절로, 덜 찼어도 min 명 이상이면 방장이 「시작」을 눌러 시작한다. 테이블은 방장 기기가 만든다.
+   들어가기·준비는 transaction(기기에 미리 적용하지 않음 — 미리 적용하면 낡은 정보로 '들어간 것처럼' 보인다). 방이 없으면 null 을 돌려준다(undefined 는 서버 확인 없이 취소되므로). */
+const RP = (code, g, rid) => P(code, 'q/' + g + '/r/' + rid);
+export const roomUids = room => Object.entries((room && room.u) || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0) || (a[0] < b[0] ? -1 : 1)).map(e => e[0]);
+export const roomReady = (g, room) => { const us = roomUids(room); return !!room && us.length >= GAMES[g].min && us.every(u => u === room.host || room.u[u].r); };
+export const roomFull = (g, room) => roomUids(room).length >= GAMES[g].max;
+export async function makeRoom(api, code, g, name) {
+  const rid = newId();
+  await api.set(RP(code, g, rid), { at: api.now(), host: api.uid, u: { [api.uid]: { n: name || '친구', r: 1, at: api.now() } } });
+  return rid;
 }
-export const leaveQueue = (api, code, g) => api.remove(P(code, 'q/' + g + '/w/' + api.uid));
+// 들어갔으면 true. 방이 없어졌거나 꽉 찼으면 false
+export async function joinRoom(api, code, g, rid, name) {
+  let ok = false;
+  await api.tx(RP(code, g, rid), room => {
+    ok = false;
+    if (!room || !room.host || !room.u) return null;
+    if (!room.u[api.uid]) { if (Object.keys(room.u).length >= GAMES[g].max) return room; room.u[api.uid] = { n: name || '친구', r: 0, at: api.now() }; }
+    ok = true; return room;
+  }, false);
+  return ok;
+}
+export const readyRoom = (api, code, g, rid, on) => api.tx(RP(code, g, rid), room => { if (!room || !room.host || !room.u) return null; if (room.u[api.uid]) room.u[api.uid].r = on ? 1 : 0; return room; }, false);
+// 방장이 나가면 방이 없어진다
+export const leaveRoom = (api, code, g, rid, room) => api.remove(room && room.host === api.uid ? RP(code, g, rid) : RP(code, g, rid) + '/u/' + api.uid);
+// 방장 기기: 테이블을 만들고, 방을 치우면서 모두에게 테이블 번호를 알린다
+export async function startRoom(api, code, g, rid, room) {
+  if (!room || room.host !== api.uid || !roomReady(g, room)) return null;
+  const uids = roomUids(room), tid = await openTable(api, code, g, uids, uids.map(u => room.u[u].n), { md: 'free' }), up = { ['r/' + rid]: null };
+  for (const u of uids) up['m/' + u] = tid;
+  await api.update(P(code, 'q/' + g), up);
+  return tid;
+}
 
 /* ---------- 테이블 ----------
    tables/{tid} = { g, md(free|league|team), rd?, at, u: { uid: 자리 }, nm: [자리별 이름], s: 게임 상태 + ta(이 차례가 시작된 서버 시각) } */

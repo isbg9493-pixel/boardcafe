@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as R from '../js/games/four/rules.js';
 import { botMove, botCount } from '../js/core.js';
-import { P, GAMES, seekMatch, openTable, play, endTable, saveResult, rank, board, teamBoard, pairUp, groupUp, seatsOf, myPts } from '../js/core.js';
+import { P, GAMES, makeRoom, joinRoom, readyRoom, leaveRoom, startRoom, roomReady, roomFull, roomUids, openTable, play, endTable, saveResult, rank, board, teamBoard, pairUp, groupUp, seatsOf, myPts } from '../js/core.js';
 import * as D from '../js/games/dobble/rules.js';
 import * as V from '../js/games/davinci/rules.js';
 import { placePts } from '../js/games/place.js';
@@ -42,16 +42,26 @@ assert.equal(R.move(s, 0, 3), null); assert.deepEqual(R.validCols(s.b), [0, 1, 2
 { const pat = ['1122112', '2211221', '1122112', '2211221', '1122112', '2211221'].join('');   // 미리 만든 판에 줄이 없는지
   for (let i = 0; i < 42; i++) assert.equal(R.findLine(pat, i) && R.findLine(pat, i).length >= 4 ? 'x' : null, null); }
 
-// 2. 큐: 다섯 명이 차례로 → 2판 + 1명 대기
-const C = '1234', U = ['a', 'b', 'c', 'd', 'e'].map(api), made = [];
-for (const u of U) { const m = await seekMatch(u, C, 'four', '', false); if (m) { made.push(m); await openTable(u, C, 'four', m.uids, m.uids, { tid: m.tid }); } }
-assert.equal(made.length, 2);
+// 2. 방: 방장이 방을 만들고 → 친구가 골라 들어와 준비 → 시작(테이블은 방장 기기가 만든다)
+const C = '1234', U = ['a', 'b', 'c', 'd', 'e'].map(api);
+const room = (g, rid) => getAt(P(C, 'q/' + g + '/r/' + rid));
+const r1 = await makeRoom(U[0], C, 'four', '가'); assert.equal(room('four', r1).host, 'a'); assert.ok(!roomReady('four', room('four', r1)), '혼자서는 시작 못 함');
+assert.equal(await startRoom(U[0], C, 'four', r1, room('four', r1)), null);
+assert.equal(await joinRoom(U[1], C, 'four', r1, '나'), true); assert.equal(await joinRoom(U[1], C, 'four', r1, '나'), true, '이미 들어와 있으면 그대로');
+assert.equal(await joinRoom(U[4], C, 'four', r1, '마'), false, '꽉 찬 방'); assert.deepEqual(roomUids(room('four', r1)), ['a', 'b']); assert.ok(roomFull('four', room('four', r1)));
+assert.ok(!roomReady('four', room('four', r1)), '준비 전'); assert.equal(await startRoom(U[0], C, 'four', r1, room('four', r1)), null);
+await readyRoom(U[1], C, 'four', r1, true); assert.ok(roomReady('four', room('four', r1))); assert.equal(await startRoom(U[1], C, 'four', r1, room('four', r1)), null, '방장만 시작');
+await readyRoom(U[1], C, 'four', r1, false); assert.ok(!roomReady('four', room('four', r1)), '준비 취소'); await readyRoom(U[1], C, 'four', r1, true);
+const tidA = await startRoom(U[0], C, 'four', r1, room('four', r1)); assert.ok(tidA); assert.equal(room('four', r1), undefined, '시작하면 방은 사라진다');
+const r2 = await makeRoom(U[2], C, 'four', '다'); await joinRoom(U[3], C, 'four', r2, '라'); await readyRoom(U[3], C, 'four', r2, true); await startRoom(U[2], C, 'four', r2, room('four', r2));
 let q = getAt(P(C, 'q/four'));
-assert.deepEqual(Object.keys(q.w), ['e']); assert.equal(Object.keys(q.m).length, 4);
-assert.equal(q.m.a, q.m.b); assert.equal(q.m.c, q.m.d); assert.notEqual(q.m.a, q.m.c);
-assert.equal(await seekMatch(U[4], C, 'four', '', false), null, '이미 줄 선 사람은 그대로');
-// 이미 잡힌 사람은 또 못 잡힌다
-assert.equal(await seekMatch(U[0], C, 'four', '', false), null);
+assert.equal(Object.keys(q.m).length, 4); assert.equal(q.m.a, q.m.b); assert.equal(q.m.c, q.m.d); assert.notEqual(q.m.a, q.m.c); assert.equal(q.m.a, tidA);
+assert.deepEqual(Object.values(getAt(P(C, 'tables/' + tidA)).nm).sort(), ['가', '나']);
+// 없어진 방: 들어가기 실패 · 준비를 눌러도 방이 되살아나지 않는다
+assert.equal(await joinRoom(U[4], C, 'four', r1, '마'), false); await readyRoom(U[4], C, 'four', r1, true); assert.equal(room('four', r1), undefined);
+// 친구가 나가면 그 친구만 빠지고, 방장이 나가면 방이 없어진다
+const r3 = await makeRoom(U[4], C, 'four', '마'); await joinRoom(U[0], C, 'four', r3, '가'); await leaveRoom(U[0], C, 'four', r3, room('four', r3)); assert.deepEqual(roomUids(room('four', r3)), ['e']);
+await joinRoom(U[0], C, 'four', r3, '가'); await leaveRoom(U[4], C, 'four', r3, room('four', r3)); assert.equal(room('four', r3), undefined);
 // 3. 한 판 두기 → 결과 → 순위
 const tid = q.m.a, t0 = getAt(P(C, 'tables/' + tid)), [p0, p1] = seatsOf(t0), A0 = api(p0), A1 = api(p1);
 assert.equal((await play(A1, C, tid, 'four', 1, 0)).committed, false, '뒷사람이 먼저 못 둔다');
@@ -70,14 +80,6 @@ const res = getAt(P(C, 'res')); assert.equal(Object.keys(res).length, 2);
 const sc = rank(res); assert.equal(sc[p0].pt, 3); assert.equal(sc[p1].l, 1); assert.equal(sc[x1].w, 1); assert.equal(sc[x0].pt, 0);
 const players = Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((u, i) => [u, { n: u, on: true, t: i % 2 }]));
 const rows = board(sc, players); assert.equal(rows.length, 5); assert.equal(rows[0].pt, 3); assert.equal(rows.at(-1).pt, 0);
-// 4. 방금 한 상대는 피한다 → 6초 뒤(relax)에는 만난다
-setAt(P(C, 'q/four'), null);
-assert.equal(await seekMatch(api('a'), C, 'four', 'b', false), null);
-assert.equal(await seekMatch(api('b'), C, 'four', 'a', false), null, '방금 한 상대뿐이면 기다린다');
-const m3 = await seekMatch(api('c'), C, 'four', 'd', false); assert.ok(m3 && ['a', 'b'].includes(m3.uids[0]), '새 사람은 바로 만난다');
-setAt(P(C, 'q/four'), null);
-await seekMatch(api('a'), C, 'four', 'b', false);
-assert.deepEqual((await seekMatch(api('b'), C, 'four', 'a', true)).uids, ['a', 'b']);
 // 5. 라운드 짝짓기
 let pr = pairUp(['a', 'b', 'c', 'd', 'e'], null); assert.equal(pr.pairs.length, 2); assert.equal(pr.rest.length, 1);
 for (let i = 0; i < 30; i++) { pr = pairUp(['a', 'b', 'c', 'd'], { r: { p: ['a', 'b'] }, r2: { p: ['c', 'd'] } }); assert.ok(!pr.pairs.some(p => p.slice().sort().join('') === 'ab'), '이미 만난 짝은 뒤로'); }
@@ -115,14 +117,12 @@ for (const n of [2, 3, 4]) { const v = V.init(n); assert.equal(v.hands.length, n
 // 저절로 두기만으로도 판이 끝난다(끊긴 친구가 있어도 멈추지 않는다) · JSON 을 거쳐도(빈 배열이 사라져도) 된다
 for (const n of [2, 3, 4]) { let v = V.init(n), k = 0; while (v.win == null) { v = JSON.parse(JSON.stringify(v)); if (!v.pool.length) delete v.pool; if (!v.ord.length) delete v.ord; const t = V.turn(v); v = V.move(v, t, V.auto(v, t)); assert.ok(v, 'auto 수는 늘 둘 수 있다'); assert.ok(++k < 2000); }
   assert.equal(v.pts.length, n); assert.equal(Math.max(...v.pts), 3); assert.equal(v.out.filter(o => !o).length, 1); }
-// 9. 여러 명 큐: 3명 모여도 max(6) 전에는 기다리고, 오래 기다리면 모인 사람끼리 / max 가 차면 바로
-setAt(P(C, 'q/dobble'), null);
-for (const u of ['a', 'b', 'c']) assert.equal(await seekMatch(api(u), C, 'dobble', '', false), null);
-const mm = await seekMatch(api('a'), C, 'dobble', '', true); assert.deepEqual(mm.uids.slice().sort(), ['a', 'b', 'c']);
-assert.equal(Object.keys(getAt(P(C, 'q/dobble/m'))).length, 3); assert.equal(Object.keys(getAt(P(C, 'q/dobble/w')) || {}).length, 0);
-setAt(P(C, 'q/davinci'), null);
-for (const u of ['a', 'b', 'c']) assert.equal(await seekMatch(api(u), C, 'davinci', '', false), null);
-assert.equal((await seekMatch(api('d'), C, 'davinci', '', false)).uids.length, 4, '4명이 차면 바로 시작');
+// 9. 여러 명 방: min(2) 명이 준비되면 방장이 시작할 수 있고, max 가 차면 더 못 들어온다
+{ const rid = await makeRoom(api('a'), C, 'davinci', '가'); for (const u of ['b', 'c', 'd']) assert.equal(await joinRoom(api(u), C, 'davinci', rid, u), true);
+  assert.equal(await joinRoom(api('e'), C, 'davinci', rid, 'e'), false, '4명이 차면 못 들어옴'); for (const u of ['b', 'c']) await readyRoom(api(u), C, 'davinci', rid, true);
+  assert.ok(!roomReady('davinci', room('davinci', rid)), '한 명이라도 준비 안 하면 시작 못 함'); await readyRoom(api('d'), C, 'davinci', rid, true);
+  const t = await startRoom(api('a'), C, 'davinci', rid, room('davinci', rid)); assert.equal(Object.keys(getAt(P(C, 'tables/' + t)).u).length, 4); assert.equal(Object.keys(getAt(P(C, 'q/davinci/m'))).length, 4);
+  const r2 = await makeRoom(api('a'), C, 'dobble', '가'); await joinRoom(api('b'), C, 'dobble', r2, '나'); await readyRoom(api('b'), C, 'dobble', r2, true); assert.ok(roomReady('dobble', room('dobble', r2)) && !roomFull('dobble', room('dobble', r2)), '덜 찼어도 방장이 시작할 수 있다'); }
 // 여러 명 판 열기 → 결과에 자리별 승점
 const t9 = await openTable(api('a'), C, 'dobble', ['a', 'b', 'c'], ['가', '나', '다'], { tid: 't9' });
 let T9 = getAt(P(C, 'tables/t9')); assert.equal(Object.keys(T9.u).length, 3); assert.equal(T9.s.h.length, 3);
