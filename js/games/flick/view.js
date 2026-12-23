@@ -1,4 +1,4 @@
-// 튕기기 화면(알까기 · 병뚜껑 축구가 같이 쓴다) — canvas 에 판과 원판을 그리고, 내 원판을 뒤로 당겼다 놓으면 onMove({ i, vx, vy })
+// 튕기기 화면(알까기가 쓴다 — 병뚜껑 축구는 2026-12-23 뺌, 벽·골 처리는 phys.js 에 남아 있다) — canvas 에 판과 원판을 그리고, 내 원판을 뒤로 당겼다 놓으면 onMove({ i, vx, vy })
 // 계산은 규칙이 한다. 여기서는 방금 튕긴 것(s.last)을 같은 물리(phys.js)로 다시 돌려 움직임을 보여 준 뒤, 받은 상태(s)대로 놓는다.
 // kind = { W, H, pad(판 둘레 여백), world, radius(o), mass(o), mine(d, seat)(내가 튕길 수 있는 원판인가), board(g, k)(판 그리기), flip(자리 1 은 판을 돌려서 본다) }
 import { h, sfx } from '../../util.js';

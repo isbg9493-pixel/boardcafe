@@ -17,8 +17,6 @@
 "js/games/blocks/view.js",
 "js/games/bluff/rules.js",
 "js/games/bluff/view.js",
-"js/games/capsoc/rules.js",
-"js/games/capsoc/view.js",
 "js/games/davinci/rules.js",
 "js/games/davinci/view.js",
 "js/games/dobble/rules.js",

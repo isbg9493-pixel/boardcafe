@@ -11,7 +11,6 @@ import { mount as baseball } from './baseball/view.js';
 import { mount as bluff } from './bluff/view.js';
 import { mount as rummy } from './rummy/view.js';
 import { mount as alkkagi } from './alkkagi/view.js';
-import { mount as capsoc } from './capsoc/view.js';
 import { mount as halli } from './halli/view.js';
 import { mountYut, mountBingo, mountSeven, mountSix, mountMask, howTo, YUT_GUIDE, YUT_TIPS, BINGO_GUIDE, BINGO_TIPS, SEVEN_GUIDE, SEVEN_TIPS, SIX_GUIDE, SIX_TIPS, MASK_GUIDE, MASK_TIPS } from '../party/view.js';
 import { FILL } from './bingo/rules.js';
@@ -30,7 +29,7 @@ function partyView(g, make, shape) {
   };
 }
 export const VIEWS = {
-  four, dobble, davinci, blocks, quest, marble, baseball, bluff, rummy, alkkagi, capsoc, halli,
+  four, dobble, davinci, blocks, quest, marble, baseball, bluff, rummy, alkkagi, halli,
   yut: partyView('yut', onMove => mountYut({ onMove })),
   seven: partyView('seven', onMove => mountSeven({ onMove })),
   mask: partyView('mask', onMove => mountMask({ onMove })),
