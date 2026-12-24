@@ -76,7 +76,7 @@ async function logout() { if (!(await ask('로그아웃할까요? 카페는 그�
 
 function welcome() {
   clear(app).append(h('div', { class: 'center-box' }, h('div', { class: 'panel narrow intro h-wel' },
-    h('div', { class: 'h-wel-art' }, Object.values(GAMES).map(g => h('span', { class: 'g-' + g.id }, h('img', { src: 'img/box/' + g.id + '.svg?v=2', alt: g.name })))),
+    h('div', { class: 'h-wel-art' }, Object.values(GAMES).map(g => h('span', { class: 'g-' + g.id }, h('img', { src: 'img/box/' + g.id + '.svg?v=4', alt: '' })))),
     h('h1', {}, '☕ 우리 반 보드게임 카페'),
     h('p', { class: 'hint' }, '카페를 열면 번호와 QR이 나와요. 학생들은 아이패드로 들어와서 방을 만들거나 친구 방에 들어가 게임을 해요.'),
     H.api.user && !H.api.user.anon || H.api.demo ? [H.api.demo ? null : h('p', { class: 'h-who' }, '👤 ', h('b', {}, H.api.user.name || '선생님'), ' ', h('small', {}, H.api.user.email)),
@@ -197,7 +197,7 @@ function draw() {
 }
 
 // 게임 상자 그림(다 같이 하는 게임 다섯 가지는 그림 대신 이모지)
-const boxArt = G => (G.party || G.emo ? h('i', { class: 'emo-art' }, G.icon) : h('img', { src: 'img/box/' + G.id + '.svg?v=2', alt: '' }));
+const boxArt = G => h('img', { src: 'img/box/' + G.id + '.svg?v=4', alt: '' });   // 다 같이 하는 게임 다섯도 그림이 있다(2026-12-24 — 그림이 없어 들어가기 화면에서 깨져 보였다)
 
 /* ---------- 🏫 학급 단체전(테이블 게임): 반 전체가 팀으로 나눠 이 화면(TV) 한 판에서. 자리 = 팀, 차례인 팀은 팀원 누구나 자기 아이패드로 둔다 ---------- */
 function setupClass() {

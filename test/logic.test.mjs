@@ -457,6 +457,8 @@ for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, l
   [r, K] = draw('bday', base()); assert.equal(r.money[0], MB.START + K[3]); assert.equal(r.money[1], MB.START - K[3]);
   const old = MB.init(2); delete old.esc; delete old.free; old.pos[0] = 1; assert.ok(draw('esc', old)[0].esc[0] === 1, '예전 판(보관 칸 없음)도 이어서 된다');
 }
+// 26. 게임마다 상자 그림이 있다(없으면 들어가기 화면에서 깨진 그림으로 보인다)
+{ const fs = await import('node:fs'); for (const g of Object.keys(GAMES)) assert.ok(fs.existsSync(new URL('../img/box/' + g + '.svg', import.meta.url)), g + ' 상자 그림 없음'); }
 console.log('✅ logic tests passed');
 
 // 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음
