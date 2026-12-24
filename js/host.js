@@ -172,7 +172,10 @@ function draw() {
       h('p', {}, h('b', {}, H.cafe.qlabel || '기본 문제(두 자리 × 한 자리)'), H.cafe.qs ? ' · ' + Object.keys(H.cafe.qs).length + '문제' : ''),
       h('button', { class: 'btn small', onclick: pickQs }, '문제 고르기')),
     h('section', { class: 'panel' }, h('h3', {}, '🚪 내가 없을 때'),
-      h('div', { class: 'chips' }, [[false, '🔒 문 닫기'], [true, '🔓 열어 두기']].map(([v, n]) => h('button', { class: 'chip hmode' + (!!c.stay === v ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { stay: v || null }) }, n))),
+      h('div', { class: 'chips' }, [[false, '🔒 문 닫기'], [true, '🔓 열어 두기']].map(([v, n]) => h('button', { class: 'chip hmode' + (!!c.stay === v ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { stay: v || null, pass: v || null }) }, n))),
+      // 🎟️ 자율 카페는 기본으로 '이용권 있어야'(체크보드 MKL 상점의 ☕ 보드게임 카페 이용권 — 선생님이 승인한 게임·시간만)
+      c.stay ? h('div', { class: 'chips' }, [[true, '🎟️ 이용권 있어야'], [false, '🙌 누구나']].map(([v, n]) => h('button', { class: 'chip hmode' + (!!c.pass === v ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { pass: v || null }) }, n))) : null,
+      c.stay && c.pass ? h('p', { class: 'hint' }, '🎟️ 체크보드에서 승인한 이용권이 있는 학생만, 이용권에 적힌 게임을 적힌 시간에 할 수 있어요. 학생은 체크보드 이름과 비밀번호로 본인 확인을 해요. (자유 매칭일 때만 — 내가 수업에서 쓸 때는 「누구나」로 바꿔요.)') : null,
       h('p', { class: 'hint' }, c.stay ? '자율 카페: 이 화면을 꺼도 문이 열려 있어요. 학생끼리 자유 매칭과 봇전을 할 수 있어요(리그전·팀전은 이 화면이 있어야 해요). 끝낼 때 「문 닫기」를 눌러요.' : '이 화면을 끄면(또는 인터넷이 끊기면) 카페 문이 저절로 닫혀요. 하던 판은 끝까지 하고, 새 판은 못 시작해요. 다시 켜면 문이 열려요.')),
     h('section', { class: 'panel' }, h('h3', {}, '한 수 시간'),
       h('div', { class: 'chips' }, [10, 20, 30].map(n => h('button', { class: 'chip sm' + (c.sec === n ? ' on' : ''), onclick: () => H.api.update(path('cfg'), { sec: n }) }, n + '초'))),

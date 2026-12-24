@@ -12,6 +12,7 @@ import * as M from './party/mask.js';
 import * as V from './party/seven.js';
 import * as Y from './party/yut.js';
 import * as B from './party/bingo.js';
+import { connectHub, dayStr, hmStr, myPasses, passState, passFor, nextFlip } from './pass.js';
 const app = $('#app');
 const ME = {
   api: null, code: '', name: '', cafe: { status: 'open', cfg: null }, players: {}, res: {}, rooms: {}, m: {},
@@ -36,7 +37,9 @@ async function start() {
   const host = await ME.api.get(path('hostUid')).catch(() => null);
   if (!host) return intro(code + '번 카페를 찾지 못했어요. 번호를 다시 확인해요.');
   const saved = store('bc_me_' + code);
-  if (saved) join(saved); else nameForm();
+  // 🎟️ 이용권이 필요한 자율 카페: 처음 오는 기기는 닉네임 대신 체크보드 이름 + 비밀번호로 들어온다
+  const c0 = await ME.api.get(path('cfg')).catch(() => null) || {};
+  if (saved) join(saved); else if (c0.stay && c0.pass) idForm(true); else nameForm();
 }
 
 // 들어가기 화면 틀: 나무 탁자 위에 놓인 보드게임 상자 뚜껑
@@ -83,7 +86,7 @@ async function join(name) {
   // 끊기면 '나감' 표시, 다시 붙으면 '있음' (와이파이가 잠깐 끊겼다 붙는 일이 흔하다)
   api.onConn(on => { if (!on) return; api.onDisconnectSet(mine + '/on', false); api.update(mine, { on: true }); });
   api.on(path('status'), v => { ME.cafe.status = v || 'closed'; draw(); });
-  api.on(path('cfg'), v => { ME.cafe.cfg = v; draw(); });
+  api.on(path('cfg'), v => { ME.cafe.cfg = v; if (needPass()) initPass(); draw(); });
   api.on(path('players'), v => { ME.players = v || {}; if (!ME.players[api.uid]) return kicked(); draw(); });
   api.on(path('res'), v => { ME.res = v || {}; draw(); });
   api.on(path('qs'), v => { ME.qs = v || null; });
@@ -99,6 +102,66 @@ async function join(name) {
   if (there && ME.phase !== 'table') enterTable(tb, null);
   else draw();
 }
+/* ---------- 🎟️ 이용권(체크보드 MKL 상점) — 자율 카페에서만 ---------- */
+// PASS: hub(체크보드 연결) · sid(본인 확인한 학생) · all(오늘 이용권 전부) · st: ''(아직) | 'wait' | 'ok' | 'err'
+const PASS = { hub: null, sid: '', all: {}, st: '', day: '', timer: 0 };
+const needPass = () => { const c = cfg(); return !!(c.stay && c.pass) && c.mode === 'free'; };
+const mine = () => myPasses(PASS.all, PASS.sid);
+const okGame = g => !needPass() || !!passFor(mine(), g, hmStr());
+const noPass = () => toast('🎟️ 지금 쓸 수 있는 이용권이 없어요');
+async function initPass() {
+  if (PASS.st) return; PASS.st = 'wait';
+  try {
+    PASS.hub = await connectHub(); PASS.sid = await PASS.hub.me() || ''; PASS.day = dayStr();
+    PASS.hub.onPasses(PASS.day, v => { PASS.all = v || {}; PASS.st = v ? 'ok' : 'err'; passTick(); draw(); });
+  } catch (e) { console.warn('[pass]', e); PASS.st = 'err'; draw(); }
+}
+// 이용권이 열리고 닫히는 시각에 대기실을 다시 그린다(날이 바뀌면 새로 고침)
+function passTick() {
+  clearTimeout(PASS.timer);
+  const ms = nextFlip(mine()); if (ms) PASS.timer = setTimeout(() => { if (dayStr() !== PASS.day) return location.reload(); passTick(); draw(); }, ms);
+}
+// 본인 확인: 체크보드 명단에서 이름 → 비밀번호 4자리. first = 카페에 처음 들어오는 길(끝나면 그 이름으로 입장)
+async function idForm(first) {
+  door(h('div', { class: 'logo spin' }, '🎟️'), h('h2', {}, '명단을 불러오는 중…'));
+  let hub, list;
+  try { hub = await connectHub(); list = await hub.roster(); } catch (e) { console.warn('[pass]', e); list = null; }
+  const back = () => (first ? nameForm() : draw());
+  if (!list || !list.length) return door(h('h2', {}, '체크보드에 연결하지 못했어요'), h('p', { class: 'hint' }, '와이파이를 확인하고 다시 해 봐요.'), h('button', { class: 'btn gold big wide', onclick: () => idForm(first) }, '다시 하기'), first ? h('button', { class: 'btn wide', onclick: nameForm }, '이름만 쓰고 구경하기') : h('button', { class: 'btn wide', onclick: back }, '돌아가기'));
+  const pick = () => door(h('p', { class: 'lid-kicker' }, '🎟️ 이용권 확인'), h('h1', {}, '내 이름을 골라요'),
+    h('div', { class: 'id-list' }, list.map(r => h('button', { class: 'id-btn', type: 'button', onclick: () => pin(r) }, h('small', {}, String(r.no)), r.name))),
+    h('p', { class: 'hint' }, '체크보드에서 쓰는 내 이름이에요.'), first ? h('button', { class: 'btn wide', onclick: nameForm }, '이용권 없이 구경하기') : h('button', { class: 'btn wide', onclick: back }, '돌아가기'));
+  const pin = r => {
+    const inp = h('input', { class: 'inp big tag', type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'off', placeholder: '● ● ● ●', 'aria-label': '체크보드 비밀번호 4자리' });
+    const msg = h('p', { class: 'hint' }, '체크보드에 들어갈 때 쓰는 비밀번호 4자리예요.');
+    const go = async e => {
+      e.preventDefault(); const v = inp.value.replace(/\D/g, ''); if (v.length !== 4) return toast('숫자 4자리를 넣어요'); unlockAudio();
+      const r2 = await hub.login(r.sid, v).catch(() => 'bad');
+      if (r2 === 'nopin') { msg.className = 'warn'; msg.textContent = '체크보드에서 비밀번호를 먼저 정해요. 그다음에 다시 와요.'; return; }
+      if (r2 !== 'ok') { msg.className = 'warn'; msg.textContent = '비밀번호가 달라요. 다시 넣어 봐요.'; inp.value = ''; inp.focus(); return; }
+      PASS.sid = r.sid; ME.name = r.name; store('bc_me_' + ME.code, r.name);
+      if (first) return join(r.name);
+      ME.api.update(path('players/' + ME.api.uid), { n: r.name }).catch(() => { }); passTick(); draw();
+    };
+    door(h('p', { class: 'lid-kicker' }, '🎟️ 이용권 확인'), h('h1', {}, r.name),
+      h('form', { class: 'lid-form', onsubmit: go }, h('label', { class: 'lid-label' }, '체크보드 비밀번호'), inp, msg, h('button', { class: 'btn gold big wide', type: 'submit' }, '확인'), h('button', { class: 'btn wide', type: 'button', onclick: pick }, '← 이름 다시 고르기')));
+    setTimeout(() => inp.focus(), 30);
+  };
+  pick();
+}
+// 대기실 맨 위 안내판: 본인 확인 단추 또는 오늘 내 이용권(지금 쓸 수 있는지·몇 시에 열리는지)
+function passPanel() {
+  const box = (...k) => h('section', { class: 'panel pass' }, h('h3', {}, '🎟️ 이용권 카페'), k);
+  if (PASS.st === 'err') return box(h('p', { class: 'warn' }, '이용권을 확인하지 못했어요. 와이파이를 확인하고 새로 고침 해 봐요.'));
+  if (PASS.st !== 'ok') return box(h('p', { class: 'hint' }, '이용권을 확인하는 중…'));
+  if (!PASS.sid) return box(h('p', {}, '지금은 ', h('b', {}, '이용권이 있는 친구만'), ' 게임을 할 수 있어요. 먼저 내가 누구인지 확인해요.'), h('button', { class: 'btn gold', onclick: () => idForm(false) }, '🎟️ 내 이름 확인하기'));
+  const list = mine(), hm = hmStr(), ST = { on: '✅ 지금 할 수 있어요', soon: '⏳ 아직이에요', done: '끝났어요' };
+  if (!list.length) return box(h('p', {}, h('b', {}, ME.name), ' 친구는 오늘 쓸 수 있는 이용권이 없어요.'), h('p', { class: 'hint' }, '체크보드 💰 MKL 상점에서 「☕ 보드게임 카페 이용권」을 사고, 선생님 승인을 받아요. 친구가 나를 함께할 친구로 골라도 돼요.'));
+  return box(h('div', { class: 'pass-list' }, list.map(p => { const st = passState(p, hm), g = GAMES[p.g] || { icon: '🎲', name: p.g };
+    return h('div', { class: 'pass-tk ' + st }, h('b', {}, g.icon + ' ' + g.name), h('span', {}, (p.sn ? p.sn + ' ' : '') + p.from + ' ~ ' + p.to), h('em', {}, st === 'soon' ? '⏳ ' + p.from + '에 열려요' : ST[st])); })),
+    h('p', { class: 'hint' }, '이용권에 적힌 게임만, 적힌 시간에만 할 수 있어요. 하던 판은 끝까지 해도 돼요.'));
+}
+
 function kicked() { store('bc_me_' + ME.code, null); location.href = 'index.html?c=' + ME.code + keep(); }
 
 /* ---------- 대기실 ---------- */
@@ -117,14 +180,16 @@ function draw() {
     c.mode === 'team' && me.t != null ? h('span', { class: 'tchip', style: { '--tc': teamColor(me.t, c.teamN) } }, '우리 팀: ' + (me.t + 1) + '팀') : null);
   const cat = c.mode === 'free' ? ME.cat || 'all' : 'all', inCat = g => cat === 'all' || (' ' + (g.cat || '') + ' ').includes(' ' + cat + ' ');
   const tabs = c.mode === 'free' ? h('div', { class: 'cats', role: 'tablist' }, CATS.map(([id, nm]) => h('button', { class: 'cat' + (cat === id ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': cat === id ? 'true' : 'false', onclick: () => { ME.cat = id; draw(); } }, nm, h('small', {}, String(Object.values(GAMES).filter(g => id === 'all' || (' ' + (g.cat || '') + ' ').includes(' ' + id + ' ')).length))))) : null;
-  const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).filter(inCat).map(g => {
-    const now = c.mode !== 'free' && c.game === g.id, rooms = c.mode === 'free' ? roomList(g.id) : [];
-    return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') },
+  const np = needPass(), ok = {}; Object.keys(GAMES).forEach(g => { ok[g] = !np || okGame(g); });
+  const shelf = h('div', { class: 'shelf' }, Object.values(GAMES).filter(inCat).sort((a, b) => ok[b.id] - ok[a.id]).map(g => {   // 이용권 카페에서는 할 수 있는 게임이 앞에
+    const now = c.mode !== 'free' && c.game === g.id, rooms = c.mode === 'free' && ok[g.id] ? roomList(g.id) : [];
+    return h('div', { class: 'gbox g-' + g.id + (now ? ' now' : '') + (ok[g.id] ? '' : ' locked') },
       h('div', { class: 'gbox-art' }, h('img', { src: 'img/box/' + g.id + '.svg?v=4', alt: '', draggable: 'false' }), h('em', {}, '👥 ' + peopleText(g))),
       h('div', { class: 'gbox-tx' }, h('h2', {}, g.name), h('p', {}, g.sub)),
       h('div', { class: 'gbox-sub' }, h('button', { class: 'btn small gbox-bot', onclick: g.party ? partyHow(g.id) : () => openGuide(g.id, VIEWS) }, g.party ? '📖 방법 보기' : '🦉 방법 보기'),
-        c.mode === 'free' && !g.nobot ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null),   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
-      c.mode === 'free' ? [rooms.length ? h('div', { class: 'gbox-rooms' }, rooms.map(roomBtn)) : null, h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); openRoom(g.id); } }, '🚪 방 만들기')]
+        c.mode === 'free' && !g.nobot && ok[g.id] ? h('button', { class: 'btn small gbox-bot', onclick: () => { unlockAudio(); playBots(g.id); } }, '🤖 봇과 하기') : null),   // 리그전·팀전 중에는 라운드 배정에서 빠지지 않게 숨긴다
+      !ok[g.id] ? h('p', { class: 'gbox-wait' }, '🎟️ 이용권이 있어야 해요')
+        : c.mode === 'free' ? [rooms.length ? h('div', { class: 'gbox-rooms' }, rooms.map(roomBtn)) : null, h('button', { class: 'btn gold wide', onclick: () => { unlockAudio(); openRoom(g.id); } }, '🚪 방 만들기')]
         : h('p', { class: 'gbox-wait' }, now ? '⏳ 라운드 시작을 기다려요' : '이번 라운드 게임이 아니에요'));
   }));
   // 다 같이 하는 게임: 선생님이 TV(진행 화면)에서 시작하면 모두 그 게임으로 들어간다 — 여기서는 어떤 게임이 있는지만 보여 준다
@@ -132,9 +197,9 @@ function draw() {
   const pshelf = h('div', { class: 'pshelf' }, PARTY.map(([id, ic, nm, sub]) => h('div', { class: 'pbox p-' + id }, h('div', { class: 'pbox-art' }, h('i', {}, ic), h('em', {}, '📺 TV · 반 전체')), h('div', { class: 'pbox-tx' }, h('h3', {}, nm), h('p', {}, sub)))));
   const sec = (t, sub) => h('h2', { class: 'lobby-h' }, t, h('small', {}, sub));
   // 지금 열려 있는 방을 맨 위에 모아 보여 준다 — 친구 방을 골라 들어가기 쉽게
-  const all = c.mode === 'free' ? Object.keys(GAMES).flatMap(roomList) : [];
+  const all = c.mode === 'free' ? Object.keys(GAMES).filter(g => ok[g]).flatMap(roomList) : [];
   const openRooms = all.length ? h('section', { class: 'panel rooms' }, h('h3', {}, '🚪 친구를 기다리는 방 ' + all.length + '개'), h('div', { class: 'rooms-list' }, all.map(r => roomBtn(r, true)))) : null;
-  clear(app).append(top, h('main', { class: 'lobby' }, banner, openRooms, sec('테이블 게임 (' + Object.keys(GAMES).length + '종)', ' — 방을 만들거나 봇과 겨뤄요'), tabs, shelf,
+  clear(app).append(top, h('main', { class: 'lobby' }, np ? passPanel() : banner, openRooms, sec('테이블 게임 (' + Object.keys(GAMES).length + '종)', ' — 방을 만들거나 봇과 겨뤄요'), tabs, shelf,
     sec('학급 단체전', ' — 선생님이 TV에서 시작하면 반 전체가 함께 해요(위의 테이블 게임도 팀으로 나눠 단체전을 할 수 있어요)'), pshelf, c.mode === 'team' ? teamPanel() : null, rankPanel(), friendsPanel()));
 }
 
@@ -181,13 +246,13 @@ function friendsPanel() {
 const roomRef = (g, rid) => path('q/' + g + '/r/' + rid);
 const canRoom = () => ME.phase === 'lobby' && cfg().mode === 'free' && ME.cafe.status === 'open' && !ME.opening;
 async function openRoom(g) {
-  if (!canRoom()) return; ME.opening = true;
+  if (!canRoom()) return; if (!okGame(g)) return noPass(); ME.opening = true;
   try { const rid = await makeRoom(ME.api, ME.code, g, ME.name); ME.api.onDisconnectSet(roomRef(g, rid), null); if (ME.phase === 'lobby') { ME.phase = 'room'; ME.room = { g, rid }; ME.g = g; } else ME.api.remove(roomRef(g, rid)).catch(() => { }); }
   catch (e) { console.warn('[room]', e); toast('방을 만들지 못했어요. 다시 눌러 봐요'); }
   ME.opening = false; draw();
 }
 async function enterRoom(g, rid) {
-  if (!canRoom()) return; ME.opening = true;
+  if (!canRoom()) return; if (!okGame(g)) return noPass(); ME.opening = true;
   try {
     if (await joinRoom(ME.api, ME.code, g, rid, ME.name)) { ME.api.onDisconnectSet(roomRef(g, rid) + '/u/' + ME.api.uid, null); if (ME.phase === 'lobby') { ME.phase = 'room'; ME.room = { g, rid }; ME.g = g; } }
     else toast('방이 꽉 찼거나 없어졌어요. 다른 방을 골라요');
@@ -219,6 +284,7 @@ function roomChanged(g) {
 
 // 🤖 봇전: 나 혼자 + 봇으로 테이블을 연다(순위표에는 안 들어간다). 봇의 수는 내 기기가 대신 둔다
 async function playBots(g) {
+  if (!okGame(g)) return noPass();
   if (ME.phase !== 'lobby' || ME.cafe.status !== 'open' || ME.opening) return;   // 여는 동안 또 눌러도 판이 하나만 생기게
   const tid = newId(); ME.opening = true;
   try { await openTable(ME.api, ME.code, g, [ME.api.uid], [ME.name], { tid, md: 'bot', bots: botCount(GAMES[g]) }); if (ME.phase === 'lobby') enterTable(tid, null); else ME.api.remove(path('tables/' + tid)).catch(() => { }); }

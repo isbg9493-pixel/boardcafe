@@ -469,6 +469,22 @@ for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, l
   assert.equal(MK.move(R, 1, { k: 'ready' }, 3600), null); assert.equal(M.allBet(Object.assign({}, R.p, { rd: [0, 1, 1] })), true);
   const R2 = MK.move(R, 0, { k: 'roll', force: true }, 4000); assert.ok(R2); if (R2.p.ph === 'roll' || R2.p.ph === 'place') assert.ok(M.betDone(R2.p, 1), '예측 끝은 이번 차례 내내 간다');
   assert.equal(MK.bots(S, [1, 2], 2000), undefined, '사람이 굴릴 차례면 봇 대기와 상관없다'); }
+// 28. 🎟️ 이용권(체크보드 연동): 내 이용권 고르기 · 지금/아직/끝 · 게임별 열림 · 다음에 바뀌는 시각 · 체크보드의 게임 표와 최소 인원이 같은지
+{
+  const { myPasses, passState, passFor, nextFlip } = await import('../js/pass.js');
+  const all = { a: { g: 'four', from: '12:40', to: '13:10', o: 's01', m: { s01: true, s02: true } }, b: { g: 'uno', from: '09:00', to: '09:20', o: 's03', m: { s03: true, s01: true } }, c: { g: 'halli', from: '12:40', to: '13:10', o: 's05', m: { s05: true } }, bad: { g: 'four' } };
+  const m1 = myPasses(all, 's01');
+  assert.deepEqual(m1.map(p => p.id), ['b', 'a']); assert.equal(myPasses(all, 's09').length, 0); assert.equal(myPasses(all, '').length, 0); assert.equal(myPasses(null, 's01').length, 0);
+  assert.equal(passState(m1[1], '12:39'), 'soon'); assert.equal(passState(m1[1], '12:40'), 'on'); assert.equal(passState(m1[1], '13:09'), 'on'); assert.equal(passState(m1[1], '13:10'), 'done');
+  assert.ok(passFor(m1, 'four', '12:50')); assert.equal(passFor(m1, 'four', '13:10'), null); assert.equal(passFor(m1, 'uno', '12:50'), null); assert.equal(passFor(m1, 'halli', '12:50'), null);
+  const at = new Date(2026, 11, 24, 12, 30, 0);
+  assert.ok(Math.abs(nextFlip(m1, at) - 600500) < 5); assert.equal(nextFlip(m1, new Date(2026, 11, 24, 13, 10, 0)), 0);
+  const fs = await import('node:fs');
+  for (const f of ['../classcheck/js/bank.js', '../../classcheck/js/bank.js'].map(x => new URL('../' + x, import.meta.url))) if (fs.existsSync(f)) {
+    const src = fs.readFileSync(f, 'utf8'), rows = [...src.matchAll(/\['([a-z0-9]+)', '[^']+', '[^']+', (\d+)\]/g)].map(m => [m[1], +m[2]]);
+    assert.equal(rows.length, Object.keys(GAMES).length, '체크보드 CAFE_GAMES 와 게임 수가 다름'); for (const [id, min] of rows) assert.equal(GAMES[id] && GAMES[id].min, min, '체크보드 CAFE_GAMES 최소 인원: ' + id);
+  }
+}
 console.log('✅ logic tests passed');
 
 // 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음

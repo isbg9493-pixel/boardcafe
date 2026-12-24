@@ -62,6 +62,7 @@
 "js/party/six.js",
 "js/party/view.js",
 "js/party/yut.js",
+"js/pass.js",
 "js/student.js",
 "js/util.js"
 ]
