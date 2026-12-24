@@ -14,7 +14,15 @@ export function move(S, seat, mv, now) {
 export const turn = S => (S.p.ph === 'out' ? -1 : S.p.turn || 0);
 export const auto = S => { const a = M.auto(S.p); return a ? a.mv : null; };
 export const tick = (S, now) => (S.p.ph === 'out' && now > (S.ta || 0) + NEXT_MS ? { k: 'next' } : null);
-export const bots = S => (S.p.ph === 'out' ? null : undefined);   // 결과 화면은 tick 이 넘긴다
+// 봇이 굴릴 차례: 사람 친구가 예측을 고르는 동안 기다린다(2026-12-24 — 2.2초 만에 굴려 버려서 예측을 고르다 말았다)
+// 처음 굴리기 전에는 예측 시간(bs 초)까지, 또 굴리기 전에는 7초까지. 사람들이 모두 끝냈으면(칩 2개 또는 「예측 끝」) 바로
+export const BET_WAIT = 7000;
+export function bots(S, list, now) {
+  const p = S.p; if (p.ph === 'out') return null;   // 결과 화면은 tick 이 넘긴다
+  const T = p.turn || 0; if (!list.includes(T) || !M.betOpen(p)) return undefined;
+  const waiting = Array.from({ length: p.n }, (_, i) => i).some(i => i !== T && !list.includes(i) && !M.betDone(p, i) && M.BET_ORDER.some(o => M.canBet(p, i, o)));
+  return waiting && now < (S.ta || 0) + (p.ph === 'bet' ? (p.bs || 15) * 1000 : BET_WAIT) ? null : undefined;
+}
 export const info = (S, seat) => (arr(S.p.pts)[seat] || 0) + '점' + ((arr(S.p.rr)[seat] || 0) ? ' · 🔄' + arr(S.p.rr)[seat] : '');
 export const stat = S => ['남은 점수 더미', '⚙ ' + (S.p.sup || 0)];
-export const hint = (S, seat) => (S.p.ph === 'out' ? '결과를 봐요. 곧 다음 사람 차례예요' : seat !== (S.p.turn || 0) ? '굴리기 전에 예측 칩을 걸 수 있어요' : '');
+export const hint = (S, seat) => (S.p.ph === 'out' ? '결과를 봐요. 곧 다음 사람 차례예요' : seat !== (S.p.turn || 0) ? (M.betOpen(S.p) && seat >= 0 && !M.betDone(S.p, seat) ? '예측 칩을 걸어요. 다 했으면 「예측 끝」!' : '굴리는 친구를 지켜봐요') : '');

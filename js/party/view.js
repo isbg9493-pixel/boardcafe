@@ -286,7 +286,9 @@ export function mountMask({ onMove }) {
     put(act, kids); act.className = 'mk-act' + (mine && s.ph !== 'out' && s.ph !== 'end' ? ' mine' : '') + (s.ph === 'out' ? ' out' : '');
     // 예측판
     const myBets = me >= 0 ? M.betsOf(s, me) : 2, player = !ctx.host && me >= 0 && me !== T;
-    put(bets, s.ph === 'dice' || s.ph === 'end' ? null : [h('h4', {}, '🔮 예측판', open && player ? h('small', {}, ' 내 칩 ' + (2 - myBets) + '개 남음') : null), M.BET_ORDER.map(o => { const list = bl.filter(b => b.o === o), n = BETN[o], ok = s.ph === 'out' && M.hit(o, s.out, s), can = player && M.canBet(s, me, o), full = M.slotsLeft(s, o) <= 0;
+    const done = me >= 0 && M.betDone(s, me), waitN = open ? Array.from({ length: s.n || 0 }, (_, i) => i).filter(i => i !== T && !M.betDone(s, i)).length : 0;
+    put(bets, s.ph === 'dice' || s.ph === 'end' ? null : [h('h4', {}, '🔮 예측판', open && player ? h('small', {}, done ? ' 예측 끝 ✔' : ' 내 칩 ' + (2 - myBets) + '개 남음') : open && waitN ? h('small', {}, ' 예측 중 ' + waitN + '명') : null),
+      open && player && !done ? h('button', { class: 'btn small mk-ready', type: 'button', onclick: () => onMove({ k: 'ready' }) }, myBets ? '✔ 예측 끝' : '✔ 이번엔 예측 안 해요') : null, M.BET_ORDER.map(o => { const list = bl.filter(b => b.o === o), n = BETN[o], ok = s.ph === 'out' && M.hit(o, s.out, s), can = player && M.canBet(s, me, o), full = M.slotsLeft(s, o) <= 0;
       const kids2 = [h('span', { class: 'mk-bn' }, n[0] + ' ', h('b', {}, n[1]), h('small', {}, n[2])), s.ph === 'out' ? h('span', { class: 'mk-bp' }, ok ? '⭕ 맞음' : '') : h('span', { class: 'mk-bp' }, full ? '자리 없음' : '+' + M.betPay(o, list.length)), h('span', { class: 'mk-chips' }, list.map((b, k) => h('i', { class: b.by === me ? 'me' : '', title: name(b.by) }, name(b.by).slice(0, 3), h('small', {}, '+' + M.betPay(o, k)))))];
       return can ? h('button', { class: 'mk-bet go', type: 'button', onclick: () => onMove({ k: 'bet', o }) }, kids2) : h('div', { class: 'mk-bet' + (ok ? ' hit' : s.ph === 'out' ? ' miss' : '') }, kids2); })]);
     const rk = M.ranking(s);

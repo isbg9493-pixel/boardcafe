@@ -29,7 +29,9 @@ export const canPlace = s => { const roll = A(s.roll), put = A(s.put), hi = s.hi
 export const canNose = s => (s.nose || 0) < 2 && A(s.put).some(d => d.v === 3 && !d.w);
 export const canAgain = s => ((s.rr && s.rr[s.turn]) || 0) > 0;
 export const betsOf = (s, seat) => A(s.bets).filter(b => b.by === seat).length;
-export const allBet = s => { for (let i = 0; i < s.n; i++) if (i !== s.turn && betsOf(s, i) < 2) return false; return true; };
+// 예측을 끝낸 사람: 칩 2개를 다 걸었거나 「예측 끝」을 눌렀다(rd — 이번 차례 동안)
+export const betDone = (s, i) => betsOf(s, i) >= 2 || !!(s.rd && s.rd[i]);
+export const allBet = s => { for (let i = 0; i < s.n; i++) if (i !== s.turn && !betDone(s, i)) return false; return true; };
 // 걸 수 있는 때: 굴리는 사람이 주사위를 쥐고 있을 때(처음 굴리기 전 · 또 굴리기 전)
 export const betOpen = s => !!s && (s.ph === 'bet' || s.ph === 'roll');
 export const slotsLeft = (s, o) => (s.n > 6 ? 99 : BETS[o].length - A(s.bets).filter(b => b.o === o).length);
@@ -80,11 +82,13 @@ export function move(s0, seat, mv, now, rnd = Math.random) {
   if (!s0 || !mv) return null;
   const s = JSON.parse(JSON.stringify(s0)), T = s.turn, fill = k => Array.from({ length: s.n }, (_, i) => (s0[k] && s0[k][i]) || 0); s.pts = fill('pts'); s.rr = fill('rr'); s.lt = fill('lt'); s.roll = A(s0.roll); s.put = A(s0.put); s.bets = A(s0.bets);
   s.cnt = (s.cnt || 0) + 1;
+  s.rd = fill('rd');
   if (mv.k === 'bet') { if (!canBet(s0, seat, mv.o)) return null; s.bets.push({ by: seat, o: mv.o }); return s; }
+  if (mv.k === 'ready') { if (!betOpen(s0) || seat === T || seat < 0 || seat >= s.n || s.rd[seat]) return null; s.rd[seat] = 1; return s; }   // 「예측 끝」— 나를 기다리지 않아도 돼요
   if (s.ph === 'dice') {
     if (seat !== T || mv.k !== 'dice' || COST[mv.n] == null || s.pts[T] < COST[mv.n]) return null;
     s.pts[T] -= COST[mv.n]; if (s.sup != null) s.sup += COST[mv.n]; s.lt[T] = s.tn || 1;
-    s.nd = mv.n; s.free = mv.n; s.put = []; s.roll = []; s.bets = []; s.hi = 0; s.nose = 0; s.rolls = 0; s.ph = 'bet'; s.ta = now || 0; return s;
+    s.nd = mv.n; s.free = mv.n; s.put = []; s.roll = []; s.bets = []; s.rd = Array(s.n).fill(0); s.hi = 0; s.nose = 0; s.rolls = 0; s.ph = 'bet'; s.ta = now || 0; return s;
   }
   if (s.ph === 'bet') {
     if (mv.k === 'roll' && seat === T && (mv.force || allBet(s) || (now || 0) >= (s.ta || 0) + s.bs * 1000)) return doRoll(s, now, rnd);

@@ -459,6 +459,16 @@ for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, l
 }
 // 26. 게임마다 상자 그림이 있다(없으면 들어가기 화면에서 깨진 그림으로 보인다)
 { const fs = await import('node:fs'); for (const g of Object.keys(GAMES)) assert.ok(fs.existsSync(new URL('../img/box/' + g + '.svg', import.meta.url)), g + ' 상자 그림 없음'); }
+// 27. 에메랄드 스컬: 「예측 끝」 · 봇은 사람이 예측을 고르는 동안 기다린다
+{ const M = await import('../js/party/mask.js'), MK = await import('../js/games/mask/rules.js');
+  let S = MK.init(3); S.ta = 1000; S = MK.move(S, 0, { k: 'dice', n: 3 }, 1000); assert.equal(S.p.ph, 'bet');
+  assert.equal(MK.bots(S, [0, 2], 1000 + 5000), null, '사람(자리 1)이 아직 고르는 중 → 봇은 기다린다');
+  assert.equal(MK.bots(S, [0, 2], 1000 + 15001), undefined, '예측 시간이 지나면 굴린다');
+  assert.equal(M.move(S.p, 0, { k: 'ready' }, 2000), null, '굴리는 사람은 예측 끝을 못 누른다');
+  const R = MK.move(S, 1, { k: 'ready' }, 3000); assert.ok(M.betDone(R.p, 1)); assert.equal(R.ta, 1000, '예측 끝을 눌러도 시계는 그대로'); assert.equal(MK.bots(R, [0, 2], 3500), undefined, '사람이 끝냈으면 바로');
+  assert.equal(MK.move(R, 1, { k: 'ready' }, 3600), null); assert.equal(M.allBet(Object.assign({}, R.p, { rd: [0, 1, 1] })), true);
+  const R2 = MK.move(R, 0, { k: 'roll', force: true }, 4000); assert.ok(R2); if (R2.p.ph === 'roll' || R2.p.ph === 'place') assert.ok(M.betDone(R2.p, 1), '예측 끝은 이번 차례 내내 간다');
+  assert.equal(MK.bots(S, [1, 2], 2000), undefined, '사람이 굴릴 차례면 봇 대기와 상관없다'); }
 console.log('✅ logic tests passed');
 
 // 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음
