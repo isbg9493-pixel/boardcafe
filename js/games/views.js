@@ -14,6 +14,7 @@ import { mount as alkkagi } from './alkkagi/view.js';
 import { mount as halli } from './halli/view.js';
 import { mount as quoridor } from './quoridor/view.js';
 import { mount as setg } from './setg/view.js';
+import { mount as dixit } from './dixit/view.js';
 import { mount as uno } from './uno/view.js';
 import { mount as lobo } from './lobo/view.js';
 import { mount as pharaoh } from './pharaoh/view.js';
@@ -39,7 +40,7 @@ function partyView(g, make, shape) {
 }
 export const VIEWS = {
   four: with3d('four', four, four3d), alkkagi: with3d('alkkagi', alkkagi, alkkagi3d), quoridor: with3d('quoridor', quoridor, quoridor3d),   // 3D 판(못 켜면 평면) — 「평면으로 보기」로 바꿀 수 있다
-  dobble, davinci, blocks, quest, marble, baseball, bluff, rummy, halli, setg, uno, lobo, pharaoh,
+  dobble, davinci, blocks, quest, marble, baseball, bluff, rummy, halli, setg, uno, lobo, pharaoh, dixit,
   yut: partyView('yut', onMove => mountYut({ onMove })),
   seven: partyView('seven', onMove => mountSeven({ onMove })),
   mask: partyView('mask', onMove => mountMask({ onMove })),

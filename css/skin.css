@@ -530,3 +530,30 @@ button.un-card { cursor: pointer; } button.un-card:disabled { filter: brightness
 @media (prefers-reduced-motion: reduce) { .coach.pop { animation: none; } }
 @media (max-width: 760px) { .coach { gap: 8px; padding: 6px 8px; } .coach-owl { width: 36px; height: 36px; font-size: 1.4rem; } .coach-tx b { font-size: .98rem; } .coach-tx span { font-size: .92rem; } .coach-x { width: 34px; height: 34px; } }
 @media (min-width: 761px) { .tbl.g-marble:not(.sim):has(.coach:not([hidden])) > .rail { top: 176px; } }   /* 부루마블은 이름표가 판 위에 떠 있어서, 룰마스터 줄만큼 내려 준다 */
+
+/* 🎨 딕싯 (2026-12-25): 힌트 판 · 펼친 카드 줄 · 내 손패. 카드는 2:3, 줄에 들어갈 만큼 크게(--cw 는 카드 수에 맞춰 줄어든다) */
+.dx { width: 100%; max-width: 1100px; display: grid; gap: 10px; justify-items: center; }
+.dx-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; background: var(--pn); color: var(--cream); border: 1.5px solid var(--pn-line); border-radius: 14px; padding: 8px 16px; max-width: 100%; }
+.dx-st { font-weight: 700; white-space: nowrap; } .dx-st b { color: var(--gold); }
+.dx-clue { margin: 0; font-family: var(--display); font-size: 1.6rem; color: #fff; word-break: keep-all; } .dx-clue.wait { font-family: inherit; font-size: 1rem; color: var(--cream); opacity: .9; }
+.dx-mid { display: grid; gap: 8px; justify-items: center; width: 100%; }
+.dx-who { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.dx-chip { background: rgba(255, 255, 255, .14); color: var(--cream); border-radius: 999px; padding: 4px 12px; font-weight: 700; } .dx-chip.ok { background: #2f9e6a; color: #fff; } .dx-chip.teller { background: var(--gold); color: var(--ink); }
+.dx-line, .dx-hand { display: flex; justify-content: center; gap: 10px; width: 100%; }
+.dx-line { --cw: clamp(84px, min(calc((100% - 60px) / 6), calc((100dvh - 420px) * .36)), 180px); } .dx-line.back { --cw: 56px; }
+.dx-hand { --cw: clamp(70px, min(calc((100% - 70px) / 7), calc((100dvh - 420px) * .26)), 140px); padding-top: 12px; border-top: 2px dashed rgba(255, 255, 255, .25); }
+.dx-card { position: relative; flex: none; width: var(--cw); aspect-ratio: 2 / 3; padding: 0; border: 3px solid #fff8e7; border-radius: 12px; overflow: visible; background: #fff8e7; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); transition: transform .15s; font: inherit; }
+.dx-card .dx-art { display: block; width: 100%; height: 100%; border-radius: 9px; }
+button.dx-card { cursor: pointer; } .dx-hand.my button.dx-card, .dx-line button.dx-card { box-shadow: 0 4px 0 rgba(0, 0, 0, .3), 0 0 0 3px rgba(246, 196, 69, .55); }
+.dx-card.sel { transform: translateY(-12px) scale(1.08); border-color: var(--gold); z-index: 2; box-shadow: 0 10px 18px rgba(0, 0, 0, .45), 0 0 0 4px var(--gold); }
+.dx-card.voted { border-color: #7fe0d0; } .dx-card.right { border-color: var(--gold); box-shadow: 0 0 0 5px var(--gold), 0 8px 16px rgba(0, 0, 0, .4); }
+.dx-back { width: 100%; height: 100%; border-radius: 9px; display: grid; place-items: center; font-family: var(--display); font-size: 1.4rem; color: #fff8e7; background: repeating-linear-gradient(45deg, #6a4fb0 0 8px, #5a3f9c 8px 16px); }
+.dx-no { position: absolute; left: -8px; top: -8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-weight: 800; font-size: .95rem; border: 2px solid #fff8e7; }
+.dx-tag { position: absolute; left: 4px; right: 4px; bottom: 4px; background: rgba(43, 37, 64, .88); color: #fff; border-radius: 8px; padding: 2px 4px; font-size: .82rem; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dx-tag.teller { background: var(--gold); color: var(--ink); }
+.dx-votes { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; } .dx-votes span { background: #7fe0d0; color: var(--ink); border-radius: 999px; padding: 0 7px; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.dx-gain { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 26px; color: var(--cream); font-weight: 700; } .dx-gain span { background: rgba(0, 0, 0, .28); border-radius: 999px; padding: 3px 12px; } .dx-gain .up b { color: var(--gold); }
+.dx-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; min-height: 48px; }
+.dx-todo { color: #fff; font-weight: 800; font-size: 1.08rem; } .dx-todo.wait { opacity: .8; font-weight: 600; }
+.dx-inp { width: min(340px, 70vw); font-size: 1.1rem; } .dx-act .btn { margin: 0; width: auto; min-height: 44px; padding: 8px 18px; }
+@media (max-width: 760px) { .dx-line, .dx-hand { gap: 6px; flex-wrap: wrap; } .dx-line { --cw: clamp(72px, 28vw, 120px); } .dx-hand { --cw: clamp(64px, 22vw, 96px); } .dx-clue { font-size: 1.25rem; } }
+@media (prefers-reduced-motion: reduce) { .dx-card { transition: none; } }

@@ -13,6 +13,7 @@ import * as alkkagi from './games/alkkagi/rules.js';
 import * as halli from './games/halli/rules.js';
 import * as quoridor from './games/quoridor/rules.js';
 import * as setg from './games/setg/rules.js';
+import * as dixit from './games/dixit/rules.js';
 import * as uno from './games/uno/rules.js';
 import * as lobo from './games/lobo/rules.js';
 import * as pharaoh from './games/pharaoh/rules.js';
@@ -38,6 +39,7 @@ export const GAMES = {
   halli: { id: 'halli', cat: 'quick card', name: '할리갈리', icon: '🔔', sub: '같은 과일이 딱 5개면 종을 쳐요!', min: 2, max: 6, tm: 0.4, hint: '내 차례! 카드를 뒤집어요', rules: halli },
   // 교사 추천 목록에서 고른 다섯(2026-12-23)
   quoridor: { id: 'quoridor', cat: 'think', name: '쿼리도', icon: '🧱', sub: '벽으로 길을 막고, 내 말을 건너편 끝까지!', min: 2, max: 2, tm: 1.5, hint: '내 차례! 말을 움직이거나 벽을 놓아요', rules: quoridor },
+  dixit: { id: 'dixit', cat: 'card', name: '딕싯', icon: '🎨', sub: '그림 한 장과 힌트 한마디. 이야기꾼의 카드를 찾아요', min: 3, max: 6, tm: 1, hint: '그림과 힌트를 잘 봐요', rules: dixit },
   setg: { id: 'setg', cat: 'quick', name: '세트', icon: '🔺', sub: '모두 같거나 모두 다른 카드 세 장을 먼저 찾아요!', min: 2, max: 6, tm: 3, hint: '세트가 되는 카드 세 장을 눌러요!', rules: setg },
   uno: { id: 'uno', cat: 'card', name: '우노', icon: '🟥', sub: '색이나 숫자가 같은 카드를 내서 손을 먼저 비워요', min: 2, max: 6, tm: 1, hint: '내 차례! 카드를 내거나 한 장 뽑아요', rules: uno },
   lobo: { id: 'lobo', cat: 'card math', name: '로보 77', icon: '🤖', sub: '카드를 내며 더해요. 11의 배수와 77은 피해요!', min: 2, max: 6, tm: 1, hint: '내 차례! 카드 한 장을 내요', rules: lobo },

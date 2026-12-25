@@ -12,6 +12,7 @@ import * as F from './games/four/rules.js';
 import { KINDS, loseAt } from './games/bluff/rules.js';
 import { isEvil, ROLE, need } from './games/quest/rules.js';
 import * as U from './games/rummy/rules.js';
+import * as DX from './games/dixit/rules.js';
 import { YUT_GUIDE, YUT_TIPS, BINGO_GUIDE, BINGO_TIPS, SEVEN_GUIDE, SEVEN_TIPS, SIX_GUIDE, SIX_TIPS, MASK_GUIDE, MASK_TIPS } from './party/view.js';
 
 const J = (name, a, b) => name + ((name.charCodeAt(name.length - 1) - 0xAC00) % 28 > 0 && /[가-힣]$/.test(name) ? a : b);   // 받침에 따라 조사 고르기(이/가 · 을/를)
@@ -140,6 +141,18 @@ export const HELP = {
     faq: [['벽은 어떻게 놓아요?', '아래 「가로 벽」이나 「세로 벽」을 누르고, 놓을 칸을 눌러요. 미리 보기가 나오면 한 번 더 눌러요.'], ['상대 말이 바로 앞에 있으면?', '뛰어넘을 수 있어요. 뒤가 벽이면 옆으로 비켜 가요.'], ['길을 다 막아도 돼요?', '안 돼요. 끝 줄까지 가는 길이 하나는 꼭 남아야 해요.'], ['벽은 몇 개예요?', '10개씩이에요. 다 쓰면 말만 움직일 수 있어요.'], ['대각선으로 가요?', '아니요. 위·아래·옆으로 한 칸씩만 가요.']],
     tip: (s, seat) => { const W = new Set(QD.walls(s)), P = QD.pos(s), me = QD.dist(W, P[seat][0], P[seat][1], seat), op = QD.dist(W, P[1 - seat][0], P[1 - seat][1], 1 - seat); return op < me ? '상대가 더 가까워요(' + op + '걸음). 상대 바로 앞에 벽을 놓아 돌아가게 해요.' : '내가 더 가까워요(' + me + '걸음). 가장 짧은 길로 가요. 벽은 아껴 둬요.'; },
     did: (mv, s, names, seat) => names[seat] + (mv.k === 'w' ? ' 벽을 놓았어요' : ' 말을 움직였어요'),
+  },
+  dixit: {
+    how: ['이야기꾼이 자기 그림 카드 한 장을 몰래 고르고, 그 그림에 어울리는 힌트를 말해요.', '나머지 친구는 힌트에 어울리는 자기 카드를 한 장 내요. 섞어서 펼친 뒤, 이야기꾼의 카드를 찾아 투표해요.', '모두 맞히거나 모두 틀리면 이야기꾼은 0점! 몇 명만 맞혀야 이야기꾼이 점수를 얻어요. 30점이 되면 끝나요.'],
+    faq: [['힌트는 어떻게 써요?', '낱말 하나도 되고 짧은 말도 돼요. 예: 「외로움」, 「학교 가기 싫은 날」, 「와!」. 그림에 보이는 것을 그대로 쓰면 너무 쉬워요.'], ['왜 너무 쉬우면 안 돼요?', '모두가 맞히면 이야기꾼은 0점이고 친구들만 2점씩 받아요. 아무도 못 맞혀도 0점이에요. 몇 명만 알아챌 만큼 알쏭달쏭해야 해요.'], ['이야기꾼이 아닐 때는 어떻게 점수를 얻어요?', '이야기꾼의 카드를 맞히면 3점이에요. 그리고 친구가 내 카드를 이야기꾼 카드인 줄 알고 고르면, 한 명마다 1점을 더 받아요.'], ['내 카드에 투표해도 돼요?', '안 돼요. 내가 낸 카드는 고를 수 없어요.'], ['세 명이 하면요?', '카드를 7장씩 받고, 이야기꾼이 아닌 친구는 카드를 2장씩 내요.'], ['언제 끝나요?', '누가 30점이 되거나, 새로 받을 카드가 모자라면 끝나요.']],
+    tip(s, seat) {
+      const st = s.st === seat;
+      if (s.ph === 'tell') return st ? '카드 한 장을 고르고 힌트를 써요. 그림에 보이는 것 말고, 그림을 보고 떠오르는 느낌이나 이야기를 써 봐요. 너무 쉬워도, 너무 어려워도 0점이에요.' : '이야기꾼이 힌트를 쓰고 있어요. 내 카드를 미리 살펴봐요.';
+      if (s.ph === 'give') return st ? '친구들이 내 힌트에 어울리는 카드를 고르고 있어요.' : DX.given(s, seat).length ? '카드를 냈어요. 다른 친구를 기다려요.' : '힌트 「' + s.clue + '」에 가장 어울리는 내 카드를 내요. 친구들이 내 카드를 이야기꾼 카드로 착각하면 점수를 받아요.';
+      if (s.ph === 'vote') return st ? '친구들이 내 카드를 찾고 있어요. 표정으로 들키지 않게!' : DX.voted(s, seat) != null ? '투표했어요. 결과를 기다려요.' : '힌트 「' + s.clue + '」를 다시 읽고, 이야기꾼이 냈을 것 같은 그림을 골라요. 내 카드는 고를 수 없어요.';
+      return '금빛 테두리가 이야기꾼의 카드예요. 누가 어떤 카드를 냈는지, 누가 어디에 투표했는지 봐요.';
+    },
+    did: (mv, s, nm, seat) => (mv.k === 'tell' ? iga(nm[seat]) + ' 카드 한 장을 엎어 놓고 힌트를 말했어요: 「' + s.clue + '」' : mv.k === 'give' ? iga(nm[seat]) + ' 힌트에 어울리는 카드를 냈어요.' + (s.ph === 'vote' ? ' 모두 냈으니 섞어서 펼쳐요!' : '') : mv.k === 'vote' ? iga(nm[seat]) + ' 투표했어요.' + (s.ph === 'show' ? ' 모두 골랐어요. 점수를 계산해요!' : '') : mv.k === 'fill' ? '시간이 다 돼서 남은 친구 것은 저절로 정해졌어요.' : '쓴 카드를 버리고 새 카드를 받아요. 다음 이야기꾼은 ' + nm[s.st] + '!'),
   },
   setg: {
     how: ['카드에는 네 가지가 있어요: 모양 · 색 · 개수 · 무늬.', '네 가지가 저마다 「모두 같거나, 모두 다른」 카드 세 장이 세트예요.', '세트를 먼저 찾아 세 장을 누르면 1점! 틀리면 1점을 잃어요.'],
@@ -308,6 +321,19 @@ export const GUIDE = {
       ['상대 말이 바로 앞에 있으면 뛰어넘을 수 있어요.']],
     words: [['벽', '말이 지나가지 못하게 막는 나무 막대예요.'], ['건너편', '내가 시작한 곳의 반대쪽이에요.'], ['돌아가다', '곧장 못 가고 먼 길로 가는 거예요.']],
   },
+  dixit: {
+    goal: '그림과 힌트로 점수를 모아요. 30점에 먼저 닿으면 이겨요.',
+    steps: [['한 명이 「이야기꾼」이 돼요. 이야기꾼은 돌아가면서 해요.'],
+      ['이야기꾼은 자기 카드 한 장을 몰래 고르고, 그 그림에 어울리는 힌트를 써요.', '⭕ 「혼자 남은 날」 「꿈속에서」 「두근두근」\n❌ 그림에 보이는 것을 그대로: 「파란 고래」'],
+      ['나머지 친구는 그 힌트에 어울리는 자기 카드를 한 장 내요. 이야기꾼 카드처럼 보이게 속이는 거예요.'],
+      ['낸 카드를 모두 섞어서 펼쳐요. 누가 어떤 카드를 냈는지는 몰라요.'],
+      ['이야기꾼이 아닌 친구는 「이야기꾼의 카드」라고 생각하는 그림에 투표해요. 내 카드는 고를 수 없어요.'],
+      ['몇 명만 맞히면: 이야기꾼과 맞힌 친구가 3점씩 받아요.'],
+      ['모두 맞히거나 모두 틀리면: 이야기꾼은 0점, 나머지는 2점씩 받아요.', '그래서 힌트는 너무 쉬워도, 너무 어려워도 안 돼요.'],
+      ['이야기꾼이 아닌 친구는, 다른 친구가 내 카드에 투표할 때마다 1점씩 더 받아요.'],
+      ['누가 30점이 되거나 카드가 모자라면 끝나요.']],
+    words: [['이야기꾼', '카드를 고르고 힌트를 내는 사람이에요.'], ['힌트', '그림을 보고 떠오르는 낱말이나 짧은 말이에요.'], ['투표', '여러 가지 가운데 하나를 고르는 것이에요.']],
+  },
   setg: {
     goal: '「세트」가 되는 카드 세 장을 친구보다 먼저 많이 찾으면 이겨요.',
     steps: [['카드마다 네 가지가 달라요.', '모양(동그라미·세모·네모) · 색(주황·청록·보라) · 개수(1·2·3개) · 무늬(꽉 참·줄무늬·빈 것)'],
@@ -406,12 +432,13 @@ export function coachSay(g, s, seat, names, C, ready) {
   const last = n <= 2 ? 3 : 2;   // 둘이 하는 게임은 한 바퀴가 너무 짧아서 내 세 번째 차례까지
   if (turn >= 0 && turn !== C.who) { C.who = turn; C.moves++; if (turn === seat) C.myTurns++; else C.step++; }
   if (C.myTurns > last || (C.myTurns === last && turn !== seat) || C.moves > last * n + 3) { C.done = true; return null; }
-  if (turn < 0) {   // 모두 동시에 하는 게임(또는 그런 단계): 판이 네 번 바뀌고 40초가 지날 때까지(봇이 빨리 넘겨도 읽을 틈이 있게), 길어도 2분 30초
+  if (turn < 0) {   // 모두 동시에 하는 게임(또는 그런 단계): 판이 네 번 바뀌고 60초가 지날 때까지(봇이 빨리 넘겨도 읽을 틈이 있게), 길어도 2분 30초
     if (s.n !== C.lastN) { C.lastN = s.n; C.sims++; C.who = -9; }
-    const el = Date.now() - C.t0, end = C.sims >= 4 && el > 40000;
+    const el = Date.now() - C.t0, end = C.sims >= 4 && el > 60000;
     if (el > 150000 || (C.bye && C.sims > C.bye)) { C.done = true; return null; }
     if (end && !C.bye) C.bye = C.sims;   // 작별 인사를 한 번 보여 주고, 판이 한 번 더 바뀌면 물러난다
-    return { k: 'me', t: C.sims <= 1 && !C.moves ? '👉 모두 동시에 해요!' : end ? '👉 ' + bye : '👉 지금은 이렇게 해 봐요.', b: C.sims % 2 ? '📘 ' + K.steps[(C.sims - 1) / 2 % K.steps.length] : '💡 ' + tip(C.sims / 2 - 1) };   // 규칙 한 가지 ↔ 지금 조언을 번갈아
+    const tp = K.tip ? tip(0) : '', fresh = tp && tp !== C.lastTip; if (C.simAt !== C.sims) { C.simAt = C.sims; C.useTip = fresh; if (fresh) C.lastTip = tp; else C.stepN = (C.stepN || 0) + 1; }   // 조언이 바뀌었으면(단계가 넘어감) 조언을, 그대로면 규칙 한 가지를
+    return { k: 'me', t: C.sims <= 1 && !C.moves ? '👉 모두 동시에 해요!' : end ? '👉 ' + bye : '👉 지금은 이렇게 해 봐요.', b: K.tip ? (C.useTip ? '💡 ' + tp : '📘 ' + K.steps[((C.stepN || 1) - 1) % K.steps.length]) : C.sims % 2 ? '📘 ' + K.steps[(C.sims - 1) / 2 % K.steps.length] : '💡 ' + tip(C.sims / 2 - 1) };
   }
   if (turn === seat) return { k: 'me', t: C.myTurns === 1 ? '👉 내 차례예요!' : C.myTurns < last ? '👉 다시 내 차례예요!' : '👉 내 차례! ' + bye, b: '💡 ' + tip(C.myTurns - 1) };
   return { k: 'wait', t: (names[turn] || '친구') + ' 차례예요. 기다리는 동안 알아 둬요.', b: '📘 ' + K.steps[(C.step - 1) % K.steps.length] };

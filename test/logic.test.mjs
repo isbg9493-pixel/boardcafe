@@ -511,6 +511,26 @@ for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, l
     assert.ok(shown >= 1, '룰마스터가 한 번도 안 나옴: ' + g);
   }
 }
+// 30. 🎨 딕싯: 카드 84장이 모두 그려지고 서로 다름 · 3명은 7장·두 장씩 · 점수(몇 명만 맞힘 / 모두 맞힘 / 모두 틀림 + 내 카드가 받은 표) · 내 카드 투표·두 번 내기 거절 · 봇끼리 끝까지
+{
+  const DX = GAMES.dixit.rules, CD = await import('../js/games/dixit/cards.js');
+  const svgs = Array.from({ length: CD.COUNT }, (_, i) => CD.cardSvg(i)); assert.equal(new Set(svgs.map(x => x.replace(/dxg\d+|카드 \d+번/g, ''))).size, 84); assert.ok(svgs.every(x => x.length > 400)); assert.ok(Array.from({ length: 84 }, (_, i) => CD.tagsOf(i)).every(t => t.length >= 5));
+  let s3 = DX.init(3); assert.equal(s3.hands[0].length, 7); assert.equal(DX.giveN(3), 2); assert.equal(DX.init(5).hands[4].length, 6);
+  const mk = () => { const s = DX.init(4); s.st = 0; return s; };
+  let s = mk(); assert.equal(DX.turn(s), 0); assert.equal(DX.move(s, 1, { k: 'tell', c: s.hands[1][0], t: '꿈' }), null); assert.equal(DX.move(s, 0, { k: 'tell', c: s.hands[0][0], t: '  ' }), null);
+  s = DX.move(s, 0, { k: 'tell', c: s.hands[0][0], t: '꿈' }); assert.equal(s.ph, 'give'); assert.equal(DX.turn(s), -1); assert.equal(s.hands[0].length, 5);
+  assert.equal(DX.move(s, 0, { k: 'give', c: [s.hands[0][0]] }), null); assert.equal(DX.move(s, 1, { k: 'give', c: [999] }), null);
+  s = DX.move(s, 1, { k: 'give', c: [s.hands[1][0]] }); assert.equal(DX.move(s, 1, { k: 'give', c: [s.hands[1][0]] }), null);
+  s = DX.move(s, 2, { k: 'give', c: [s.hands[2][0]] }); s = DX.move(s, 3, { k: 'give', c: [s.hands[3][0]] }); assert.equal(s.ph, 'vote'); assert.equal(s.line.length, 4); assert.deepEqual([...s.own].sort(), [0, 1, 2, 3]);
+  const idx = seat => s.own.indexOf(seat), base = JSON.parse(JSON.stringify(s));
+  assert.equal(DX.move(s, 1, { k: 'vote', i: idx(1) }), null); assert.equal(DX.move(s, 0, { k: 'vote', i: idx(1) }), null);
+  // 1번만 맞힘, 2번은 3번 카드, 3번은 2번 카드 → 이야기꾼 3 · 1번 3 · 2번 1 · 3번 1
+  s = DX.move(s, 1, { k: 'vote', i: idx(0) }); s = DX.move(s, 2, { k: 'vote', i: idx(3) }); s = DX.move(s, 3, { k: 'vote', i: idx(2) }); assert.equal(s.ph, 'show'); assert.deepEqual(s.gain, [3, 3, 1, 1]);
+  s = JSON.parse(JSON.stringify(base)); for (const i of [1, 2, 3]) s = DX.move(s, i, { k: 'vote', i: idx(0) }); assert.deepEqual(s.gain, [0, 2, 2, 2]);   // 모두 맞힘
+  s = JSON.parse(JSON.stringify(base)); s = DX.move(s, 1, { k: 'vote', i: idx(2) }); s = DX.move(s, 2, { k: 'vote', i: idx(1) }); s = DX.move(s, 3, { k: 'vote', i: idx(1) }); assert.deepEqual(s.gain, [0, 4, 3, 2]);   // 모두 틀림 + 받은 표
+  const nx = DX.move(s, 2, { k: 'next', n: s.n }); assert.equal(nx.ph, 'tell'); assert.equal(nx.st, 1); assert.ok(nx.hands.every(h => h.length === 6)); assert.equal(DX.move(s, 2, { k: 'next', n: s.n - 1 }), null);
+  const fl = DX.move(base, 1, { k: 'fill', n: base.n }); assert.equal(fl.ph, 'show');
+}
 console.log('✅ logic tests passed');
 
 // 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음
