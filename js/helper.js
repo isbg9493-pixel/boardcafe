@@ -12,6 +12,7 @@ import * as F from './games/four/rules.js';
 import { KINDS, loseAt } from './games/bluff/rules.js';
 import { isEvil, ROLE, need } from './games/quest/rules.js';
 import * as U from './games/rummy/rules.js';
+import { YUT_GUIDE, YUT_TIPS, BINGO_GUIDE, BINGO_TIPS, SEVEN_GUIDE, SEVEN_TIPS, SIX_GUIDE, SIX_TIPS, MASK_GUIDE, MASK_TIPS } from './party/view.js';
 
 const J = (name, a, b) => name + ((name.charCodeAt(name.length - 1) - 0xAC00) % 28 > 0 && /[가-힣]$/.test(name) ? a : b);   // 받침에 따라 조사 고르기(이/가 · 을/를)
 const iga = n => (n === '나' ? '내가' : J(n, '이', '가'));
@@ -382,10 +383,44 @@ export function showGuide(g, then) {
   modal('📖 ' + G.icon + ' ' + G.name + ' — 하는 방법', h('div', { class: 'hp' }, guideBox(g)), then ? [{ label: '▶ 실제로 하는 모습 보기', kind: 'gold', fn: () => { stopRead(); then(); } }, { label: '닫기', fn: stopRead }] : [{ label: '닫기', fn: stopRead }]);
 }
 
+/* ---------- 🦉 룰마스터 (2026-12-25) ----------
+ * 판이 시작되면 저절로 나와서 **첫 바퀴 동안** 옆에서 알려 준다(학생 테이블 위 띠 아래 한 줄 — 화면은 student.js 의 rmPaint).
+ *   시작 전: 인사 + 이기는 방법 한 줄 → 내 첫 차례: 지금 상황 조언(tip) → 친구 차례: 기다리는 동안 규칙 한 가지씩(GUIDE 의 단계)
+ *   → 내 두 번째 차례: 조언 + '이제 혼자 해 봐요' → 그 차례가 끝나면 물러난다. 모두 동시에 하는 게임은 판이 네 번 바뀔 때까지.
+ * 새 글은 쓰지 않고 도우미의 글(HELP.tip · GUIDE)과 다 같이 게임의 방법·요령(*_GUIDE · *_TIPS)을 그대로 쓴다. 서버·AI 없음.
+ * coachSay 는 C(진행 기억)를 고친다 — 같은 상태로 여러 번 불러도 한 번만 센다(차례 주인·s.n 이 바뀔 때만).
+ */
+const PG = { yut: [YUT_GUIDE, YUT_TIPS], bingo: [BINGO_GUIDE, BINGO_TIPS], seven: [SEVEN_GUIDE, SEVEN_TIPS], six: [SIX_GUIDE, SIX_TIPS], mask: [MASK_GUIDE, MASK_TIPS] };
+export function coachKit(g) {
+  if (HELP[g] && GUIDE[g]) return { hi: '🎯 ' + GUIDE[g].goal, steps: GUIDE[g].steps.map(x => x[0]), tip: (s, seat) => HELP[g].tip(s, seat) };
+  const p = PG[g]; return p ? { hi: '📘 ' + p[0][0], steps: p[0].slice(1), tips: p[1] } : null;
+}
+export const newCoach = () => ({ myTurns: 0, who: -9, step: 0, moves: 0, sims: 0, lastN: -1, t0: 0, done: false });
+// → { k: 'hi' | 'me' | 'wait', t: 굵은 한 줄, b: 설명 } 또는 null(물러남). ready = 시작 전 준비 시간
+export function coachSay(g, s, seat, names, C, ready) {
+  const K = coachKit(g); if (!K || !C || C.done || !s || s.win != null || seat < 0) return null;
+  const turn = GAMES[g].rules.turn(s), n = names.length, bye = '이제 혼자 해 봐요! 막히면 위의 도우미를 눌러요.';
+  const tip = i => { let x = ''; try { x = K.tip ? K.tip(s, seat) : K.tips[i % K.tips.length]; } catch (e) { } return x || K.steps[i % K.steps.length]; };
+  if (ready) return { k: 'hi', t: '안녕! 나는 룰마스터예요. 첫 바퀴 동안 옆에서 알려 줄게요.', b: K.hi };
+  if (!C.t0) C.t0 = Date.now();
+  const last = n <= 2 ? 3 : 2;   // 둘이 하는 게임은 한 바퀴가 너무 짧아서 내 세 번째 차례까지
+  if (turn >= 0 && turn !== C.who) { C.who = turn; C.moves++; if (turn === seat) C.myTurns++; else C.step++; }
+  if (C.myTurns > last || (C.myTurns === last && turn !== seat) || C.moves > last * n + 3) { C.done = true; return null; }
+  if (turn < 0) {   // 모두 동시에 하는 게임(또는 그런 단계): 판이 네 번 바뀌고 40초가 지날 때까지(봇이 빨리 넘겨도 읽을 틈이 있게), 길어도 2분 30초
+    if (s.n !== C.lastN) { C.lastN = s.n; C.sims++; C.who = -9; }
+    const el = Date.now() - C.t0, end = C.sims >= 4 && el > 40000;
+    if (el > 150000 || (C.bye && C.sims > C.bye)) { C.done = true; return null; }
+    if (end && !C.bye) C.bye = C.sims;   // 작별 인사를 한 번 보여 주고, 판이 한 번 더 바뀌면 물러난다
+    return { k: 'me', t: C.sims <= 1 && !C.moves ? '👉 모두 동시에 해요!' : end ? '👉 ' + bye : '👉 지금은 이렇게 해 봐요.', b: C.sims % 2 ? '📘 ' + K.steps[(C.sims - 1) / 2 % K.steps.length] : '💡 ' + tip(C.sims / 2 - 1) };   // 규칙 한 가지 ↔ 지금 조언을 번갈아
+  }
+  if (turn === seat) return { k: 'me', t: C.myTurns === 1 ? '👉 내 차례예요!' : C.myTurns < last ? '👉 다시 내 차례예요!' : '👉 내 차례! ' + bye, b: '💡 ' + tip(C.myTurns - 1) };
+  return { k: 'wait', t: (names[turn] || '친구') + ' 차례예요. 기다리는 동안 알아 둬요.', b: '📘 ' + K.steps[(C.step - 1) % K.steps.length] };
+}
+
 // 판 중에: 지금 상황 조언 + 차근차근 설명 + 질문
-export function askHelper(g, s, seat) {
+export function askHelper(g, s, seat, more) {
   const G = GAMES[g];
-  modal('🦉 도우미 — ' + G.icon + ' ' + G.name, h('div', { class: 'hp' }, h('div', { class: 'hp-tip' }, h('b', {}, '💡 지금은 이렇게 해 봐요'), h('p', {}, tipOf(g, s, seat))), h('h4', {}, '하는 방법'), guideBox(g), h('h4', {}, '궁금한 것을 눌러 봐요'), faqBox(g)), [{ label: '닫기', fn: stopRead }]);
+  modal('🦉 도우미 — ' + G.icon + ' ' + G.name, h('div', { class: 'hp' }, h('div', { class: 'hp-tip' }, h('b', {}, '💡 지금은 이렇게 해 봐요'), h('p', {}, tipOf(g, s, seat))), h('h4', {}, '하는 방법'), guideBox(g), h('h4', {}, '궁금한 것을 눌러 봐요'), faqBox(g)), [...(more || []), { label: '닫기', fn: stopRead }]);
 }
 
 // 대기실에서: 진행 시뮬레이션(봇들이 한 수씩 두고, 수마다 설명이 붙는다) — 진짜 규칙·진짜 화면을 쓴다. DB 는 건드리지 않는다

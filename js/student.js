@@ -5,7 +5,7 @@ import { connect } from './fb.js';
 import { $, h, clear, store, sfx, confetti, toast, ask, unlockAudio, teamColor } from './util.js';
 import { GAMES, MODES, MD_NAME, SEATC, P, GRACE_MS, cfgOf, secFor, peopleText, newId, botCount, botMove, makeRoom, joinRoom, readyRoom, leaveRoom, startRoom, roomReady, roomFull, roomUids, openTable, play, endTable, saveResult, rank, board, teamBoard, myPts, CATS } from './core.js';
 import { VIEWS, partyHow } from './games/views.js';
-import { openGuide, askHelper } from './helper.js';
+import { openGuide, askHelper, newCoach, coachSay } from './helper.js';
 import { mountYut, mountBingo, mountSeven, mountSix, mountMask, orderOf } from './party/view.js';
 import * as X from './party/six.js';
 import * as M from './party/mask.js';
@@ -326,7 +326,14 @@ function buildTable() {
     plates: names.map((_, i) => plate(i)), msg: h('div', { class: 'tmsg', 'aria-live': 'polite' }),
     game: stat('게임', G.icon + ' ' + G.name), mode: stat('방식', t.md === 'bot' ? '🤖 봇전' : MD_NAME[t.md || 'free'] + (t.rd ? ' ' + t.rd + 'R' : '')), extra: stat('', ''), cafe: stat('카페', ME.code),
     sec: h('b', { class: 'clock-n' }, ''), bar: h('i'), score: stat('오늘 내 승점', myScore() + '점'),
+    rmT: h('b'), rmB: h('span'), rm: h('div', { class: 'coach', role: 'status', 'aria-live': 'polite', hidden: true }),
   };
+  // 🦉 룰마스터: 이 기기에서 그 게임을 처음 세 판 하는 동안만 저절로 나온다(그 뒤에는 🦉 도우미 → 「룰마스터 부르기」). 같은 판에 새로 고침해도 한 번만 센다
+  const seen = store('bc_rm_' + t.g) || { n: 0, tid: '' }, same = seen.tid === ME.tid;
+  ME.rm = same || seen.n < 3 ? newCoach() : null; ME.rmSig = '';
+  if (ME.rm && !same) store('bc_rm_' + t.g, { n: seen.n + 1, tid: ME.tid });
+  E.rm.append(h('i', { class: 'coach-owl', 'aria-hidden': 'true' }, '🦉'), h('div', { class: 'coach-tx' }, h('small', {}, '룰마스터'), E.rmT, E.rmB), h('button', { class: 'coach-x', type: 'button', 'aria-label': '룰마스터 닫기', onclick: () => { if (ME.rm) ME.rm.done = true; rmPaint(); } }, '✕'));
+  const callRm = () => (ME.rm && !ME.rm.done ? [] : [{ label: '🦉 룰마스터 부르기', kind: 'gold', fn: () => { ME.rm = newCoach(); ME.rmSig = ''; rmPaint(); } }]);
   // 위 띠 = 게임·방식·인원 + 안내 + 시간 / 양옆 = 이름표(나부터, 인원수에 따라 반씩 나눈다 — 7명부터는 작게) / 가운데 = 천
   const n = names.length, order = [ME.seat, ...names.map((_, i) => i).filter(i => i !== ME.seat)], half = Math.ceil(n / 2);
   clear(app).append(h('main', { class: 'tbl g-' + t.g + ' n' + n + (n >= 7 ? ' many' : '') },
@@ -334,8 +341,9 @@ function buildTable() {
       h('span', { class: 'tbar-g' }, G.icon + ' ' + G.name, h('small', {}, ' · ' + E.mode.v.textContent + ' · ' + n + (t.md === 'class' ? '팀' : '명'))),
       E.msg,
       h('div', { class: 'tclock' }, '⏱ ', E.sec, h('div', { class: 'clock-bar' }, E.bar)),
-      G.party ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: partyHow(t.g) }, '📖', h('span', {}, ' 방법')) : h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat) }, '🦉', h('span', {}, ' 도우미')),
-      t.md === 'bot' ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: quitBot }, '🚪', h('span', {}, ' 나가기')) : null),
+      G.party ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: partyHow(t.g) }, '📖', h('span', {}, ' 방법')) : h('button', { class: 'btn small hp-btn', type: 'button', onclick: () => askHelper(t.g, ME.table && ME.table.s, ME.seat, callRm()) }, '🦉', h('span', {}, ' 도우미')),
+      t.md === 'bot' ? h('button', { class: 'btn small hp-btn', type: 'button', onclick: quitBot }, '🚪', h('span', {}, ' 나가기')) : null,
+      E.rm),
     h('div', { class: 'rail left' }, order.slice(0, half).map(i => E.plates[i].el), E.extra.el),
     h('div', { class: 'felt' }, ME.view.el),
     h('div', { class: 'rail right' }, order.slice(half).map(i => E.plates[i].el), E.score.el)));
@@ -349,6 +357,16 @@ function paintTable() {
   E.plates.forEach(p => { p.el.classList.toggle('on', over ? top > 0 && pts[p.i] === top : turn === p.i); p.info.textContent = R.info(s, p.i); });
   const st = R.stat(s); E.extra.l.textContent = st[0]; E.extra.v.textContent = st[1];
   if (!over) { E.msg.textContent = ready ? '준비… 곧 시작해요!' : mine ? (t.md === 'class' && turn >= 0 ? '우리 팀 차례! 팀원 누구나 둘 수 있어요' : (R.hint && R.hint(s, ME.seat)) || GAMES[t.g].hint) : names[turn] + ' 차례예요'; E.msg.className = 'tmsg' + (mine && !ready ? ' mine' : ''); }
+  rmPaint();
+}
+// 🦉 룰마스터 한마디(위 띠 아래 한 줄): 말이 바뀔 때만 다시 그리고 톡 튀어나온다. 물러나면 줄이 사라져 판이 다시 넓어진다
+function rmPaint() {
+  const t = ME.table, E = ME.els; if (!t || !E || !E.rm) return;
+  const s = t.s, say = coachSay(t.g, s, ME.seat, namesOf(t), ME.rm, ME.api.now() < s.ta && s.n === 0), sig = say ? say.k + say.t + say.b : '';
+  if (sig === ME.rmSig) return; ME.rmSig = sig;
+  E.rm.hidden = !say; if (!say) return;
+  E.rm.className = 'coach ' + say.k; E.rmT.textContent = say.t; E.rmB.textContent = say.b;
+  E.rm.classList.remove('pop'); void E.rm.offsetWidth; E.rm.classList.add('pop');
 }
 
 function tickTable() {

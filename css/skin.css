@@ -514,3 +514,19 @@ button.un-card { cursor: pointer; } button.un-card:disabled { filter: brightness
 .pass-tk.done{opacity:.5}
 .gbox.locked .gbox-art img{filter:grayscale(1) brightness(.75)}
 .gbox.locked .gbox-tx{opacity:.6}
+
+/* 🦉 룰마스터 (2026-12-25): 위 띠 아래 한 줄 — 첫 바퀴 동안만 보이고, 물러나면 줄이 사라진다. 내 차례면 금빛, 기다릴 때는 크림색 */
+.tbar { flex-wrap: wrap; }
+.coach { flex: 1 0 100%; order: 9; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: var(--cream, #fff8e7); color: #2b2540; border: 2px solid var(--gold, #e0b04a); box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+.coach[hidden] { display: none; }
+.coach.me { background: linear-gradient(#fff3c4, #ffe08a); }
+.coach-owl { flex: none; width: 46px; height: 46px; display: grid; place-items: center; font-size: 1.8rem; font-style: normal; background: #fff; border: 2px solid #2b2540; border-radius: 50%; }
+.coach-tx { flex: 1 1 0; min-width: 0; display: grid; gap: 1px; line-height: 1.35; }
+.coach-tx small { font-size: .75rem; font-weight: 800; color: #8a5a12; letter-spacing: .02em; }
+.coach-tx b { font-size: 1.08rem; } .coach-tx span { font-size: 1.02rem; word-break: keep-all; }
+.coach-x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #2b2540; background: #fff; color: #2b2540; font-size: 1rem; font-weight: 800; cursor: pointer; }
+.coach.pop { animation: coach-pop .35s ease-out; }
+@keyframes coach-pop { from { transform: translateY(-6px) scale(.98); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .coach.pop { animation: none; } }
+@media (max-width: 760px) { .coach { gap: 8px; padding: 6px 8px; } .coach-owl { width: 36px; height: 36px; font-size: 1.4rem; } .coach-tx b { font-size: .98rem; } .coach-tx span { font-size: .92rem; } .coach-x { width: 34px; height: 34px; } }
+@media (min-width: 761px) { .tbl.g-marble:not(.sim):has(.coach:not([hidden])) > .rail { top: 176px; } }   /* 부루마블은 이름표가 판 위에 떠 있어서, 룰마스터 줄만큼 내려 준다 */

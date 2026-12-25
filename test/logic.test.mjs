@@ -485,6 +485,32 @@ for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, l
     assert.equal(rows.length, Object.keys(GAMES).length, '체크보드 CAFE_GAMES 와 게임 수가 다름'); for (const [id, min] of rows) assert.equal(GAMES[id] && GAMES[id].min, min, '체크보드 CAFE_GAMES 최소 인원: ' + id);
   }
 }
+// 29. 🦉 룰마스터: 모든 게임에 글이 있고 · 인사 → 내 첫 차례 → 친구 차례 → 내 두 번째 차례(이제 혼자) → 물러남 · 같은 상태로 여러 번 불러도 한 번만 셈 · 봇끼리 끝까지 가도 안 죽음
+{
+  const { coachKit, coachSay, newCoach } = await import('../js/helper.js');
+  for (const g of Object.keys(GAMES)) { const K = coachKit(g); assert.ok(K && K.hi && K.steps.length >= 2 && (K.tip || K.tips.length), '룰마스터 글 없음: ' + g); }
+  const F4 = GAMES.four.rules, nm = ['나', '친구']; let s = F4.init(2); const C = newCoach();
+  assert.equal(coachSay('four', s, 0, nm, C, true).k, 'hi'); assert.equal(C.myTurns, 0);
+  const me = s0 => F4.turn(s0) === 0;
+  const a1 = coachSay('four', s, me(s) ? 0 : 1, nm, C, false), a1b = coachSay('four', s, me(s) ? 0 : 1, nm, C, false);
+  const seat = me(s) ? 0 : 1; assert.equal(a1.k, 'me'); assert.equal(a1.t, a1b.t); assert.equal(C.myTurns, 1);
+  s = F4.move(s, seat, F4.auto(s, seat)); const w = coachSay('four', s, seat, nm, C, false); assert.equal(w.k, 'wait'); assert.ok(w.t.includes(nm[1 - seat])); assert.ok(w.b.startsWith('📘'));
+  s = F4.move(s, 1 - seat, F4.auto(s, 1 - seat)); const a2 = coachSay('four', s, seat, nm, C, false); assert.equal(a2.k, 'me'); assert.ok(!a2.t.includes('혼자'));
+  s = F4.move(s, seat, F4.auto(s, seat)); assert.equal(coachSay('four', s, seat, nm, C, false).k, 'wait'); s = F4.move(s, 1 - seat, F4.auto(s, 1 - seat));
+  const a3 = coachSay('four', s, seat, nm, C, false); assert.ok(a3.t.includes('혼자')); assert.equal(C.done, false);
+  s = F4.move(s, seat, F4.auto(s, seat)); assert.equal(coachSay('four', s, seat, nm, C, false), null); assert.equal(C.done, true);
+  assert.equal(coachSay('four', s, -1, nm, newCoach(), false), null);   // 구경 자리(TV)에는 안 나옴
+  for (const g of Object.keys(GAMES)) {
+    const G = GAMES[g], R = G.rules, n = Math.max(G.min, Math.min(G.max, 3)), names = Array.from({ length: n }, (_, i) => '친구' + i), all = names.map((_, i) => i); let st = R.init(n), now = 1e12, shown = 0, c = newCoach();
+    for (let k = 0; k < 60 && st.win == null; k++) {
+      const say = coachSay(g, st, 0, names, c, false); if (say) { shown++; assert.ok(say.t && say.b && !/undefined|null/.test(say.t + say.b), '룰마스터 글이 이상함: ' + g + ' ' + say.t + ' / ' + say.b); }
+      now += 6000; const b = botMove(g, st, all, now); let nx = b && b.mv != null ? R.move(st, b.seat, b.mv, now) : null;
+      if (!nx && R.tick) { const tk = R.tick(st, now + 1e7, 1); nx = tk ? R.move(st, 0, tk, now) : null; }
+      if (!nx) break; st = nx;
+    }
+    assert.ok(shown >= 1, '룰마스터가 한 번도 안 나옴: ' + g);
+  }
+}
 console.log('✅ logic tests passed');
 
 // 21. 설명서 대조(2026-12-23): 바퀴벌레 포커 둘이 하면 5장 · 에메랄드 스컬 예측은 '완벽'이면 보석 완성·다 놓음도 맞음
