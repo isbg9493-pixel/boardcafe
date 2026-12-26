@@ -3,13 +3,14 @@
 import { h, clear, sfx } from '../../util.js';
 import { arr, at } from '../place.js';
 import { cardSvg } from './cards.js';
-import { given, voted, giveN } from './rules.js';
+import { given, voted, giveN, why } from './rules.js';
 const card = (c, o = {}) => { const el = h(o.onclick ? 'button' : 'div', { class: 'dx-card' + (o.cls || ''), type: o.onclick ? 'button' : null, disabled: o.disabled || null, onclick: o.onclick || null, 'aria-pressed': o.sel != null ? String(!!o.sel) : null }); el.innerHTML = c == null ? '<div class="dx-back">?</div>' : cardSvg(c); if (o.kids) el.append(...o.kids); return el; };
 export function mount({ onMove }) {
   const head = h('div', { class: 'dx-head' }), mid = h('div', { class: 'dx-mid' }), act = h('div', { class: 'dx-act' }), hand = h('div', { class: 'dx-hand' }), el = h('div', { class: 'dx' }, head, mid, act, hand);
   let key = '', sel = [], vsel = null, clue = '', S = null, C = null, lastPh = '';
   const redraw = () => { if (S) draw(S, C); };
   function draw(s, ctx) {
+    el.classList.toggle('show', s.ph === 'show');   // 결과를 볼 때는 손패를 접어 점수 까닭이 다 보이게
     const me = ctx.seat, n = ctx.names.length, st = s.st, nm = i => ctx.names[i], iAm = me === st, need = giveN(n), others = ctx.names.map((_, i) => i).filter(i => i !== st);
     const H = me >= 0 ? at(s.hands, me) : [], line = arr(s.line), own = arr(s.own), myGiven = me >= 0 ? given(s, me) : [], myVote = me >= 0 ? voted(s, me) : null, over = s.win != null;
     // 힌트 판
@@ -29,7 +30,13 @@ export function mount({ onMove }) {
         const can = !show && ctx.canPlay && me >= 0 && !iAm && myVote == null && !mine;
         return card(c, { cls: (show && isSt ? ' right' : '') + (vsel === k && can ? ' sel' : '') + (myVote === k ? ' voted' : ''), onclick: can ? () => { vsel = vsel === k ? null : k; sfx.tick(); redraw(); } : null, sel: can ? vsel === k : null, kids: kids.filter(Boolean) });
       })));
-      if (show) mid.append(h('div', { class: 'dx-gain' }, ctx.names.map((x, i) => h('span', { class: gain[i] ? 'up' : '' }, x + ' ', h('b', {}, '+' + (gain[i] || 0)), ' → ' + (arr(s.sc)[i] || 0) + '점'))));
+      if (show && own.length) {
+        const w = why(s, nm);
+        mid.append(h('p', { class: 'dx-sum' }, w.all === 'all' ? '😮 모두 맞혔어요 → 이야기꾼 0점, 나머지 +2' : w.all === 'none' ? '🤔 아무도 못 맞혔어요 → 이야기꾼 0점, 나머지 +2' : '🎯 몇 명만 맞혔어요 → 이야기꾼과 맞힌 사람 +3'));
+        mid.append(h('div', { class: 'dx-gain' }, ctx.names.map((x, i) => h('div', { class: 'dx-row' + (gain[i] ? ' up' : '') + (i === me ? ' me' : '') },
+          h('div', { class: 'dx-rh' }, h('span', { class: 'dx-rn' }, (i === st ? '📖 ' : '') + x), h('b', {}, '+' + (gain[i] || 0)), h('span', { class: 'dx-rs' }, '→ ' + (arr(s.sc)[i] || 0) + '점')),
+          h('ul', {}, w.rows[i].map(r => h('li', { class: r.p ? 'plus' : 'zero' }, h('i', {}, r.p ? '+' + r.p : '0'), r.t)))))));
+      }
     }
     // 할 일 단추
     if (!over && me >= 0 && ctx.canPlay) {

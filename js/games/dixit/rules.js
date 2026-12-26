@@ -7,7 +7,7 @@
 //   gv·vt 는 열쇠가 글자('p0')인 묶음 — 배열로 두면 빈 자리 때문에 DB 에서 모양이 바뀐다. 손패는 at() 으로 읽는다.
 import { arr, at, shuffle, finish } from '../place.js';
 import { COUNT, tagsOf } from './cards.js';
-export const GOAL = 30, SHOW_MS = 12000;
+export const GOAL = 30, SHOW_MS = 18000;
 export const handSize = n => (n === 3 ? 7 : 6), giveN = n => (n === 3 ? 2 : 1);
 const N = s => arr(s.sc).length, K = i => 'p' + i;
 const others = s => arr(s.sc).map((_, i) => i).filter(i => i !== s.st);
@@ -28,6 +28,21 @@ function score(o) {
   if (right.length === 0 || right.length === vs.length) vs.forEach(i => { g[i] += 2; }); else { g[o.st] += 3; right.forEach(i => { g[i] += 3; }); }
   vs.forEach(i => { const w = o.own[o.vt[K(i)]]; if (w !== o.st && w !== i) g[w] += 1; });   // 내 카드가 받은 표마다 +1
   o.gain = g; o.sc = o.sc.map((v, i) => v + g[i]);
+}
+// 점수를 왜 받았는지(결과 화면용): { all: 'all'|'none'|'some', rows: [자리별 [{ t: 까닭, p: 점수 }]] } — 상태(st·own·vt)만으로 다시 계산한다
+export function why(s, nm = i => '친구 ' + (i + 1)) {
+  const n = N(s), vs = others(s), own = arr(s.own), pickOf = i => own[(s.vt || {})[K(i)]], right = vs.filter(i => pickOf(i) === s.st);
+  const all = right.length === vs.length ? 'all' : right.length === 0 ? 'none' : 'some', same = all !== 'some';
+  const rows = Array.from({ length: n }, () => []);
+  rows[s.st].push(all === 'all' ? { t: '모두 맞혔어요. 힌트가 너무 쉬웠어요', p: 0 } : all === 'none' ? { t: '아무도 못 맞혔어요. 힌트가 너무 어려웠어요', p: 0 } : { t: '몇 명만 맞혔어요 (' + right.map(nm).join(', ') + ')', p: 3 });
+  vs.forEach(i => {
+    const ok = pickOf(i) === s.st;
+    if (same) rows[i].push({ t: all === 'all' ? '모두 맞혀서 이야기꾼만 빼고 받아요' : '아무도 못 맞혀서 이야기꾼만 빼고 받아요', p: 2 });
+    else rows[i].push(ok ? { t: '이야기꾼 카드를 맞혔어요', p: 3 } : { t: nm(pickOf(i)) + ' 카드에 속았어요', p: 0 });
+    const fooled = vs.filter(j => j !== i && pickOf(j) === i);
+    if (fooled.length) rows[i].push({ t: '내 카드에 ' + fooled.length + '명이 투표했어요 (' + fooled.map(nm).join(', ') + ')', p: fooled.length });
+  });
+  return { all, rows };
 }
 export function move(s, seat, mv) {
   if (!s || s.win != null || !mv) return null;

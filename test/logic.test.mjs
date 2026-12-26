@@ -526,8 +526,13 @@ for (const [n, laps] of [[2, 0], [6, 0], [18, 2], [4, 1]]) { let g = M.init(n, l
   assert.equal(DX.move(s, 1, { k: 'vote', i: idx(1) }), null); assert.equal(DX.move(s, 0, { k: 'vote', i: idx(1) }), null);
   // 1번만 맞힘, 2번은 3번 카드, 3번은 2번 카드 → 이야기꾼 3 · 1번 3 · 2번 1 · 3번 1
   s = DX.move(s, 1, { k: 'vote', i: idx(0) }); s = DX.move(s, 2, { k: 'vote', i: idx(3) }); s = DX.move(s, 3, { k: 'vote', i: idx(2) }); assert.equal(s.ph, 'show'); assert.deepEqual(s.gain, [3, 3, 1, 1]);
+  { const w = DX.why(s, i => 'P' + i); assert.equal(w.all, 'some'); assert.deepEqual(w.rows.map(r => r.reduce((a, x) => a + x.p, 0)), s.gain); assert.ok(w.rows[2][0].t.includes('P3') && w.rows[2][1].t.includes('P3')); }
   s = JSON.parse(JSON.stringify(base)); for (const i of [1, 2, 3]) s = DX.move(s, i, { k: 'vote', i: idx(0) }); assert.deepEqual(s.gain, [0, 2, 2, 2]);   // 모두 맞힘
+  // 점수 까닭: 자리마다 까닭의 점수 합 = 받은 점수 (세 경우 모두)
+  const sumOk = st => { const w = DX.why(st); assert.deepEqual(w.rows.map(r => r.reduce((a, x) => a + x.p, 0)), st.gain); return w; };
+  assert.equal(sumOk(s).all, 'all');
   s = JSON.parse(JSON.stringify(base)); s = DX.move(s, 1, { k: 'vote', i: idx(2) }); s = DX.move(s, 2, { k: 'vote', i: idx(1) }); s = DX.move(s, 3, { k: 'vote', i: idx(1) }); assert.deepEqual(s.gain, [0, 4, 3, 2]);   // 모두 틀림 + 받은 표
+  assert.equal(sumOk(s).all, 'none');
   const nx = DX.move(s, 2, { k: 'next', n: s.n }); assert.equal(nx.ph, 'tell'); assert.equal(nx.st, 1); assert.ok(nx.hands.every(h => h.length === 6)); assert.equal(DX.move(s, 2, { k: 'next', n: s.n - 1 }), null);
   const fl = DX.move(base, 1, { k: 'fill', n: base.n }); assert.equal(fl.ph, 'show');
 }
