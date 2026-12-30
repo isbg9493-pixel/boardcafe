@@ -566,3 +566,17 @@ button.dx-card { cursor: pointer; } .dx-hand.my button.dx-card, .dx-line button.
 /* ✨ 사실감 묶음(2026-12-30, look3d.js 와 짝): 3D 판 위로 카페 등 불빛이 천에 둥글게 떨어진다 — 캔버스 뒤에 깔리는 빛 웅덩이(누르기와 무관) */
 .v3-stage::before, .tbl.g-marble:not(.sim) .mb-stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 58% 52% at 50% 52%, rgba(255, 236, 190, .17), rgba(255, 236, 190, .05) 55%, transparent 72%); }
 .v3-stage canvas, .mb-stage canvas { position: relative; }
+
+/* ✨ 사실감 묶음 — 카드·타일(2026-12-30). 3D 판과 같은 등불(왼쪽 위)을 받는다고 보고 한 가지 식으로 맞춘다:
+   ① 왼쪽 위 모서리는 밝게·오른쪽 아래 모서리는 살짝 어둡게(--lit) ② 두께(아래 띠)는 저마다 그대로 ③ 그림자는 오른쪽 아래로 두 겹 — 바닥에 붙은 진한 그림자 + 멀리 번진 옅은 그림자(--drop)
+   카드를 3D 로 만들지는 않는다(글자·숫자가 먼저 읽혀야 해서). 고른 카드(.sel 등)·눌린 단추의 그림자는 저마다의 규칙이 이긴다 */
+:root { --lit: inset 1px 1px 0 rgba(255, 255, 255, .8), inset -1px -1px 0 rgba(70, 45, 15, .14); --drop: 1px 3px 3px rgba(0, 0, 0, .3), 3px 9px 14px rgba(0, 0, 0, .22); }
+.hg-card, .st-card, .lb-card { box-shadow: var(--lit), 0 3px 0 #8a6a3a, var(--drop); }
+.sx-c, .sv-c { box-shadow: var(--lit), 0 2px 0 #8a6a3a, 1px 3px 3px rgba(0, 0, 0, .28), 2px 6px 9px rgba(0, 0, 0, .2); }
+.bl-card { box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px rgba(58, 36, 19, .12), var(--lit), 0 3px 0 #8a6a3a, var(--drop); }
+.dx-card { box-shadow: var(--lit), 0 4px 0 rgba(0, 0, 0, .3), var(--drop); }
+.un-card { box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .5), inset -2px -3px 5px rgba(0, 0, 0, .16), 0 3px 0 rgba(0, 0, 0, .35), var(--drop); }
+.un-card.c0, .un-card.c1, .un-card.c2, .un-card.c3 { background-image: linear-gradient(140deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 42%, rgba(0, 0, 0, .12)); }   /* 코팅한 카드의 윤 */
+/* 도톰한 타일(루미큐브·다빈치 코드): 모서리를 깎은 플라스틱 — 위·왼쪽 모서리에 빛, 아래·오른쪽 모서리에 그늘 */
+.rm-t { box-shadow: inset 1px 1px 0 #fff, inset -1px -2px 2px rgba(120, 90, 40, .28), 0 3px 0 #a88f63, var(--drop); }
+.dv-t { box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .4), inset -1px -2px 3px rgba(0, 0, 0, .28), 0 4px 0 rgba(38, 35, 58, .55), var(--drop); }
