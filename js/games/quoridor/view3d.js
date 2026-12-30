@@ -5,17 +5,18 @@ import { arr } from '../place.js';
 import { stage3d } from '../stage3d.js';
 export async function mount3d({ onMove }) {
   const stage = h('div', { class: 'v3-stage' }), bar = h('div', { class: 'qd-bar' }), said = h('p', { class: 'qd-said' }), el = h('div', { class: 'qd q3' }, stage, h('div', { class: 'qd-side' }, bar, said));
-  const st = await stage3d(stage, { fov: 26, dist: 20.5, pol: 0.52, look: [0, 0, 0.1], polMin: 0.15, polMax: 1.25, shadow: 8 }), { T, scene, mat } = st;
-  const base = new T.Mesh(new T.BoxGeometry(9.7, 0.5, 9.7), mat('#6a4423')); base.position.y = -0.25; base.castShadow = base.receiveShadow = true; scene.add(base);
-  const tg = new T.BoxGeometry(0.82, 0.16, 0.82), tiles = [], M = { plain: mat('#e9cf9c'), goal: mat('#f6e3a6'), go: mat('#7ed889', { emissive: '#1f8f3e', emissiveIntensity: 0.5 }) };
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const t = new T.Mesh(tg, M.plain); t.position.set(c - 4, 0.08, r - 4); t.receiveShadow = true; t.userData = { r, c }; scene.add(t); tiles.push(t); }
-  const wm = mat('#f0b23a', { roughness: 0.4 }), gm = new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, emissive: '#ffffff', emissiveIntensity: 0.4 });
-  const wallMesh = (code, m) => { const o = code[0], r = +code[1], c = +code[2], w = new T.Mesh(new T.BoxGeometry(o === 'h' ? 1.82 : 0.15, 0.75, o === 'h' ? 0.15 : 1.82), m); w.position.set(c - 3.5, 0.5, r - 3.5); w.castShadow = true; return w; };
+  const st = await stage3d(stage, { fov: 26, dist: 20.5, pol: 0.52, look: [0, 0, 0.1], polMin: 0.15, polMax: 1.25, shadow: 8 }), { T, scene, mat } = st, L = st.look;
+  const base = new T.Mesh(L.rbox(9.9, 0.56, 9.9, 0.16, 2), L.wood('#7a4e28')); base.position.y = -0.25; base.castShadow = base.receiveShadow = true; scene.add(base);
+  const tg = L.rbox(0.82, 0.2, 0.82, 0.05, 1), tiles = [], M = { plain: L.wood('#e9cf9c', { clearcoat: 0.2 }), goal: L.wood('#f8e2a0', { clearcoat: 0.2 }), go: mat('#7ed889', { emissive: '#1f8f3e', emissiveIntensity: 0.5 }) };
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const t = new T.Mesh(tg, M.plain); t.position.set(c - 4, 0.06, r - 4); t.receiveShadow = true; t.castShadow = true; t.userData = { r, c }; scene.add(t); tiles.push(t); }
+  const wm = L.wood('#f0b23a', { roughness: 0.4, clearcoat: 0.6 }), gm = new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, emissive: '#ffffff', emissiveIntensity: 0.4 });
+  const wallMesh = (code, m) => { const o = code[0], r = +code[1], c = +code[2], w = new T.Mesh(L.rbox(o === 'h' ? 1.82 : 0.15, 0.75, o === 'h' ? 0.15 : 1.82, 0.035, 1), m); w.position.set(c - 3.5, 0.5, r - 3.5); w.castShadow = true; return w; };
   const placed = {}, ghostM = { m: null }, pawns = [], stock = [[], []];
+  const stockG = L.rbox(0.15, 0.75, 0.7, 0.035, 1), pawnG = L.pawn(0.3, 1.1, 32);
   // 아직 안 쓴 벽은 저마다 자기 쪽 판 밖에 세워 둔다
-  for (let i = 0; i < 2; i++) for (let k = 0; k < WALLS; k++) { const w = new T.Mesh(new T.BoxGeometry(0.15, 0.75, 0.7), wm); w.position.set((k - 4.5) * 0.9, 0.12, i === 0 ? 5.5 : -5.5); w.castShadow = true; scene.add(w); stock[i].push(w); }
+  for (let i = 0; i < 2; i++) for (let k = 0; k < WALLS; k++) { const w = new T.Mesh(stockG, wm); w.position.set((k - 4.5) * 0.9, 0.12, i === 0 ? 5.5 : -5.5); w.castShadow = true; scene.add(w); stock[i].push(w); }
   let S = null, C = null, mode = 'm', ghost = null, lastN = -1, note = '', seatSet = null;
-  const mkPawn = col => { const g = new T.Group(), m = mat(col, { roughness: 0.3 }), a = new T.Mesh(new T.CylinderGeometry(0.13, 0.3, 0.62, 24), m), b = new T.Mesh(new T.SphereGeometry(0.22, 24, 16), m); a.position.y = 0.47; b.position.y = 0.9; a.castShadow = b.castShadow = true; g.add(a, b); scene.add(g); return g; };
+  const mkPawn = col => { const g = new T.Group(), a = new T.Mesh(pawnG, L.gloss(col, { roughness: 0.28 })); a.position.y = 0.02; a.castShadow = true; g.add(a); scene.add(g); return g; };   // 돌려 깎은 말(받침·잘록한 몸·목 띠·머리)
   st.api.tap = e => {
     if (!S || !C || !C.canPlay) return; const t = st.hit(e, tiles); if (!t) return; const me = C.seat, { r, c } = t.userData;
     if (mode === 'm') { if (steps(S, me).some(([a, b]) => a === r && b === c)) onMove({ k: 'm', r, c }); else { note = '거기는 못 가요. 초록 칸을 눌러요.'; draw(); } return; }

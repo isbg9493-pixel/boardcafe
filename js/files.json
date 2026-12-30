@@ -34,6 +34,7 @@
 "js/games/halli/view.js",
 "js/games/lobo/rules.js",
 "js/games/lobo/view.js",
+"js/games/look3d.js",
 "js/games/marble/rules.js",
 "js/games/marble/view.js",
 "js/games/mask/rules.js",

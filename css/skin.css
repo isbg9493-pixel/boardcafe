@@ -562,3 +562,7 @@ button.dx-card { cursor: pointer; } .dx-hand.my button.dx-card, .dx-line button.
 .dx-inp { width: min(340px, 70vw); font-size: 1.1rem; } .dx-act .btn { margin: 0; width: auto; min-height: 44px; padding: 8px 18px; }
 @media (max-width: 760px) { .dx-line, .dx-hand { gap: 6px; flex-wrap: wrap; } .dx-line { --cw: clamp(72px, 28vw, 120px); } .dx-hand { --cw: clamp(64px, 22vw, 96px); } .dx-clue { font-size: 1.25rem; } }
 @media (prefers-reduced-motion: reduce) { .dx-card { transition: none; } }
+
+/* ✨ 사실감 묶음(2026-12-30, look3d.js 와 짝): 3D 판 위로 카페 등 불빛이 천에 둥글게 떨어진다 — 캔버스 뒤에 깔리는 빛 웅덩이(누르기와 무관) */
+.v3-stage::before, .tbl.g-marble:not(.sim) .mb-stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 58% 52% at 50% 52%, rgba(255, 236, 190, .17), rgba(255, 236, 190, .05) 55%, transparent 72%); }
+.v3-stage canvas, .mb-stage canvas { position: relative; }

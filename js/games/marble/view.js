@@ -7,6 +7,7 @@ import { check } from '../../check.js';
 const basicQ = qi => { const a = 11 + (qi % 79), b = 2 + (Math.floor(qi / 79) % 8); return { t: a + ' × ' + b + ' = ?', a: String(a * b) }; };
 const pickQ = (qs, qi) => { const list = Object.values(qs || {}); return list.length ? list[qi % list.length] : basicQ(qi); };
 import { arr } from '../place.js';
+import { polish, guard, gloss, wood, rbox, pawn as pawnGeo, gfxOn } from '../look3d.js';
 
 const GC = ['#ff9f7a', '#ffd55a', '#7fd9a8', '#8fb0ff'], N = 7, SZ = 1.5;   // 구역 색 · 한 변 칸 수 · 칸 크기
 const xy = i => { const m = N - 1, k = i % 24, s = Math.floor(k / m), o = k % m, e = (m * SZ) / 2;   // 칸 번호 → 판 위 좌표(오른쪽 아래에서 시계 방향)
@@ -22,15 +23,16 @@ export function mount({ onMove, onLeave }) {
   function tex(draw, w = 256, hh = 256) { const c = document.createElement('canvas'); c.width = w; c.height = hh; draw(c.getContext('2d'), w, hh); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
   function build() {
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 0.1, 100), rd = new T.WebGLRenderer({ antialias: true, alpha: true });
-    rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rd.shadowMap.enabled = true; stage.append(rd.domElement);
+    rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); stage.append(rd.domElement);
     const orb = { th: Math.PI / 4, ph: 0.77, zoom: 1, far: 1 }, R0 = 17.9;   // th 돌리기 · ph 기울기(0 = 바로 위) · zoom 확대
     const setCam = () => { const r = R0 * orb.far / orb.zoom, sp = Math.sin(orb.ph); cam.position.set(r * sp * Math.sin(orb.th), r * Math.cos(orb.ph), r * sp * Math.cos(orb.th)); const k = 0.95 * orb.far / orb.zoom; cam.lookAt(Math.sin(orb.th) * k, 0, Math.cos(orb.th) * k); };   // 판이 화면 한가운데 오게 조금 앞쪽을 본다(앞 모서리가 잘리지 않게)
     setCam();
-    scene.add(new T.HemisphereLight(0xffffff, 0x8a6a45, 1.15));
-    const sun = new T.DirectionalLight(0xfff2d6, 1.6); sun.position.set(5, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); scene.add(sun);
-    const base = new T.Mesh(new T.BoxGeometry(N * SZ + 0.9, 0.5, N * SZ + 0.9), new T.MeshStandardMaterial({ color: 0x8a5a2e, roughness: 0.6 })); base.position.y = -0.3; base.receiveShadow = true; scene.add(base);
+    const lk = polish(T, rd, scene, { sunPos: [5, 12, 6], range: 8, ground: 0x8a6a45 });   // 빛·반사·색 보정(look3d.js)
+    const FX = gfxOn();
+    const base = new T.Mesh(rbox(T, N * SZ + 0.9, 0.5, N * SZ + 0.9, 0.14, 2), wood(T, 0x8a5a2e)); base.position.y = -0.3; base.receiveShadow = true; base.castShadow = true; scene.add(base);
     const mid = new T.Mesh(new T.BoxGeometry((N - 2) * SZ - 0.1, 0.12, (N - 2) * SZ - 0.1), new T.MeshStandardMaterial({ roughness: 0.9, map: tex((g, w, hh) => { const gr = g.createLinearGradient(0, 0, w, hh); gr.addColorStop(0, '#bfe9ff'); gr.addColorStop(1, '#6fc3f7'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); g.textAlign = 'center'; g.translate(w / 2, hh / 2); g.rotate(-Math.PI / 4); g.translate(-w / 2, -hh / 2); g.font = '150px sans-serif'; g.globalAlpha = 0.9; g.fillText('🌍', w / 2, hh / 2 + 10); g.globalAlpha = 1; g.lineWidth = 12; g.strokeStyle = '#fff'; g.fillStyle = '#1f4fa8'; g.font = '700 58px Jua, sans-serif'; g.strokeText('부루마블', w / 2, 96); g.fillText('부루마블', w / 2, 96); }, 512, 512) })); mid.position.y = 0.02; scene.background = null; mid.receiveShadow = true; scene.add(mid);
     const ICON = { start: '🚩', key: '🔑', island: '🏝️', bonus: '🏅', ferry: '🚀', tax: '💝' };
+    const tileG = rbox(T, SZ - 0.06, 0.22, SZ - 0.06, 0.045, 1), tileSide = new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 0.7 });
     TILES.forEach((t, i) => {
       const [x, z] = xy(i), top = tex((g, w, hh) => {
         g.fillStyle = '#fffdf6'; g.fillRect(0, 0, w, hh);
@@ -41,12 +43,12 @@ export function mount({ onMove, onLeave }) {
         g.font = '700 ' + (t.name.length > 4 ? 40 : t.name.length > 3 ? 48 : 56) + 'px Jua, sans-serif'; g.fillText(t.name, 0, 14);
         if (t.t === 'land') { g.font = '700 38px sans-serif'; g.fillText(t.price + '만', 0, 62); }
       });
-      const side = new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 0.7 }), mesh = new T.Mesh(new T.BoxGeometry(SZ - 0.06, 0.22, SZ - 0.06), [side, side, new T.MeshStandardMaterial({ map: top, roughness: 0.6 }), side, side, side]);
+      const mesh = new T.Mesh(tileG, [tileSide, tileSide, new T.MeshStandardMaterial({ map: top, roughness: FX ? 0.42 : 0.6 }), tileSide, tileSide, tileSide]);
       mesh.position.set(x, 0.05, z); mesh.receiveShadow = true; mesh.castShadow = true; scene.add(mesh);
     });
     const pawns = [], houses = TILES.map(() => []), marks = TILES.map(() => null), dice = [0, 1].map(k => {
-      const face = n => new T.MeshStandardMaterial({ roughness: 0.35, map: tex((g, w, hh) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, hh); g.fillStyle = n === 1 ? '#e2492b' : '#26233a'; const P = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.28, .28], [.72, .28], [.5, .5], [.28, .72], [.72, .72]], 6: [[.28, .25], [.72, .25], [.28, .5], [.72, .5], [.28, .75], [.72, .75]] }[n]; for (const [a, b] of P) { g.beginPath(); g.arc(a * w, b * hh, n === 1 ? 34 : 24, 0, 7); g.fill(); } }, 128, 128) });
-      const d = new T.Mesh(new T.BoxGeometry(0.8, 0.8, 0.8), [face(3), face(4), face(1), face(6), face(2), face(5)]);   // +x 3 · −x 4 · +y 1 · −y 6 · +z 2 · −z 5
+      const face = n => gloss(T, 0xffffff, { roughness: 0.25, map: tex((g, w, hh) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, hh); g.fillStyle = n === 1 ? '#e2492b' : '#26233a'; const P = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.28, .28], [.72, .28], [.5, .5], [.28, .72], [.72, .72]], 6: [[.28, .25], [.72, .25], [.28, .5], [.72, .5], [.28, .75], [.72, .75]] }[n]; for (const [a, b] of P) { g.beginPath(); g.arc(a * w, b * hh, n === 1 ? 34 : 24, 0, 7); g.fill(); } }, 128, 128) });
+      const d = new T.Mesh(rbox(T, 0.8, 0.8, 0.8, 0.12, 3), [face(3), face(4), face(1), face(6), face(2), face(5)]);   // +x 3 · −x 4 · +y 1 · −y 6 · +z 2 · −z 5
       d.position.set(k ? 2.3 : 1.2, 0.55, k ? 1.2 : 2.3); d.castShadow = true; scene.add(d); return d; });
     const TOP = { 1: [0, 0, 0], 2: [-Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 5: [Math.PI / 2, 0, 0], 6: [Math.PI, 0, 0] };   // 그 눈이 위로 오는 회전
     const g = { scene, cam, rd, pawns, houses, marks, dice, TOP, roll: 0, hold: 0, shown: [], orb, setCam, fx: [] };
@@ -62,14 +64,14 @@ export function mount({ onMove, onLeave }) {
     cv.addEventListener('wheel', e => { e.preventDefault(); orb.zoom = Math.max(0.6, Math.min(2.6, orb.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); setCam(); }, { passive: false });
     // 이펙트: 떠오르는 글(+20만 / −12만) · 날아가는 동전 · 건물이 솟는 모습
     g.float = (text, color, pos) => { const sp = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false, map: tex((c, w, hh) => { c.font = '700 84px Jua, sans-serif'; c.textAlign = 'center'; c.lineWidth = 14; c.strokeStyle = '#fff'; c.strokeText(text, w / 2, 96); c.fillStyle = color; c.fillText(text, w / 2, 96); }, 512, 128) })); sp.scale.set(3.6, 0.9, 1); sp.position.set(pos.x, 1.6, pos.z); sp.renderOrder = 9; scene.add(sp); g.fx.push({ m: sp, t: 0, life: 1.5, kind: 'float' }); };
-    g.coins = (from, to) => { for (let k = 0; k < 7; k++) { const c = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.05, 14), new T.MeshStandardMaterial({ color: 0xffc928, metalness: 0.5, roughness: 0.3 })); c.position.copy(from); scene.add(c); g.fx.push({ m: c, t: -k * 0.07, life: 0.75, kind: 'coin', from: from.clone(), to: to.clone() }); } };
+    g.coins = (from, to) => { for (let k = 0; k < 7; k++) { const c = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.05, 14), new T.MeshStandardMaterial({ color: 0xffc928, metalness: FX ? 0.9 : 0.5, roughness: 0.3 })); c.position.copy(from); scene.add(c); g.fx.push({ m: c, t: -k * 0.07, life: 0.75, kind: 'coin', from: from.clone(), to: to.clone() }); } };
     g.pop = m => { m.scale.setScalar(0.01); g.fx.push({ m, t: 0, life: 0.5, kind: 'pop' }); };
     const fit = () => { const w = stage.clientWidth || 600, hh = stage.clientHeight || 420; rd.setSize(w, hh); cam.aspect = w / hh; orb.far = w / hh < 1.05 ? 1.45 : w / hh < 1.4 ? 1.15 : 1.04; setCam(); cam.updateProjectionMatrix(); };
     fit(); new ResizeObserver(fit).observe(stage);
-    const clock = new T.Clock();
+    const clock = new T.Clock(), slow = guard(rd, lk.lite);
     (function loop() {
       if (!el.isConnected && g.started) { rd.dispose(); return; } if (el.isConnected) g.started = true;
-      requestAnimationFrame(loop); const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+      requestAnimationFrame(loop); const raw = clock.getDelta(), dt = Math.min(0.05, raw), t = clock.elapsedTime; slow(raw);
       pawns.forEach((p, i) => { if (!p) return;   // 한 칸씩 통통 뛰어서 간다
         if (p.at !== p.to && g.roll <= 0 && g.hold <= 0) { p.k += dt * 4.2; if (p.k >= 1) { p.k = 0; p.at = (p.at + 1) % 24; } }   // 주사위가 멈추고(roll) 눈을 볼 틈(hold)이 지난 뒤에 출발
         const a = xy(p.at), b = xy(p.at === p.to ? p.at : p.at + 1), off = [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]][i];
@@ -89,9 +91,8 @@ export function mount({ onMove, onLeave }) {
   function paint() {
     const s = S, c = C, g = G, n = arr(s.pos).length;
     arr(s.pos).forEach((p, i) => {
-      if (!g.pawns[i]) { const col = new T.Color(c.colors[i]), mat = new T.MeshStandardMaterial({ color: col, roughness: 0.35 }), grp = new T.Group();
-        const body = new T.Mesh(new T.ConeGeometry(0.26, 0.62, 20), mat), head = new T.Mesh(new T.SphereGeometry(0.19, 20, 14), mat), foot = new T.Mesh(new T.CylinderGeometry(0.3, 0.32, 0.1, 20), mat);
-        body.position.y = 0.36; head.position.y = 0.75; foot.position.y = 0.05; [body, head, foot].forEach(m => { m.castShadow = true; grp.add(m); }); g.scene.add(grp); g.pawns[i] = { m: grp, at: p, to: p, k: 0 }; }
+      if (!g.pawns[i]) { const grp = new T.Group(), body = new T.Mesh(g.pawnG || (g.pawnG = pawnGeo(T, 0.31, 0.95, 32)), gloss(T, new T.Color(c.colors[i]), { roughness: 0.3 })); body.castShadow = true; grp.add(body);   // 돌려 깎은 말
+        g.scene.add(grp); g.pawns[i] = { m: grp, at: p, to: p, k: 0 }; }
       g.pawns[i].to = p; g.pawns[i].m.visible = !arr(s.out)[i];
       if ((p - g.pawns[i].at + 24) % 24 > 12) g.pawns[i].at = p;   // 열쇠·여객선으로 멀리 옮겨질 땐 바로
     });
@@ -110,9 +111,13 @@ export function mount({ onMove, onLeave }) {
       if (o < 0) return;
       const mat = new T.MeshStandardMaterial({ color: new T.Color(c.colors[o]), roughness: 0.4 }), dir = [Math.sign(x) * (Math.abs(x) > Math.abs(z) - 0.01 ? 1 : 0), Math.sign(z) * (Math.abs(z) >= Math.abs(x) - 0.01 ? 1 : 0)];
       const bar = new T.Mesh(new T.BoxGeometry(SZ - 0.2, 0.08, 0.16), mat); bar.position.set(x + (dir[0] && !dir[1] ? dir[0] * 0.6 : 0), 0.2, z + (dir[1] ? dir[1] * 0.6 : 0)); if (dir[0] && !dir[1]) bar.rotation.y = Math.PI / 2; g.scene.add(bar); g.marks[i] = { m: bar, key, o, lv };
+      // 건물 벽: 창문·문을 그려 넣는다(별장은 창 둘과 문, 빌딩은 층층이 창)
+      const wallMat = k => (g.wallM || (g.wallM = {}))[k] || (g.wallM[k] = new T.MeshStandardMaterial({ roughness: 0.45, map: tex((q, w, hh) => { q.fillStyle = k === 2 ? '#f4f7ff' : '#fff3d6'; q.fillRect(0, 0, w, hh); q.fillStyle = '#7fb6e8'; q.strokeStyle = '#5a4a3a'; q.lineWidth = 3;
+        if (k === 2) { for (let r = 0; r < 5; r++) for (let cc = 0; cc < 2; cc++) { q.fillRect(14 + cc * 56, 10 + r * 24, 36, 15); q.strokeRect(14 + cc * 56, 10 + r * 24, 36, 15); } }
+        else { q.fillRect(12, 34, 34, 34); q.strokeRect(12, 34, 34, 34); q.fillRect(82, 34, 34, 34); q.strokeRect(82, 34, 34, 34); q.fillStyle = '#a8703a'; q.fillRect(52, 60, 24, 68); q.strokeRect(52, 60, 24, 68); } }, 128, 128) }));
       const side = dir[0] && !dir[1];   // 옆 변의 칸은 건물을 세로로 늘어놓는다
       [1, 2, 3].filter(k => hasB(lv, k)).forEach(k => {   // 1 별장(작은 집) · 2 빌딩(높은 건물) · 3 호텔(넓고 빨간 지붕) — 한 칸에 종류별로 하나씩 나란히
-        const hs = new T.Group(), dim = [[0.36, 0.28, 0.36], [0.36, 0.8, 0.36], [0.5, 0.5, 0.4]][k - 1], wall = new T.Mesh(new T.BoxGeometry(...dim), k === 3 ? mat : new T.MeshStandardMaterial({ color: k === 2 ? 0xf4f7ff : 0xfff3d6, roughness: 0.3 }));
+        const hs = new T.Group(), dim = [[0.36, 0.28, 0.36], [0.36, 0.8, 0.36], [0.5, 0.5, 0.4]][k - 1], wall = new T.Mesh(rbox(T, ...dim, 0.03, 1), k === 3 ? mat : wallMat(k));
         const roof = k === 2 ? new T.Mesh(new T.BoxGeometry(dim[0] + 0.06, 0.07, dim[2] + 0.06), mat) : new T.Mesh(new T.ConeGeometry(dim[0] * 0.85, 0.22, 4), k === 3 ? new T.MeshStandardMaterial({ color: 0xe2492b }) : mat);
         wall.position.y = dim[1] / 2; roof.position.y = dim[1] + (k === 2 ? 0.035 : 0.11); if (k !== 2) { roof.rotation.y = Math.PI / 4; if (k === 3) roof.scale.set(1.2, 1, 0.9); }
         const off = (k - 2) * 0.46, IN = 1.02;   // 칸 글자를 가리지 않게 칸 바로 안쪽(판 가운데 가장자리)에 세운다
